@@ -406,6 +406,137 @@ test("the minimap icon is masked round and fits inside the ring", function()
   eq(button.background._width >= button.icon._width, true, "dark disc behind the whole icon")
 end)
 
+local function resultFor(results, key)
+  for _, result in ipairs(results) do
+    if result.key == key then return result end
+  end
+  error("no probe result for " .. key, 2)
+end
+
+test("the expected interface number matches Mogtrail.toc", function()
+  local interface
+  for line in io.lines("Mogtrail.toc") do
+    interface = interface or tonumber(line:match("^## Interface:%s*(%d+)"))
+  end
+  eq(interface, ns.Diagnostics.EXPECTED_INTERFACE, "toc interface")
+end)
+
+test("probe reports what the client lacks and saves it", function()
+  local results = ns.Diagnostics:Probe()
+  eq(resultFor(results, "build").ok, true, "build matches the toc")
+  eq(resultFor(results, "collection").ok, true, "collection API in the mock")
+  eq(resultFor(results, "sets").ok, false, "no sets API in the mock")
+  eq(resultFor(results, "catalogue").ok, nil, "cross-check skipped without sets")
+  eq(resultFor(results, "mapArt").ok, false, "no map art API in the mock")
+  eq(resultFor(results, "journal").ok, false, "no encounter journal in the mock")
+  eq(resultFor(results, "events").ok, true, "every event valid in the mock")
+  eq(ns.db.diagnostics.probe.results, results, "results saved")
+  eq(ns.db.diagnostics.sets, nil, "no sets saved")
+end)
+
+test("probe reads every transmog set and its items", function()
+  -- In this fake, source ID = item ID + 100000.
+  C_TransmogSets = {
+    GetAllSets = function()
+      return {
+        { setID = 189, name = "Battlegear of Valor", label = "Dungeon Set 1", classMask = 1 },
+        { setID = 2098, name = "Manaflare Regalia", classMask = 128 },
+      }
+    end,
+    GetAllSourceIDs = function(setID)
+      if setID == 189 then return { 116731, 116733 } end
+      return {}
+    end,
+    GetSetsContainingSourceID = function(sourceID)
+      return sourceID == 116731 and { 189 } or {}
+    end,
+    GetSetInfo = function(setID) return { name = setID == 189 and "Battlegear of Valor" or "?" } end,
+  }
+  C_TransmogCollection.GetSourceInfo = function(sourceID) return { itemID = sourceID - 100000 } end
+  C_TransmogCollection.GetItemInfo = function(itemID) return itemID + 200000, itemID + 100000 end
+  C_Map.GetMapInfo = function() return { name = "Elwynn Forest" } end
+  C_Map.GetMapArtLayers = function() return { {} } end
+  C_Map.GetMapArtLayerTextures = function() return { 1, 2, 3, 4 } end
+
+  local ok, err = pcall(function()
+    local results = ns.Diagnostics:Probe()
+    eq(resultFor(results, "sets").ok, true, "sets API found")
+    eq(resultFor(results, "catalogue").ok, true, "valor helm is in a client set")
+    eq(resultFor(results, "catalogue").detail:find("Battlegear of Valor", 1, true) ~= nil, true, "set named")
+    eq(resultFor(results, "mapArt").ok, true, "map tiles found")
+
+    local sets = ns.db.diagnostics.sets
+    eq(#sets, 2, "every set saved")
+    eq(sets[1].setID, 189, "set id")
+    eq(sets[1].label, "Dungeon Set 1", "set label kept")
+    eq(#sets[1].items, 2, "items of the first set")
+    eq(sets[1].items[1], 16731, "item id from source id")
+    eq(#sets[2].items, 0, "a set without sources has no items")
+
+    -- Clients without GetAllSourceIDs: fall back to primary appearances.
+    C_TransmogSets.GetAllSourceIDs = nil
+    C_TransmogSets.GetSetPrimaryAppearances = function(setID)
+      return setID == 189 and { { appearanceID = 116730, collected = false } } or {}
+    end
+    ns.Diagnostics:Probe()
+    eq(ns.db.diagnostics.sets[1].items[1], 16730, "item from primary appearances")
+  end)
+  C_TransmogSets = nil
+  C_TransmogCollection.GetSourceInfo = nil
+  C_TransmogCollection.GetItemInfo = nil
+  C_Map.GetMapInfo, C_Map.GetMapArtLayers, C_Map.GetMapArtLayerTextures = nil, nil, nil
+  assert(ok, err)
+end)
+
+test("validate flags missing items, wrong slots and missing appearances", function()
+  local EQUIP_LOC = {
+    HEAD = "INVTYPE_HEAD", SHOULDER = "INVTYPE_SHOULDER", BACK = "INVTYPE_CLOAK",
+    CHEST = "INVTYPE_CHEST", SHIRT = "INVTYPE_BODY", TABARD = "INVTYPE_TABARD",
+    WRIST = "INVTYPE_WRIST", HANDS = "INVTYPE_HAND", WAIST = "INVTYPE_WAIST",
+    LEGS = "INVTYPE_LEGS", FEET = "INVTYPE_FEET", MAINHAND = "INVTYPE_WEAPON",
+    OFFHAND = "INVTYPE_SHIELD", RANGED = "INVTYPE_RANGED",
+  }
+  local total = 0
+  for _, outfit in ipairs(ns.Data.Outfits) do
+    for _, item in ipairs(outfit.items) do
+      Mock.equipLocs[item.id] = EQUIP_LOC[item.slot]
+      total = total + 1
+    end
+  end
+
+  local ok, err = pcall(function()
+    local report = ns.Diagnostics:Validate()
+    eq(report.checked, total, "every built-in piece checked")
+    eq(report.outfits, #ns.Data.Outfits, "every built-in outfit")
+    eq(#report.problems, 0, "clean catalogue")
+
+    Mock.unknownItems[16731] = true          -- valor helm
+    Mock.equipLocs[16733] = "INVTYPE_LEGS"   -- valor shoulders
+    C_TransmogCollection.GetItemInfo = function(itemID)
+      if itemID == 16730 then return nil end -- valor chest
+      return 1, 2
+    end
+    report = ns.Diagnostics:Validate()
+    eq(#report.problems, 3, "three problems")
+    eq(report.problems[1].itemID, 16731, "missing item first")
+    eq(report.problems[1].problem, ns.L.VALIDATE_MISSING, "missing item")
+    eq(report.problems[2].itemID, 16733, "wrong slot second")
+    eq(report.problems[2].problem:find("Legs", 1, true) ~= nil, true, "says the real slot")
+    eq(report.problems[3].itemID, 16730, "no appearance third")
+    eq(ns.db.diagnostics.validate, report, "report saved")
+
+    local printed = #Mock.printed
+    SlashCmdList.MOGTRAIL("validate")
+    eq(#Mock.printed, printed + 5, "summary, three problems, saved note")
+    SlashCmdList.MOGTRAIL("probe")
+    eq(Mock.printed[#Mock.printed]:find("SavedVariables", 1, true) ~= nil, true, "probe ends with the saved note")
+  end)
+  Mock.unknownItems[16731] = nil
+  wipe(Mock.equipLocs)
+  C_TransmogCollection.GetItemInfo = nil
+  assert(ok, err)
+end)
+
 -- Runs last, once every file has loaded and the window and minimap button exist.
 test("only declared globals are created", function()
   local declared = {

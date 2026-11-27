@@ -24,8 +24,8 @@ read_globals = {
   "strsplit", "tinsert", "wipe", "time", "geterrorhandler",
 
   -- C_ namespaces
-  "C_AddOns", "C_EventUtils", "C_Item", "C_Map", "C_SuperTrack",
-  "C_Timer", "C_TransmogCollection",
+  "C_AddOns", "C_EncounterJournal", "C_EventUtils", "C_Item", "C_Map", "C_SuperTrack",
+  "C_Timer", "C_TransmogCollection", "C_TransmogSets",
 
   -- Frames, mixins and widgets
   "AddonCompartmentFrame", "BackdropTemplateMixin", "CreateFrame", "DEFAULT_CHAT_FRAME", "GameTooltip",
@@ -34,7 +34,7 @@ read_globals = {
   "StaticPopup_Show", "HandleModifiedItemClick", "PlaySound", "SOUNDKIT",
 
   -- Functions
-  "GetAddOnMetadata", "GetCoinTextureString", "GetCursorPosition",
+  "EJ_GetInstanceInfo", "GetAddOnMetadata", "GetBuildInfo", "GetCoinTextureString", "GetCursorPosition",
   "GetItemCount", "GetItemInfo", "GetItemInfoInstant", "GetLootSlotLink",
   "GetLootSourceInfo", "GetMerchantItemInfo", "GetMerchantItemLink",
   "GetMerchantNumItems", "GetNumLootItems", "GetNumQuestChoices",

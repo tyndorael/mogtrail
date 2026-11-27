@@ -79,7 +79,8 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
   every empty state says what to do next; delete and forget ask first; Shift-click
   links, Ctrl-click opens the dressing room; Esc closes.
 - **Data vs logic:** `Data/` holds data only. Item IDs come from Wowhead URLs
-  or `/dump GetItemInfoInstant("[item]")` in game.
+  or `/dump C_Item.GetItemInfoInstant("[item]")` in game (Forever has no
+  global `GetItemInfo`/`GetItemInfoInstant`; only `C_Item`, which Compat uses).
 - New behaviour gets a smoke test. The mock accepts any widget method
   silently, so assert on state, not on "it didn't crash".
 

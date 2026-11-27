@@ -112,7 +112,7 @@ Catalogue.Add {
 }
 ```
 
-Item IDs are the numbers in a Wowhead item URL, or you can get one in game with `/dump GetItemInfoInstant("[shift-click item]")`. Run `/mogtrail validate` in game after adding outfits: it reports IDs that don't exist, wrong slots and pieces outside the item set.
+Item IDs are the numbers in a Wowhead item URL, or you can get one in game with `/dump C_Item.GetItemInfoInstant("[shift-click item]")`. Run `/mogtrail validate` in game after adding outfits: it reports IDs that don't exist, wrong slots and pieces outside the item set.
 
 ## Development
 

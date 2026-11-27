@@ -46,6 +46,14 @@ gets checked in game before we trust it (see Phase 0 and the validator).
 - Encounter journal present → try `C_EncounterJournal` for instance
   names and dungeon entrance coordinates (Phase 1 `Data/Instances.lua`).
 - Validate: all 72 Dungeon Set 1 pieces OK.
+- Second run (Phase 1 build): all 9 Dungeon Set 1 item set IDs (181-189)
+  match the client. The encounter journal API exists but returned **0
+  instances and 0 entrances** (character on Zephras Isle, map 2521). Not
+  yet known whether the journal is empty in Forever or the probe walked
+  the wrong map tree, so instance coordinates are still missing.
+- Decision: **learn entrances in game** (`Services/Entrances.lua`): the
+  last outdoor position before a loading screen into a dungeon or raid.
+  The Map button already uses them; the Phase 4 mini map will too.
 
 ## Phase 0 — Probe the client (small, do first)
 
@@ -71,6 +79,19 @@ matches the declared slot. Prints mismatches. This is how we keep fan-site
 data honest.
 
 ## Phase 1 — Data model
+
+**Done (branch `phase1-data-model`):** `Data/Instances.lua` (all 19 classic
+dungeons, 9 Forever dungeons, Forever's first raid tier, classic raids as
+unannounced; no coordinates yet), `Data/Themes.lua` (22 themes; Winter and
+Frost merged), `Data/Catalogue.lua` (schema, vocabulary, helpers),
+`Data/Sets/Dungeons.lua` (D1 with category, armor, item set, themes).
+Query filters for category, armor, theme, place and availability.
+`/mogtrail validate` now checks item set membership; `/mogtrail probe`
+saves the journal's instances and entrances (to fill coordinates). Not
+done: `Looks.lua` and the other set files arrive with their content in
+Phase 3; no saved-variable change was needed.
+
+The original proposal:
 
 Split `Data/Outfits.lua` and extend the schema. `Data/` stays data only.
 

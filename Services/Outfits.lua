@@ -10,16 +10,36 @@ local Outfits = ns:NewModule("Outfits")
 
 local itemIndex = {} -- [itemID] = { outfit, ... }
 local searchText = {} -- [outfit] = lower-cased haystack
+local placesOf = {} -- [outfit] = { [instanceKey] = true }
 
 local function sourceText(source)
   if not source then return "" end
   return (source.npc or "") .. " " .. (source.zone or "")
 end
 
+--- Every instance any piece of the outfit comes from.
+local function collectPlaces(outfit)
+  local places = {}
+  if outfit.instance then places[outfit.instance] = true end
+  for _, item in ipairs(outfit.items) do
+    for _, key in ipairs(item.source and item.source.instances or {}) do
+      places[key] = true
+    end
+  end
+  return places
+end
+
 local function buildSearchText(outfit)
   local parts = { outfit.name, Util.ClassName(outfit.class) or "" }
+  if outfit.category then
+    parts[#parts + 1] = Outfits.CategoryLabel(outfit.category)
+  end
   for _, tag in ipairs(outfit.tags or {}) do
     parts[#parts + 1] = tag
+  end
+  for _, key in ipairs(outfit.themes or {}) do
+    local theme = ns.Data.ThemesByKey[key]
+    parts[#parts + 1] = theme and theme.name or key
   end
   for _, item in ipairs(outfit.items) do
     parts[#parts + 1] = sourceText(item.source)
@@ -30,8 +50,10 @@ end
 local function rebuildIndexes()
   wipe(itemIndex)
   wipe(searchText)
+  wipe(placesOf)
   for _, outfit in ipairs(Outfits:All()) do
     searchText[outfit] = buildSearchText(outfit)
+    placesOf[outfit] = collectPlaces(outfit)
     for _, item in ipairs(outfit.items) do
       local list = itemIndex[item.id]
       if not list then
@@ -78,6 +100,43 @@ function Outfits:GetOutfitsForItem(itemID)
   return itemIndex[itemID] or {}
 end
 
+--- Readable name of a catalogue category ("dungeon" -> "Dungeon").
+function Outfits.CategoryLabel(category)
+  return L["CATEGORY_" .. category:upper()]
+end
+
+--- Instance keys the outfit's pieces come from, sorted by name.
+function Outfits:GetPlaces(outfit)
+  local keys = {}
+  for key in pairs(placesOf[outfit] or collectPlaces(outfit)) do
+    keys[#keys + 1] = key
+  end
+  local instances = ns.Data.Instances
+  table.sort(keys, function(a, b)
+    return (instances[a] and instances[a].name or a) < (instances[b] and instances[b].name or b)
+  end)
+  return keys
+end
+
+function Outfits:HasTheme(outfit, themeKey)
+  for _, key in ipairs(outfit.themes or {}) do
+    if key == themeKey then return true end
+  end
+  return false
+end
+
+--- "live", "upcoming" (its instance opens later) or "unannounced".
+--- An explicit `status` on the outfit wins over its instance's.
+function Outfits:GetStatus(outfit)
+  if outfit.status then return outfit.status end
+  local place = outfit.instance and ns.Data.Instances[outfit.instance]
+  if place then
+    if place.status then return place.status end
+    if place.opens and place.opens > Util.Today() then return "upcoming" end
+  end
+  return "live"
+end
+
 --- Seed sources declared in the data files for an item.
 function Outfits:GetDeclaredSources(itemID)
   local sources = {}
@@ -118,6 +177,21 @@ local function passesFilters(outfit, filters, playerClass)
   if filters.custom and not outfit.custom then
     return false
   end
+  if filters.category and outfit.category ~= filters.category then
+    return false
+  end
+  if filters.armor and outfit.armor ~= filters.armor then
+    return false
+  end
+  if filters.theme and not Outfits:HasTheme(outfit, filters.theme) then
+    return false
+  end
+  if filters.instance and not (placesOf[outfit] and placesOf[outfit][filters.instance]) then
+    return false
+  end
+  if filters.hideUnavailable and Outfits:GetStatus(outfit) ~= "live" then
+    return false
+  end
   if filters.missing and ns.Collection:IsTrackingSupported() then
     local collected, total = ns.Collection:GetProgress(outfit.items)
     if collected >= total then return false end
@@ -126,6 +200,8 @@ local function passesFilters(outfit, filters, playerClass)
 end
 
 --- Outfits matching `query` and `filters`, favorites first, then by name.
+--- Filters: myClass, favorites, missing, custom, hideUnavailable (booleans);
+--- category, armor, theme, instance (keys; nil means any).
 function Outfits:Query(query, filters)
   local needle = Util.Normalize(query)
   local playerClass = Util.PlayerClass()

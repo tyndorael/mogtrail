@@ -140,6 +140,7 @@ local DEFAULTS = {
   nextCustomID = 1,
   learned = {},        -- [itemID] = { [key] = sourceEntry }
   diagnostics = {},    -- last /mogtrail probe and validate results
+  entrances = {},      -- [instanceName] = { [spotKey] = entrance } (Services/Entrances.lua)
 }
 
 -- [targetVersion] = function(db) ... end. Add one per schema change.

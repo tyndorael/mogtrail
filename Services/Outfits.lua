@@ -1,5 +1,5 @@
 --[[
-  Outfity - outfit catalogue: built-in + user-made outfits, search,
+  Mogtrail - outfit catalogue: built-in + user-made outfits, search,
   filters, favorites.
 ]]
 local _, ns = ...

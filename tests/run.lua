@@ -1,5 +1,5 @@
 --[[
-  Outfity smoke tests. Run from the repository root:
+  Mogtrail smoke tests. Run from the repository root:
 
       lua tests/run.lua
 
@@ -26,23 +26,23 @@ local function eq(actual, expected, label)
   end
 end
 
-print("Outfity smoke tests")
+print("Mogtrail smoke tests")
 
-local ns = Mock.LoadAddon(".", "Outfity")
-Mock.FireEvent("ADDON_LOADED", "Outfity")
+local ns = Mock.LoadAddon(".", "Mogtrail")
+Mock.FireEvent("ADDON_LOADED", "Mogtrail")
 Mock.FireEvent("PLAYER_LOGIN")
 
 test("saved variables get defaults", function()
-  eq(type(OutfityDB), "table", "OutfityDB")
-  eq(OutfityDB.settings.learnSources, true, "learnSources")
-  eq(OutfityDB.ui.filters.myClass, true, "myClass filter")
-  eq(ns.db, OutfityDB, "ns.db")
+  eq(type(MogtrailDB), "table", "MogtrailDB")
+  eq(MogtrailDB.settings.learnSources, true, "learnSources")
+  eq(MogtrailDB.ui.filters.myClass, true, "myClass filter")
+  eq(ns.db, MogtrailDB, "ns.db")
 end)
 
 test("only declared globals are created", function()
-  eq(type(Outfity), "table", "Outfity API")
-  eq(type(Outfity.Toggle), "function", "Outfity.Toggle")
-  eq(SLASH_OUTFITY1, "/outfity", "slash")
+  eq(type(Mogtrail), "table", "Mogtrail API")
+  eq(type(Mogtrail.Toggle), "function", "Mogtrail.Toggle")
+  eq(SLASH_MOGTRAIL1, "/mogtrail", "slash")
 end)
 
 test("query filters by class and text", function()
@@ -156,10 +156,10 @@ test("tooltip post-call adds source lines", function()
 end)
 
 test("window opens, selects an outfit and fills the preview", function()
-  Outfity.Toggle()
-  local frame = OutfityMainFrame
+  Mogtrail.Toggle()
+  local frame = MogtrailMainFrame
   assert(frame and frame:IsShown(), "window shown")
-  eq(UISpecialFrames[1], "OutfityMainFrame", "Esc closes window")
+  eq(UISpecialFrames[1], "MogtrailMainFrame", "Esc closes window")
   eq(ns.UI.OutfitList.selectedID, "d1-valor", "first class outfit selected")
   eq(ns.UI.ItemList.outfit.id, "d1-valor", "pieces pane shows it")
   local count = 0
@@ -194,8 +194,8 @@ end)
 test("save look creates a custom outfit; delete removes it", function()
   ns.UI.ItemList:PromptSave()
   local popup = Mock.popups[#Mock.popups]
-  eq(popup.which, "OUTFITY_SAVE_OUTFIT", "save popup")
-  local dialog = StaticPopupDialogs.OUTFITY_SAVE_OUTFIT
+  eq(popup.which, "MOGTRAIL_SAVE_OUTFIT", "save popup")
+  local dialog = StaticPopupDialogs.MOGTRAIL_SAVE_OUTFIT
   local fakePopup = { editBox = CreateFrame("EditBox") }
   dialog.OnShow(fakePopup)
   fakePopup.editBox:SetText("  Raid night  ")
@@ -209,8 +209,8 @@ test("save look creates a custom outfit; delete removes it", function()
 
   ns.UI.ItemList:PromptDelete()
   local del = Mock.popups[#Mock.popups]
-  eq(del.which, "OUTFITY_DELETE_OUTFIT", "delete popup")
-  StaticPopupDialogs.OUTFITY_DELETE_OUTFIT.OnAccept(nil, del.data)
+  eq(del.which, "MOGTRAIL_DELETE_OUTFIT", "delete popup")
+  StaticPopupDialogs.MOGTRAIL_DELETE_OUTFIT.OnAccept(nil, del.data)
   eq(#ns.db.customOutfits, 0, "deleted")
   eq(ns.Outfits:Get(custom.id), nil, "gone from catalogue")
 end)
@@ -226,15 +226,15 @@ end)
 
 test("slash commands", function()
   local before = ns.db.settings.tooltipSources
-  SlashCmdList.OUTFITY("tooltip")
+  SlashCmdList.MOGTRAIL("tooltip")
   eq(ns.db.settings.tooltipSources, not before, "tooltip toggled")
-  SlashCmdList.OUTFITY("forget")
-  eq(Mock.popups[#Mock.popups].which, "OUTFITY_FORGET_SOURCES", "forget asks first")
-  StaticPopupDialogs.OUTFITY_FORGET_SOURCES.OnAccept()
+  SlashCmdList.MOGTRAIL("forget")
+  eq(Mock.popups[#Mock.popups].which, "MOGTRAIL_FORGET_SOURCES", "forget asks first")
+  StaticPopupDialogs.MOGTRAIL_FORGET_SOURCES.OnAccept()
   eq(next(ns.db.learned), nil, "learned wiped")
-  SlashCmdList.OUTFITY("nonsense") -- prints help, must not error
-  SlashCmdList.OUTFITY("")
-  eq(OutfityMainFrame:IsShown(), false, "empty command toggles window")
+  SlashCmdList.MOGTRAIL("nonsense") -- prints help, must not error
+  SlashCmdList.MOGTRAIL("")
+  eq(MogtrailMainFrame:IsShown(), false, "empty command toggles window")
 end)
 
 print(("%d passed, %d failed"):format(passed, failed))

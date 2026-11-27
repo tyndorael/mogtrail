@@ -1,5 +1,5 @@
 --[[
-  Outfity - slash commands. Loaded last so every module exists.
+  Mogtrail - slash commands. Loaded last so every module exists.
 ]]
 local _, ns = ...
 
@@ -22,7 +22,7 @@ local COMMANDS = {
   learn = function() toggleSetting("learnSources", L.OPT_LEARN) end,
   tooltip = function() toggleSetting("tooltipSources", L.OPT_TOOLTIP) end,
   forget = function()
-    StaticPopup_Show("OUTFITY_FORGET_SOURCES")
+    StaticPopup_Show("MOGTRAIL_FORGET_SOURCES")
   end,
   help = function()
     for _, line in ipairs(L.HELP) do Util.Print(line) end
@@ -30,7 +30,7 @@ local COMMANDS = {
 }
 
 -- Forgetting learned data cannot be undone, so always confirm.
-StaticPopupDialogs.OUTFITY_FORGET_SOURCES = {
+StaticPopupDialogs.MOGTRAIL_FORGET_SOURCES = {
   text = L.FORGET_PROMPT,
   button1 = YES,
   button2 = CANCEL,
@@ -45,9 +45,9 @@ StaticPopupDialogs.OUTFITY_FORGET_SOURCES = {
   preferredIndex = 3,
 }
 
-SLASH_OUTFITY1 = "/outfity"
-SLASH_OUTFITY2 = "/of"
-SlashCmdList.OUTFITY = function(input)
+SLASH_MOGTRAIL1 = "/mogtrail"
+SLASH_MOGTRAIL2 = "/mtrail"
+SlashCmdList.MOGTRAIL = function(input)
   local command = Util.Normalize(input):match("^(%S*)")
   local handler = COMMANDS[command] or COMMANDS.help
   handler()

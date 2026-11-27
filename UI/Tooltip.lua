@@ -1,5 +1,5 @@
 --[[
-  Outfity - adds "where to get it" lines to every item tooltip in the
+  Mogtrail - adds "where to get it" lines to every item tooltip in the
   game (bags, loot, chat links, auction house, other addons...).
 ]]
 local _, ns = ...
@@ -51,13 +51,13 @@ function Tooltip:OnEnable()
     tooltip:HookScript("OnTooltipSetItem", function(tip)
       local _, link = tip:GetItem()
       local itemID = Util.ItemIDFromLink(link)
-      if itemID and tip.outfityItemID ~= itemID then
-        tip.outfityItemID = itemID
+      if itemID and tip.mogtrailItemID ~= itemID then
+        tip.mogtrailItemID = itemID
         addLines(tip, itemID)
       end
     end)
     tooltip:HookScript("OnTooltipCleared", function(tip)
-      tip.outfityItemID = nil
+      tip.mogtrailItemID = nil
     end)
   end
   hook(GameTooltip)

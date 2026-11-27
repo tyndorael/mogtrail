@@ -1,5 +1,5 @@
 --[[
-  Outfity - main window: assembles the three panes and wires messages.
+  Mogtrail - main window: assembles the three panes and wires messages.
 
     +-------------+------------------+-------------------+
     |  Outfits    |  3D preview      |  Pieces + sources |
@@ -24,7 +24,7 @@ local LIST_WIDTH, PIECES_WIDTH = 290, 360
 local GAP = UI.SPACING
 
 local function createWindow()
-  local frame = CreateFrame("Frame", "OutfityMainFrame", UIParent, "BasicFrameTemplateWithInset")
+  local frame = CreateFrame("Frame", "MogtrailMainFrame", UIParent, "BasicFrameTemplateWithInset")
   frame:SetSize(WIDTH, HEIGHT)
   frame:SetPoint("CENTER")
   frame:SetFrameStrata("HIGH")

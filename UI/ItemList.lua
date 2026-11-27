@@ -1,5 +1,5 @@
 --[[
-  Outfity - right pane: pieces of the selected outfit, their collection
+  Mogtrail - right pane: pieces of the selected outfit, their collection
   status and where each one comes from.
 ]]
 local _, ns = ...
@@ -257,7 +257,7 @@ local function saveLook(name)
   ns.UI.OutfitList:Select(outfit.id)
 end
 
-StaticPopupDialogs.OUTFITY_SAVE_OUTFIT = {
+StaticPopupDialogs.MOGTRAIL_SAVE_OUTFIT = {
   text = L.SAVE_PROMPT,
   button1 = SAVE,
   button2 = CANCEL,
@@ -283,7 +283,7 @@ StaticPopupDialogs.OUTFITY_SAVE_OUTFIT = {
   preferredIndex = 3,
 }
 
-StaticPopupDialogs.OUTFITY_DELETE_OUTFIT = {
+StaticPopupDialogs.MOGTRAIL_DELETE_OUTFIT = {
   text = L.DELETE_PROMPT,
   button1 = DELETE,
   button2 = CANCEL,
@@ -306,11 +306,11 @@ function ItemList:PromptSave()
     ns.Util.Print(L.SAVE_EMPTY)
     return
   end
-  StaticPopup_Show("OUTFITY_SAVE_OUTFIT")
+  StaticPopup_Show("MOGTRAIL_SAVE_OUTFIT")
 end
 
 function ItemList:PromptDelete()
   local outfit = self.outfit
   if not (outfit and outfit.custom) then return end
-  StaticPopup_Show("OUTFITY_DELETE_OUTFIT", outfit.name, nil, outfit)
+  StaticPopup_Show("MOGTRAIL_DELETE_OUTFIT", outfit.name, nil, outfit)
 end

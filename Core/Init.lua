@@ -1,10 +1,10 @@
 --[[
-  Outfity - bootstrap.
+  Mogtrail - bootstrap.
 
   Owns the shared namespace (`ns`), a tiny module system, the game-event
   dispatcher, an internal message bus and the saved-variables lifecycle.
   Every other file receives `ns` through the `...` vararg, so the addon
-  exposes only one deliberate global table: `Outfity`.
+  exposes only one deliberate global table: `Mogtrail`.
 ]]
 local addonName, ns = ...
 
@@ -24,7 +24,7 @@ ns.version = GetAddOnMetadata(addonName, "Version") or "dev"
 local moduleOrder = {}
 
 function ns:NewModule(name)
-  assert(self[name] == nil, "Outfity: module name already used: " .. name)
+  assert(self[name] == nil, "Mogtrail: module name already used: " .. name)
   local module = { name = name }
   self[name] = module
   moduleOrder[#moduleOrder + 1] = module
@@ -172,10 +172,10 @@ end
 ---------------------------------------------------------------------------
 ns:RegisterEvent("ADDON_LOADED", function(_, loadedName)
   if loadedName ~= addonName then return end
-  OutfityDB = OutfityDB or {}
-  migrate(OutfityDB)
-  applyDefaults(OutfityDB, DEFAULTS)
-  ns.db = OutfityDB
+  MogtrailDB = MogtrailDB or {}
+  migrate(MogtrailDB)
+  applyDefaults(MogtrailDB, DEFAULTS)
+  ns.db = MogtrailDB
   callModules("OnInitialize")
 end)
 
@@ -186,7 +186,7 @@ end)
 ---------------------------------------------------------------------------
 -- Public API (the only global table this addon creates)
 ---------------------------------------------------------------------------
-Outfity = {
+Mogtrail = {
   version = ns.version,
   Toggle = function() ns.UI.MainFrame:Toggle() end,
   Show = function() ns.UI.MainFrame:Show() end,
@@ -194,6 +194,6 @@ Outfity = {
 }
 
 -- Retail-style AddOn compartment menu (ignored by clients without it).
-function Outfity_OnAddonCompartmentClick()
-  Outfity.Toggle()
+function Mogtrail_OnAddonCompartmentClick()
+  Mogtrail.Toggle()
 end

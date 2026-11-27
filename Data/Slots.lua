@@ -1,5 +1,5 @@
 --[[
-  Outfity - equipment slots that can carry a transmog appearance.
+  Mogtrail - equipment slots that can carry a transmog appearance.
 ]]
 local _, ns = ...
 

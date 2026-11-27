@@ -1,5 +1,5 @@
 --[[
-  Outfity - small pure helpers shared by services and UI.
+  Mogtrail - small pure helpers shared by services and UI.
 ]]
 local _, ns = ...
 
@@ -16,7 +16,7 @@ function Util.Print(message, ...)
   if select("#", ...) > 0 then
     message = message:format(...)
   end
-  DEFAULT_CHAT_FRAME:AddMessage(Util.Colorize("Outfity", Util.BRAND_HEX) .. ": " .. message)
+  DEFAULT_CHAT_FRAME:AddMessage(Util.Colorize("Mogtrail", Util.BRAND_HEX) .. ": " .. message)
 end
 
 function Util.Trim(text)

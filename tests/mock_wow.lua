@@ -1,8 +1,8 @@
 --[[
-  Minimal fake WoW client for running Outfity outside the game.
+  Minimal fake WoW client for running Mogtrail outside the game.
 
   It is NOT a faithful emulation: frames accept any method call, and only
-  the behaviour Outfity relies on (scripts, sizes, text, checked state,
+  the behaviour Mogtrail relies on (scripts, sizes, text, checked state,
   visibility) is modelled. It exists to catch nil-access and logic errors
   in load order, saved variables, services and UI construction.
 ]]

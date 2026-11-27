@@ -1,5 +1,5 @@
 --[[
-  Outfity - options popover (opened from the window footer).
+  Mogtrail - options popover (opened from the window footer).
   Kept inside the main window so settings are one click away from
   the thing they change.
 ]]

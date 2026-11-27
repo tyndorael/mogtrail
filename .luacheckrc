@@ -1,4 +1,4 @@
--- luacheck configuration for Outfity (WoW addons run on Lua 5.1).
+-- luacheck configuration for Mogtrail (WoW addons run on Lua 5.1).
 std = "lua51"
 max_line_length = 120
 self = false -- methods may ignore `self`
@@ -6,13 +6,13 @@ exclude_files = { ".release/", "Libs/" }
 
 -- Globals this addon defines.
 globals = {
-  "Outfity",
-  "OutfityDB",
-  "Outfity_OnAddonCompartmentClick",
-  "SLASH_OUTFITY1",
-  "SLASH_OUTFITY2",
-  "BINDING_HEADER_OUTFITY",
-  "BINDING_NAME_OUTFITY_TOGGLE",
+  "Mogtrail",
+  "MogtrailDB",
+  "Mogtrail_OnAddonCompartmentClick",
+  "SLASH_MOGTRAIL1",
+  "SLASH_MOGTRAIL2",
+  "BINDING_HEADER_MOGTRAIL",
+  "BINDING_NAME_MOGTRAIL_TOGGLE",
   "SlashCmdList",
   "StaticPopupDialogs",
   "UISpecialFrames",

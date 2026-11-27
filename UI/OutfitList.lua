@@ -1,5 +1,5 @@
 --[[
-  Outfity - left pane: search, filters and the list of outfits.
+  Mogtrail - left pane: search, filters and the list of outfits.
 ]]
 local _, ns = ...
 

@@ -1,5 +1,5 @@
 --[[
-  Outfity - send the player to a source location.
+  Mogtrail - send the player to a source location.
 
   Preference order: TomTom (arrow) > built-in map pin > chat message.
 ]]

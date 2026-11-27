@@ -552,7 +552,8 @@ function OutfitList:Refresh(keepScroll)
   local browse = ns.db.ui.browse
   local filters = self:QueryFilters()
   local needle = Util.Normalize(self.query)
-  local entries, results, label = {}, {}, nil
+  local entries, label
+  local results = {} -- stays empty at the theme and place roots
   local clear = function() self:ClearFilters() end
 
   if browse.mode == "themes" and not browse.theme then

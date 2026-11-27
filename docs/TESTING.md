@@ -1,0 +1,126 @@
+# Testing Mogtrail
+
+There are two layers of testing:
+
+1. **Automated checks:** luacheck and the smoke tests. They run the real addon
+   files against a fake WoW API (`tests/mock_wow.lua`), so they catch
+   typos, nil access, load-order and logic bugs, but they cannot prove the
+   addon works in the game.
+2. **In the WoW Forever client:** the only way to check the game APIs,
+   the 3D preview and real loot data.
+
+## Moving the project to Windows
+
+The repository has no remote yet. Either:
+
+- **Copy the folder** (including the hidden `.git` folder) to Windows, then
+  delete `tests\.lua51\`: it holds a macOS build of Lua and won't run on
+  Windows.
+- **Or push to a private GitHub repository** and clone it on Windows.
+  `tests/.lua51/` is git-ignored, so it is not copied this way.
+
+Keep the project on the Windows drive (for example `C:\dev\mogtrail`), not
+inside WSL's own filesystem: WoW cannot follow a link into WSL.
+
+`.gitattributes` keeps shell scripts on LF line endings so they still run
+under WSL after a Windows checkout.
+
+## Link the addon into WoW (Windows)
+
+1. Find the WoW Forever folder: in the Battle.net app select **WoW Forever**,
+   click ⚙ next to *Play*, and choose **Show in Explorer**. The AddOns folder
+   is inside the flavour folder, e.g.
+   `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns`.
+2. Create a directory junction so edits apply on `/reload`. Junctions need
+   no special rights, but if Windows refuses to write in the WoW folder, run
+   the prompt as administrator. In **Command Prompt**:
+
+   ```bat
+   mklink /J "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\Mogtrail" "C:\dev\mogtrail"
+   ```
+
+   or in **PowerShell**:
+
+   ```powershell
+   New-Item -ItemType Junction -Path "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\Mogtrail" -Target "C:\dev\mogtrail"
+   ```
+
+   Adjust both paths. The link must be named exactly `Mogtrail`.
+3. Start the game. On the character screen, open **AddOns** and make sure
+   **Mogtrail** is enabled. If it says *out of date*, see below.
+
+## Automated checks on Windows (WSL)
+
+The Lua 5.1 build script needs a Unix shell and a C compiler, so run the
+automated checks in WSL (Ubuntu):
+
+```bash
+sudo apt install build-essential curl luarocks   # once
+sudo luarocks install luacheck                    # once
+cd /mnt/c/dev/mogtrail
+sh tests/setup-lua51.sh                           # once: builds Lua 5.1.5 into tests/.lua51/
+luacheck .
+tests/.lua51/bin/lua tests/run.lua
+```
+
+All tests must pass and luacheck must report 0 warnings. The tests refuse to
+run on any Lua other than 5.1, because the game uses 5.1.
+
+## In-game checklist
+
+First, turn on Lua errors (they are hidden by default) and keep them on
+while testing:
+
+```
+/console scriptErrors 1
+```
+
+### 1. Interface number
+
+The `.toc` lists Classic Era numbers (`11507, 11508`) because Forever's
+wasn't known. Run:
+
+```
+/dump (select(4, GetBuildInfo()))
+```
+
+Put that number first on line 1 of `Mogtrail.toc` (`## Interface: <number>`),
+then restart the game.
+
+### 2. Checks, most important first
+
+| # | Check | How | Expected |
+|---|---|---|---|
+| 1 | Loads | Log in, type `/mogtrail` | Window opens, no error popup |
+| 2 | Collection API | `/dump C_TransmogCollection ~= nil` | `true`. If `false`, the pieces pane says tracking is unavailable (not an error) |
+| 3 | Preview | Click several outfits quickly; close and reopen the window | Pieces always appear on your character, no flicker, nothing missing after reopening |
+| 4 | Undress / Mix & match | Toggle **Undress**; tick **Mix & match** and click two outfits | Undress removes your gear; mix keeps pieces from both |
+| 5 | Tooltips | Hover armour in your bags and in chat links | One "Mogtrail" block, not two |
+| 6 | Trash loot | In a dungeon, loot armour from a normal mob | Row shows "Trash drop · <zone>" with a green "seen" |
+| 7 | Boss loot | Kill a boss and loot armour **without targeting the corpse** | "Drops from <boss name>" |
+| 8 | Encounter events | `/etrace`, then pull a boss | `ENCOUNTER_START`, `INSTANCE_ENCOUNTER_ENGAGE_UNIT`, `ENCOUNTER_END` appear |
+| 9 | Vendors | Open a vendor that sells armour; search Mogtrail for the item | Source with price; **Map** sets a waypoint (TomTom if installed) |
+| 10 | Quests | Open a quest offering armour | Source "Quest reward: <quest>" |
+| 11 | Save look | Mix pieces, **Save look**, `/reload`, then **Delete** it | Outfit survives reload; delete asks first |
+| 12 | Minimap | Drag the button; `/reload` | Position remembered |
+| 13 | Commands | `/mtrail`, `/mogtrail minimap`, `/mogtrail learn`, `/mogtrail tooltip`, `/mogtrail forget` | Each does what `/mogtrail help` says |
+| 14 | Key binding | Esc → Options → Key Bindings → AddOns → Mogtrail | Binding toggles the window |
+| 15 | Data | Open each class set | Item names match the set; fix wrong IDs in `Data/Outfits.lua` |
+
+### 3. What to send back when something fails
+
+- The full text of the Lua error popup (it includes file and line).
+- The saved data, if the problem is about sources or saved outfits:
+  `_forever_\WTF\Account\<ACCOUNT>\SavedVariables\Mogtrail.lua`
+  (written when you log out or `/reload`).
+- Results of checks 1, 2 and 8: they decide which fallbacks are in use.
+
+## Useful in-game tools
+
+| Command | Use |
+|---|---|
+| `/reload` | Reload UI and addons after editing files |
+| `/etrace` | Live list of game events |
+| `/fstack` | Name of the frame under the mouse |
+| `/dump <expression>` | Print any value, e.g. `/dump MogtrailDB.settings` |
+| `/console scriptErrors 1` | Show Lua errors |

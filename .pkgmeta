@@ -6,3 +6,6 @@ ignore:
   - .luacheckrc
   - .github
   - README.md
+  - CLAUDE.md
+  - docs
+  - .gitattributes

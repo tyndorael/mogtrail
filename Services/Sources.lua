@@ -94,7 +94,7 @@ end
 function Sources:Describe(entry)
   local what
   if entry.kind == "boss" then
-    what = L.SOURCE_BOSS:format(entry.npc or L.UNKNOWN_CREATURE)
+    what = entry.npc and L.SOURCE_BOSS:format(entry.npc) or L.SOURCE_BOSS_UNKNOWN
   elseif entry.kind == "trash" then
     what = L.SOURCE_TRASH
   elseif entry.kind == "vendor" then

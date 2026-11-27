@@ -625,17 +625,22 @@ function OutfitList:Reveal(outfitID)
   self:Select(outfitID)
 end
 
---- Selects the saved outfit if it is listed, else the first one listed,
---- else keeps showing the saved one, so the window never opens blank.
+--- Selects the saved outfit if it is listed, else the first one listed
+--- (top of the list, not first by name), else keeps showing the saved one,
+--- so the window never opens blank.
 function OutfitList:SelectInitial()
   local wanted = ns.db.ui.lastOutfitID
+  local firstShown
   for index, entry in ipairs(self.entries or {}) do
-    if entry.kind == "outfit" and entry.outfit.id == wanted then
-      self.list:ScrollTo(index)
-      return self:Select(wanted)
+    if entry.kind == "outfit" then
+      firstShown = firstShown or entry.outfit
+      if entry.outfit.id == wanted then
+        self.list:ScrollTo(index)
+        return self:Select(wanted)
+      end
     end
   end
-  local first = self.results and self.results[1]
+  local first = firstShown or (self.results and self.results[1])
   if first then
     self:Select(first.id)
   elseif ns.Outfits:Get(wanted) then

@@ -208,8 +208,21 @@ the guide counts but does not name. Wowhead item pages for new Forever
 items return 404, so slots come from item names; `/mogtrail validate`
 checks them. Themes are guesses from set names until previewed in game.
 
-Next batches: Barrow Deeps and Onyxia's Lair gear once known, notable
-blues from the nine new dungeons, PvP and crafted sets, then Looks.
+**Batch 2 (branch `phase3-batch2`):** classic dungeon sets (Defias
+Leather, Embrace of the Viper, Chain of the Scarlet Crusade, The Gladiator,
+Ironweave Battlesuit, Cadaverous Garb, Necropile Raiment, Bloodmail
+Regalia, Deathbone Guardian), classic crafted sets (Imperial Plate,
+Devilsaur, Ironfeather, Stormshroud, Volcanic, Green/Blue/Black Dragon
+Mail) and five looks (Booty Bay Angler, Bloodsail Captain, Admiral's Gala,
+Winter Veil Cheer, Goldshire Farmhand). New source kinds: crafted
+(profession, skill) and world drops with a note. Validate checks look
+piece names.
+
+Still to do: the nine new Forever dungeons (only partial piece lists are
+published: Rotmender's Raiment in Ruins of Lordaeron and Violet
+Sorcerer's Vestments in City of Dalaran, plus loose items from Excavation
+Site and The Drowned City), Barrow Deeps and Onyxia's Lair gear, PvP
+sets, and looks for autumn, spooky and desert.
 
 In this order, each batch run through `/mogtrail validate` in game:
 

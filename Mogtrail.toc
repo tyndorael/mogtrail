@@ -22,6 +22,8 @@ Data\Themes.lua
 Data\Catalogue.lua
 Data\Sets\Dungeons.lua
 Data\Sets\Raids.lua
+Data\Sets\Crafted.lua
+Data\Sets\Looks.lua
 
 # Services (no UI code)
 Services\Items.lua

@@ -657,6 +657,8 @@ test("pieces mode lists slots and tries pieces on one by one", function()
   local list = ns.UI.OutfitList
   local L = ns.L
   local preview = ns.UI.Preview
+  -- The mock model only dresses once loaded; earlier tests never loaded it.
+  Mock.FinishModelLoad(preview.model)
   list:SetMode("pieces")
   eq(list.tabs.pieces._highlightLocked, true, "pieces tab highlighted")
   eq(preview:IsEmpty(), true, "starts from a bare character")

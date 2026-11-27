@@ -17,7 +17,10 @@ Locales\enUS.lua
 
 # Static data
 Data\Slots.lua
-Data\Outfits.lua
+Data\Instances.lua
+Data\Themes.lua
+Data\Catalogue.lua
+Data\Sets\Dungeons.lua
 
 # Services (no UI code)
 Services\Items.lua

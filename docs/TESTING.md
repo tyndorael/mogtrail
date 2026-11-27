@@ -121,7 +121,7 @@ number on line 1 of `Mogtrail.toc` (`## Interface: <number>`) and in
 | 12 | Minimap | Drag the button; `/reload` | Position remembered |
 | 13 | Commands | `/mtrail`, `/mogtrail minimap`, `/mogtrail learn`, `/mogtrail tooltip`, `/mogtrail forget`, `/mogtrail probe`, `/mogtrail validate` | Each does what `/mogtrail help` says |
 | 14 | Key binding | Esc → Options → Key Bindings → AddOns → Mogtrail | Binding toggles the window |
-| 15 | Data | Open each class set | Item names match the set; fix wrong IDs in `Data/Outfits.lua` |
+| 15 | Data | Open each class set | Item names match the set; fix wrong IDs in `Data/Sets/` (or run `/mogtrail validate`) |
 
 ### 3. What to send back when something fails
 

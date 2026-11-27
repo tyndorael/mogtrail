@@ -34,7 +34,8 @@ read_globals = {
   "StaticPopup_Show", "HandleModifiedItemClick", "PlaySound", "SOUNDKIT",
 
   -- Functions
-  "EJ_GetInstanceInfo", "GetAddOnMetadata", "GetBuildInfo", "GetCoinTextureString", "GetCursorPosition",
+  "date", "EJ_GetInstanceByIndex", "EJ_GetInstanceInfo", "EJ_GetNumTiers", "EJ_SelectTier",
+  "GetAddOnMetadata", "GetBuildInfo", "GetCoinTextureString", "GetCursorPosition",
   "GetItemCount", "GetItemInfo", "GetItemInfoInstant", "GetLootSlotLink",
   "GetLootSourceInfo", "GetMerchantItemInfo", "GetMerchantItemLink",
   "GetMerchantNumItems", "GetNumLootItems", "GetNumQuestChoices",
@@ -55,5 +56,7 @@ read_globals = {
 
 -- Long user-facing sentences are clearer unwrapped.
 files["Locales/"] = { max_line_length = false }
+-- One instance per line reads better than wrapped tables.
+files["Data/Instances.lua"] = { max_line_length = false }
 -- The test harness defines a fake WoW API.
 files["tests/"] = { std = "lua51", globals = { "_G" }, allow_defined_top = true, ignore = { "11.", "12.", "21." } }

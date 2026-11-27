@@ -4,7 +4,7 @@
   Two kinds of source entries are merged:
     * learned  - recorded in game when you loot, browse a vendor or view a
                  quest. These are real WoW Forever data and always win.
-    * declared - shipped in Data/Outfits.lua (original Classic tables).
+    * declared - shipped in Data/Sets/*.lua (original Classic tables).
 
   Entry shape: { kind, npc, npcID, quest, zone, mapID, x, y, price,
                  count, lastSeen, learned }

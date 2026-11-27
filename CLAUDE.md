@@ -59,7 +59,7 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
 | Folder | Contents |
 |---|---|
 | `Core/` | Init (namespace, modules, events, messages, saved vars), Compat, Util, Commands |
-| `Data/` | `Slots.lua` (slot keys, equipLoc map), `Outfits.lua` (catalogue, data only) |
+| `Data/` | `Slots.lua` (slot keys, equipLoc map), `Instances.lua` (dungeons and raids by key), `Themes.lua` (theme registry), `Catalogue.lua` (schema, vocabulary, `Catalogue.Add`, source helpers), `Sets/*.lua` (outfits, data only) |
 | `Services/` | Items (async item cache), Collection, Outfits (catalogue, search, favorites, custom outfits), Sources (learned + declared sources), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
 | `UI/` | Widgets (design tokens, factories), ScrollList (virtualized list), Preview, OutfitList, ItemList, Options, MainFrame, MinimapButton, Tooltip |
 | `tests/` | `mock_wow.lua` (fake client), `run.lua` (smoke tests), `setup-lua51.sh` |
@@ -85,8 +85,19 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
 
 ## How key features work
 
+**Catalogue** (`Data/`, `Services/Outfits.lua`). Outfits carry `category`
+(dungeon, raid, pvp, crafted, world, holiday, look), `armor`, `themes`
+(keys in `Data/Themes.lua`), optional `itemSet` (game item set ID, checked
+by `/mogtrail validate`), `instance` and `status`. Source helpers take
+instance keys (`boss("Baron Rivendare", "STRAT")`, `trash("LBRS", "UBRS")`)
+and fill `instance`, `instances` and the readable `zone`. `Outfits:Query`
+filters by category, armor, theme, instance (any piece from there) and
+`hideUnavailable`; `Outfits:GetStatus` is live, upcoming (instance `opens`
+later than `Util.Today()`) or unannounced. A test checks every key in the
+catalogue resolves. The mock fixes "today" at 2026-11-27 (`Mock.today`).
+
 **Sources** (`Services/Sources.lua`). Two kinds are merged; learned ones sort first.
-- *Declared:* shipped in `Data/Outfits.lua` from the original Classic loot
+- *Declared:* shipped in `Data/Sets/*.lua` from the original Classic loot
   tables, labelled "classic data" in the UI.
 - *Learned:* recorded in game, labelled "seen", stored in
   `MogtrailDB.learned[itemID][key]`. Up to 6 entries per item; the oldest is evicted.

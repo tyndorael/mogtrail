@@ -196,11 +196,16 @@ local function equipLocOf(itemID)
   return SLOT_BY_RANGE[(itemID % 3) + 1]
 end
 
+Mock.itemSets = {} -- [itemID] = item set ID (GetItemInfo's 16th return)
+
 function GetItemInfo(item)
   local id = idOf(item)
   if not id or Mock.unknownItems[id] then return nil end
   local link = ("|cffa335ee|Hitem:%d::::::::60:::::|h[Item %d]|h|r"):format(id, id)
-  return "Item " .. id, link, 3, 60, 58, "Armor", "Plate", 1, equipLocOf(id), 1000 + id
+  -- name, link, quality, ilvl, minLevel, type, subType, stack, equipLoc,
+  -- icon, sellPrice, classID, subclassID, bindType, expansionID, setID
+  return "Item " .. id, link, 3, 60, 58, "Armor", "Plate", 1, equipLocOf(id), 1000 + id,
+    0, 4, 4, 1, 0, Mock.itemSets[id]
 end
 function GetItemInfoInstant(item)
   local id = idOf(item)
@@ -255,6 +260,9 @@ TooltipDataProcessor = {
 Enum = { TooltipDataType = { Item = 0 } }
 
 function GetBuildInfo() return "1.16.0", "60000", "Nov 1 2026", 16001 end
+-- The game's date(); "today" is fixed so date-based tests never expire.
+Mock.today = os.time({ year = 2026, month = 11, day = 27, hour = 12 })
+function date(format, when) return os.date(format, when or Mock.today) end
 function UnitClass() return "Warrior", "WARRIOR" end
 Mock.units = {}
 function UnitGUID(unit) return Mock.units[unit] and Mock.units[unit].guid end

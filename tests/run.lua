@@ -701,6 +701,13 @@ test("unknown item IDs do not break the pieces pane", function()
   local row = ns.UI.ItemList.list.rows[1]
   eq(row.name:GetText(), "Unknown item #55555", "row explains the problem")
   eq(row.source:GetText():find("Source unknown", 1, true) ~= nil, true, "no-source guidance shown")
+
+  -- A piece of a raid that is not open yet is often not in the client.
+  Mock.unknownItems[55556] = true
+  ns.UI.ItemList:SetOutfit({
+    id = "early", name = "Early", instance = "HYJAL", items = { { id = 55556, slot = "HEAD" } },
+  })
+  eq(row.name:GetText(), ns.L.ITEM_NOT_RELEASED, "not released yet, not broken")
 end)
 
 test("slash commands", function()
@@ -901,6 +908,7 @@ test("validate flags missing items, wrong slots, appearances and item sets", fun
     eq(report.checked, total, "every built-in piece checked")
     eq(report.outfits, #ns.Data.Outfits, "every built-in outfit")
     eq(report.unchecked, 0, "every piece loaded")
+    eq(report.notReleased, 0, "every piece is in the client")
     eq(#report.problems, 0, "clean catalogue")
 
     Mock.unknownItems[16731] = true          -- valor helm
@@ -911,8 +919,10 @@ test("validate flags missing items, wrong slots, appearances and item sets", fun
     end
     Mock.itemSets[16735] = nil               -- valor bracers: in no set
     Mock.itemSets[16737] = 999               -- valor gloves: another set
+    Mock.unknownItems[280455] = true         -- Hyjal helm: raid not open yet
     report = validate()
     eq(#report.problems, 5, "five problems")
+    eq(report.notReleased, 1, "the Hyjal helm is counted, not a problem")
     eq(report.problems[1].itemID, 16731, "missing item first")
     eq(report.problems[1].problem, ns.L.VALIDATE_MISSING, "missing item")
     eq(report.problems[2].itemID, 16733, "wrong slot second")
@@ -926,11 +936,12 @@ test("validate flags missing items, wrong slots, appearances and item sets", fun
 
     local printed = #Mock.printed
     SlashCmdList.MOGTRAIL("validate")
-    eq(#Mock.printed, printed + 8, "loading, summary, five problems, saved note")
+    eq(#Mock.printed, printed + 9, "loading, summary, five problems, not released, saved note")
     SlashCmdList.MOGTRAIL("probe")
     eq(Mock.printed[#Mock.printed]:find("SavedVariables", 1, true) ~= nil, true, "probe ends with the saved note")
   end)
   Mock.unknownItems[16731] = nil
+  Mock.unknownItems[280455] = nil
   wipe(Mock.equipLocs)
   wipe(Mock.itemSets)
   C_TransmogCollection.GetItemInfo = nil

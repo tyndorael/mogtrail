@@ -175,7 +175,7 @@ Releases are meant to use the BigWigs packager (`.pkgmeta`).
 Done: outfit browser and filters, preview with mix & match and saved
 custom outfits, collection tracking, source learning, waypoints, tooltips,
 minimap button, options, key binding, slash commands (`/mogtrail`, `/mtrail`).
-Catalogue: Dungeon Set 1 (9 sets) and Dungeon Set 2 (9, quest upgrades) in `Data/Sets/Dungeons.lua`; Hyjal Tier 1 (14 sets, no druid yet, bosses unknown until the raid opens 2026-12-09) in `Data/Sets/Raids.lua`. D2 and T1 IDs not yet validated in game.
+Catalogue: Dungeon Set 1 (9 sets) and Dungeon Set 2 (9, quest upgrades) in `Data/Sets/Dungeons.lua`; Hyjal Tier 1 (14 sets, no druid yet, bosses unknown until the raid opens 2026-12-09) in `Data/Sets/Raids.lua`. Validate (2026-11-27): all 144 D1 and D2 pieces match IDs, slots and item sets; all 84 Hyjal pieces are not in the client yet (raid opens 2026-12-09; Wowhead item pages 404 too), so validate counts them as `notReleased` and the pieces pane says "Not in the game yet". Re-run validate after the raid opens.
 
 **First live run (2026-11-27, `/mogtrail probe` + `validate`)** on client
 1.60.1 build 71139:

@@ -1,0 +1,73 @@
+--[[
+  Outfity - small pure helpers shared by services and UI.
+]]
+local _, ns = ...
+
+local Util = {}
+ns.Util = Util
+
+Util.BRAND_HEX = "ff8fd6ff"
+
+function Util.Colorize(text, hex)
+  return "|c" .. hex .. tostring(text) .. "|r"
+end
+
+function Util.Print(message, ...)
+  if select("#", ...) > 0 then
+    message = message:format(...)
+  end
+  DEFAULT_CHAT_FRAME:AddMessage(Util.Colorize("Outfity", Util.BRAND_HEX) .. ": " .. message)
+end
+
+function Util.Trim(text)
+  text = (text or ""):gsub("^%s+", "")
+  text = text:gsub("%s+$", "")
+  return text
+end
+
+--- Lower-cased, trimmed text for case-insensitive search.
+function Util.Normalize(text)
+  return Util.Trim(text):lower()
+end
+
+--- Plain (non-pattern) substring match on an already normalized needle.
+function Util.Matches(haystack, needle)
+  return haystack ~= nil and haystack:lower():find(needle, 1, true) ~= nil
+end
+
+function Util.ItemIDFromLink(link)
+  if type(link) ~= "string" then return nil end
+  local itemID = link:match("item:(%d+)")
+  return itemID and tonumber(itemID)
+end
+
+function Util.ClassName(classToken)
+  if not classToken then return nil end
+  return (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[classToken]) or classToken
+end
+
+--- Class name wrapped in its class colour.
+function Util.ClassText(classToken)
+  local name = Util.ClassName(classToken)
+  local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[classToken]
+  if not (name and color) then return name end
+  local hex = color.colorStr or ("ff%02x%02x%02x"):format(color.r * 255, color.g * 255, color.b * 255)
+  return Util.Colorize(name, hex)
+end
+
+function Util.FormatCoords(x, y)
+  return ("%.1f, %.1f"):format(x * 100, y * 100)
+end
+
+function Util.FormatMoney(copper)
+  if not copper or copper <= 0 then return nil end
+  if GetCoinTextureString then
+    return GetCoinTextureString(copper)
+  end
+  return ("%dg %ds %dc"):format(copper / 10000, (copper / 100) % 100, copper % 100)
+end
+
+function Util.PlayerClass()
+  local _, classToken = UnitClass("player")
+  return classToken
+end

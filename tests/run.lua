@@ -471,9 +471,10 @@ test("themes mode lists theme tiles and opens one", function()
   eq(findEntry(list, "theme", "beach").count, 0, "beach has none yet")
   eq(#list.results, 0, "no outfits at the root")
 
-  list.query = "hol"
+  list.query = "hol" -- Holy and Scholar
   list:Refresh()
-  eq(countKind(list, "theme"), 1, "search filters themes")
+  eq(countKind(list, "theme"), 2, "search filters themes")
+  eq(findEntry(list, "theme", "scholar") ~= nil, true, "matches inside words too")
   list.query = "zzz"
   list:Refresh()
   eq(list.empty:IsShown(), true, "no theme matches")

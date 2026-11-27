@@ -144,19 +144,35 @@ custom outfits, collection tracking, source learning, waypoints, tooltips,
 minimap button, options, key binding, slash commands (`/mogtrail`, `/mtrail`).
 Catalogue: the 9 Dungeon Set 1 (Tier 0) sets, one per class.
 
-**Never run in the live client.** `/mogtrail probe` answers items 1 and 2
-below, and part of 4 (do the events exist) and 5 (which hook path). Unverified assumptions, most important first:
-1. **Interface number:** `## Interface: 16001`, copied from the Forever
-   addons installed on the user's client (CanIMogIt, NaowhForever,
-   `Questie_Forever.toc`). Not yet confirmed with `GetBuildInfo()`.
-2. **Collection API:** does Forever expose `C_TransmogCollection`?
+**First live run (2026-11-27, `/mogtrail probe` + `validate`)** on client
+1.60.1 build 71139:
+- Interface **16001** confirmed.
+- `C_TransmogCollection` exists with `PlayerHasTransmogByItemInfo`,
+  `PlayerHasTransmog`, `GetItemInfo`, `GetSourceInfo`.
+- `C_TransmogSets.GetAllSets()` returns **1 set** (a murloc romper,
+  `classMask` 0, `hiddenUntilCollected`). The "133 class sets" fan sites
+  mention are *item sets* (Wowhead `item-set=<id>`, set bonuses), not
+  transmog sets, so class sets need static data (PLAN.md Phase 3 path).
+- Map art works (Zephras Isle, map 2521: 1 layer, 12 tiles), so the
+  in-window source map is feasible.
+- `C_EncounterJournal` and `EJ_GetInstanceInfo` exist: a likely source for
+  instance names and entrance coordinates.
+- All 9 events Mogtrail registers exist; tooltips use
+  `TooltipDataProcessor` post-calls.
+- Validate: all 72 Dungeon Set 1 pieces exist, match their slots and have
+  appearances.
+- Source learning already recorded a vendor and a trash drop on Zephras Isle.
+
+Still unverified, most important first:
+1. (resolved above)
+2. (resolved above)
 3. **Preview:** does the model fire `OnModelLoaded`? Do pieces appear reliably?
-4. **Encounter events:** do `ENCOUNTER_START/END` and
-   `INSTANCE_ENCOUNTER_ENGAGE_UNIT` fire, and do `boss1`-`boss5` units exist?
+4. **Encounter events:** the events exist, but do they fire in Forever
+   dungeons, and do `boss1`-`boss5` units exist?
    Without them, an untargeted boss with no declared data is recorded as trash.
-5. **Tooltips:** which hook path runs, and are lines added once (not twice)?
-6. **Data:** Dungeon Set 1 item IDs and sources are Classic-era; Forever
-   reworked some dungeons.
+5. **Tooltips:** the post-call path runs; are lines added once (not twice)?
+6. **Data:** Dungeon Set 1 item IDs are confirmed; the declared sources are
+   still Classic-era and Forever reworked some dungeons.
 
 Smaller known issues, not fixed:
 - `Items:Load` caches `false` (invalid item) if `GetItemInfo` is still nil

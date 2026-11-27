@@ -35,6 +35,18 @@ gets checked in game before we trust it (see Phase 0 and the validator).
 - Wowhead has a Forever database: `wowhead.com/forever/item=<id>` and
   `wowhead.com/forever/item-set=<id>`. That is our main source of item IDs.
 
+## Phase 0 results (2026-11-27, client 1.60.1 build 71139)
+
+- Interface 16001 confirmed; transmog collection API present.
+- **`C_TransmogSets` has only 1 set** (a murloc romper). Class sets are
+  *item sets*, not transmog sets → **static set data** (Phase 3 as written).
+  Next idea: `GetItemInfo`'s set ID return and `GetItemSetInfo` may confirm
+  set membership in `/mogtrail validate`.
+- Map art API works → Phase 4 in-window map is feasible.
+- Encounter journal present → try `C_EncounterJournal` for instance
+  names and dungeon entrance coordinates (Phase 1 `Data/Instances.lua`).
+- Validate: all 72 Dungeon Set 1 pieces OK.
+
 ## Phase 0 — Probe the client (small, do first)
 
 Several design choices depend on what the Forever client exposes. Add

@@ -1,4 +1,4 @@
-## Interface: 11507, 11508
+## Interface: 16001
 ## Title: Mogtrail
 ## Notes: Browse transmog outfits, try them on your character, and see which boss, vendor or quest gives each piece.
 ## Author: Tyndorael

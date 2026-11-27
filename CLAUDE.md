@@ -131,7 +131,9 @@ minimap button, options, key binding, slash commands (`/mogtrail`, `/mtrail`).
 Catalogue: the 9 Dungeon Set 1 (Tier 0) sets, one per class.
 
 **Never run in the live client.** Unverified assumptions, most important first:
-1. **Interface number:** `## Interface: 11507, 11508` is a guess (Classic Era numbers).
+1. **Interface number:** `## Interface: 16001`, copied from the Forever
+   addons installed on the user's client (CanIMogIt, NaowhForever,
+   `Questie_Forever.toc`). Not yet confirmed with `GetBuildInfo()`.
 2. **Collection API:** does Forever expose `C_TransmogCollection`?
 3. **Preview:** does the model fire `OnModelLoaded`? Do pieces appear reliably?
 4. **Encounter events:** do `ENCOUNTER_START/END` and

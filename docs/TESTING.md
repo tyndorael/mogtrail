@@ -79,15 +79,14 @@ while testing:
 
 ### 1. Interface number
 
-The `.toc` lists Classic Era numbers (`11507, 11508`) because Forever's
-wasn't known. Run:
+The `.toc` lists `16001`, copied from other Forever addons. Confirm it:
 
 ```
 /dump (select(4, GetBuildInfo()))
 ```
 
-Put that number first on line 1 of `Mogtrail.toc` (`## Interface: <number>`),
-then restart the game.
+If the number is different, put it on line 1 of `Mogtrail.toc`
+(`## Interface: <number>`), then restart the game.
 
 ### 2. Checks, most important first
 

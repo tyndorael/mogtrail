@@ -82,7 +82,9 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
   or `/dump C_Item.GetItemInfoInstant("[item]")` in game (Forever has no
   global `GetItemInfo`/`GetItemInfoInstant`; only `C_Item`, which Compat uses).
 - New behaviour gets a smoke test. The mock accepts any widget method
-  silently, so assert on state, not on "it didn't crash".
+  silently, so assert on state, not on "it didn't crash". For the same
+  reason, a field on a frame that is unset reads as a function in the
+  mock: state kept on frames uses `false` for "none", never `nil`.
 
 ## How key features work
 

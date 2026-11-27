@@ -39,16 +39,18 @@ local function hasPosition(entry)
 end
 
 --- Shows `entry` (nil: no known position). `title` names the waypoint.
+--- Empty fields hold false, not nil: on a frame, a missing field would
+--- fall through to the widget API (and the test mock answers every name).
 function SourceMapMixin:SetEntry(entry, title)
-  self.entry = hasPosition(entry) and entry or nil
-  self.title = title
+  self.entry = hasPosition(entry) and entry or false
+  self.title = title or false
   self:Render()
 end
 
 function SourceMapMixin:Render()
   for _, tile in ipairs(self.tiles) do tile:Hide() end
   self.pin:Hide()
-  self.tileCount, self.pinX, self.pinY = 0, nil, nil
+  self.tileCount, self.pinX, self.pinY = 0, false, false
 
   local entry = self.entry
   if not entry then

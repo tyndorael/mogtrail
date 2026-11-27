@@ -1118,7 +1118,7 @@ test("the source map shows where a piece comes from", function()
     eq(Mock.waypoints[#Mock.waypoints].mapID, 1423, "on the entrance's map")
 
     ItemList:ShowSource({ id = 16733, slot = "SHOULDER" }) -- Upper Blackrock Spire: no entrance known
-    eq(map.entry, nil, "no position")
+    eq(map.entry, false, "no position")
     eq(map.message:GetText(), ns.L.MAP_NO_POSITION, "says how to get one")
     eq(map.tileCount, 0, "no tiles")
   end)

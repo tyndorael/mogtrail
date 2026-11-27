@@ -46,6 +46,11 @@ gets checked in game before we trust it (see Phase 0 and the validator).
 - Encounter journal present → try `C_EncounterJournal` for instance
   names and dungeon entrance coordinates (Phase 1 `Data/Instances.lua`).
 - Validate: all 72 Dungeon Set 1 pieces OK.
+- Second run (Phase 1 build): all 9 Dungeon Set 1 item set IDs (181-189)
+  match the client. The encounter journal API exists but returned **0
+  instances and 0 entrances** (character on Zephras Isle, map 2521). Not
+  yet known whether the journal is empty in Forever or the probe walked
+  the wrong map tree, so instance coordinates are still missing.
 
 ## Phase 0 — Probe the client (small, do first)
 

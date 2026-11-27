@@ -166,8 +166,10 @@ Catalogue: the 9 Dungeon Set 1 (Tier 0) sets, one per class.
   transmog sets, so class sets need static data (PLAN.md Phase 3 path).
 - Map art works (Zephras Isle, map 2521: 1 layer, 12 tiles), so the
   in-window source map is feasible.
-- `C_EncounterJournal` and `EJ_GetInstanceInfo` exist: a likely source for
-  instance names and entrance coordinates.
+- `C_EncounterJournal` and the `EJ_*` functions exist, but a second run
+  found 0 journal instances and 0 dungeon entrances (from Zephras Isle), so
+  `Data/Instances.lua` still has no coordinates.
+- All 9 Dungeon Set 1 item set IDs (181-189) match the client.
 - All 9 events Mogtrail registers exist; tooltips use
   `TooltipDataProcessor` post-calls.
 - Validate: all 72 Dungeon Set 1 pieces exist, match their slots and have

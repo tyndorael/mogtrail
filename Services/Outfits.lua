@@ -14,7 +14,7 @@ local placesOf = {} -- [outfit] = { [instanceKey] = true }
 
 local function sourceText(source)
   if not source then return "" end
-  return (source.npc or "") .. " " .. (source.zone or "")
+  return (source.npc or "") .. " " .. (source.quest or "") .. " " .. (source.zone or "")
 end
 
 --- Every instance any piece of the outfit comes from.

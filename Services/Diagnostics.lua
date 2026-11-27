@@ -354,9 +354,11 @@ local function checkItem(item, outfit, report)
 end
 
 --- Checks every built-in catalogue item against the client, once their
---- info has loaded (item sets need the full item info). Calls
---- onDone(report): { checked, outfits, unchecked,
---- problems = { { outfit, itemID, slot, problem } } }.
+--- info has loaded (item sets need the full item info). Pieces missing
+--- from outfits not released yet (raids not open) are counted in
+--- `notReleased`, not reported as problems: the client often ships them
+--- only when the raid opens. Calls onDone(report): { checked, outfits,
+--- unchecked, notReleased, problems = { { outfit, itemID, slot, problem } } }.
 function Diagnostics:Validate(onDone)
   local itemIDs = {}
   for _, outfit in ipairs(ns.Data.Outfits) do
@@ -366,13 +368,16 @@ function Diagnostics:Validate(onDone)
   end
 
   ns.Items:Load(itemIDs, function()
-    local report = { checked = 0, outfits = 0, unchecked = 0, problems = {} }
+    local report = { checked = 0, outfits = 0, unchecked = 0, notReleased = 0, problems = {} }
     for _, outfit in ipairs(ns.Data.Outfits) do
       report.outfits = report.outfits + 1
+      local released = ns.Outfits:GetStatus(outfit) == "live"
       for _, item in ipairs(outfit.items) do
         report.checked = report.checked + 1
         local problem = checkItem(item, outfit, report)
-        if problem then
+        if problem == L.VALIDATE_MISSING and not released then
+          report.notReleased = report.notReleased + 1
+        elseif problem then
           report.problems[#report.problems + 1] = {
             outfit = outfit.id, itemID = item.id, slot = item.slot, problem = problem,
           }
@@ -417,6 +422,9 @@ local function printValidateReport(report)
   end
   if count == 0 then
     Util.Print("%s %s", statusText(true), L.VALIDATE_ALL_OK)
+  end
+  if report.notReleased > 0 then
+    Util.Print("%s %s", statusText(nil), L.VALIDATE_NOT_RELEASED:format(report.notReleased))
   end
   if report.unchecked > 0 then
     Util.Print("%s %s", statusText(nil), L.VALIDATE_UNCHECKED:format(report.unchecked))

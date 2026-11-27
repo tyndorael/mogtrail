@@ -121,6 +121,7 @@ function UI.CreateSearchBox(parent, placeholder, onChange)
   local hint = box:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
   hint:SetPoint("LEFT", 2, 0)
   hint:SetText(placeholder)
+  box.hint = hint -- placeholder text, may change with context
 
   local clear = CreateFrame("Button", nil, box, "UIPanelCloseButton")
   clear:SetSize(22, 22)

@@ -111,6 +111,7 @@ number on line 1 of `Mogtrail.toc` (`## Interface: <number>`) and in
 | 2 | Collection API | `/dump C_TransmogCollection ~= nil` | `true`. If `false`, the pieces pane says tracking is unavailable (not an error) |
 | 3 | Preview | Click several outfits quickly; close and reopen the window | Pieces always appear on your character, no flicker, nothing missing after reopening |
 | 4 | Undress / Mix & match | Toggle **Undress**; tick **Mix & match** and click two outfits | Undress removes your gear; mix keeps pieces from both |
+| 4b | Browse tabs | Click **Sets**, **Themes**, **Places**, **Mine**; fold a group; open a theme and a place, then go back; cycle **Armor**, right-click it | Tabs highlight; theme and place rows show counts; in a place, pieces from elsewhere are dimmed; empty views say what to do |
 | 5 | Tooltips | Hover armour in your bags and in chat links | One "Mogtrail" block, not two |
 | 6 | Trash loot | In a dungeon, loot armour from a normal mob | Row shows "Trash drop · <zone>" with a green "seen" |
 | 7 | Boss loot | Kill a boss and loot armour **without targeting the corpse** | "Drops from <boss name>" |

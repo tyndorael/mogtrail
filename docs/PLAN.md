@@ -167,6 +167,16 @@ query tests for each new filter and grouping.
 
 ## Phase 2 — Browse UI
 
+**Done (branch `phase2-browse-ui`):** Sets / Themes / Places / Mine tabs,
+foldable group headers, theme and place tiles with counts and status
+badges, a Map button on places with a learned entrance, the "Available
+now" filter and an Armor cycle button (a dropdown was avoided: menu APIs
+differ between clients). Pieces from other places are dimmed rather than
+hidden. Window size unchanged (the filters fit in two rows). Header rows
+use the same 44 px height as outfits because the list is fixed-height.
+
+The original proposal:
+
 Left pane gets a **Browse by** selector above the search box:
 
 - **Sets**: grouped by category, then instance (Raids › Hyjal Summit ›

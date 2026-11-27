@@ -131,7 +131,10 @@ local DEFAULTS = {
     autoTryOn = true,
   },
   ui = {
-    filters = { myClass = true, favorites = false, missing = false, custom = false },
+    -- armor (nil = any) is also kept here.
+    filters = { myClass = true, missing = false, hideUnavailable = false },
+    browse = { mode = "sets" }, -- also theme / place: the one opened in that mode
+    collapsed = {},             -- [groupKey] = true for folded list groups
     mixMode = false,
     undressed = false,
   },

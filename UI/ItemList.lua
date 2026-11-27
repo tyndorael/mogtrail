@@ -12,6 +12,7 @@ local ItemList = {}
 UI.ItemList = ItemList
 
 local ROW_HEIGHT = 50
+local ELSEWHERE_ALPHA = 0.45 -- pieces not from the place being browsed
 
 local STATUS_STYLE = {
   [Collection.COLLECTED] = { icon = UI.ICONS.collected, text = L.STATUS_COLLECTED, color = UI.COLORS.success },
@@ -143,6 +144,10 @@ local function updateRow(row, item)
   row.locatable = ns.Sources:GetLocatable(item.id)
   row.map:SetShown(row.locatable ~= nil)
   row.check:SetChecked(ns.UI.Preview:Has(item.slot, item.id))
+
+  -- Browsing a place: pieces from elsewhere step back.
+  local focus = ItemList.placeFocus
+  row:SetAlpha((focus and not ns.Sources:ComesFrom(item.id, focus)) and ELSEWHERE_ALPHA or 1)
 end
 
 ---------------------------------------------------------------------------
@@ -227,6 +232,13 @@ function ItemList:SetOutfit(outfit)
   self:Refresh(true)
 end
 
+--- Dims pieces that do not come from instance `key` (nil: none dimmed).
+function ItemList:SetPlaceFocus(key)
+  if self.placeFocus == key then return end
+  self.placeFocus = key
+  self:Refresh(true)
+end
+
 function ItemList:Refresh(keepScroll)
   self.list:SetData(self.items, keepScroll)
   self.empty:SetShown(#self.items == 0)
@@ -260,7 +272,7 @@ local function saveLook(name)
   local outfit = ns.Outfits:SaveCustom(name, ns.UI.Preview:GetSlots())
   ns.Util.Print(L.SAVED, outfit.name)
   ns.UI.OutfitList:Refresh()
-  ns.UI.OutfitList:Select(outfit.id)
+  ns.UI.OutfitList:Reveal(outfit.id) -- saved outfits are listed under Mine
 end
 
 StaticPopupDialogs.MOGTRAIL_SAVE_OUTFIT = {

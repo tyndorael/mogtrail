@@ -82,6 +82,10 @@ function FrameMethods:SetText(text) self._text = text or "" end
 function FrameMethods:GetText() return self._text end
 function FrameMethods:Insert(text) self._text = self._text .. text end
 function FrameMethods:GetStringWidth() return #self._text * 6 end
+function FrameMethods:SetAlpha(alpha) self._alpha = alpha end
+function FrameMethods:GetAlpha() return self._alpha or 1 end
+function FrameMethods:LockHighlight() self._highlightLocked = true end
+function FrameMethods:UnlockHighlight() self._highlightLocked = false end
 function FrameMethods:SetChecked(checked) self._checked = checked and true or false end
 function FrameMethods:GetChecked() return self._checked end
 function FrameMethods:SetEnabled(enabled) self._enabled = enabled end

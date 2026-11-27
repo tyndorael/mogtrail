@@ -96,6 +96,17 @@ filters by category, armor, theme, instance (any piece from there) and
 later than `Util.Today()`) or unannounced. A test checks every key in the
 catalogue resolves. The mock fixes "today" at 2026-11-27 (`Mock.today`).
 
+**Browse UI** (`UI/OutfitList.lua`). Four modes in `db.ui.browse.mode`:
+sets (built-ins grouped by category), themes (tiles, then one theme's
+outfits), places (instances by kind and level, then outfits with a piece
+there), mine (favorites and saved looks). The list holds entries of kinds
+header / outfit / theme / place / back on fixed 44 px rows; `self.results`
+is only the outfits. Folded groups are `db.ui.collapsed[key]`; the opened
+theme/place is `browse.theme` / `browse.place`. Filters: my class, missing,
+available now (`hideUnavailable`), armor (cycle button, right-click resets).
+In places mode `ItemList:SetPlaceFocus` dims pieces not from that place
+(`Sources:ComesFrom`). Saving a look switches to Mine (`Reveal`).
+
 **Sources** (`Services/Sources.lua`). Two kinds are merged; learned ones sort first.
 - *Declared:* shipped in `Data/Sets/*.lua` from the original Classic loot
   tables, labelled "classic data" in the UI.

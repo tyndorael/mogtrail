@@ -276,6 +276,56 @@ test("save look creates a custom outfit; delete removes it", function()
   eq(ns.Outfits:Get(custom.id), nil, "gone from catalogue")
 end)
 
+local function previewCount()
+  local count = 0
+  for _ in pairs(ns.UI.Preview:GetSlots()) do count = count + 1 end
+  return count
+end
+
+-- Simulates closing and reopening the window, with the model still loading.
+local function reopenPreview()
+  local model = ns.UI.Preview.model
+  Mock.deferTimers = true
+  model:RunScript("OnHide")
+  model:RunScript("OnShow")
+  return model
+end
+
+test("the preview tries pieces on once the model has loaded", function()
+  local preview = ns.UI.Preview
+  local model = reopenPreview()
+  local loads = Mock.modelLoads
+  eq(Mock.Worn(model), 0, "pieces sent before the load are dropped")
+  Mock.FinishModelLoad(model)
+  eq(Mock.Worn(model), previewCount(), "every piece on after the load")
+
+  ns.UI.OutfitList:Select("d1-valor")
+  eq(Mock.modelLoads, loads, "selecting an outfit does not reload the model")
+  eq(model._worn[16731], true, "valor helm on the model")
+  preview:RemoveItem("HEAD")
+  eq(model._worn[16731], nil, "removed piece taken off")
+
+  ns.db.ui.undressed = true
+  preview:Render()
+  eq(model._dressed, false, "undressed keeps the player's gear off")
+  ns.db.ui.undressed = false
+  preview:Render()
+  eq(model._dressed, true, "player's gear back")
+
+  Mock.RunTimers() -- the load fallback is stale by now and must do nothing
+  Mock.deferTimers = false
+end)
+
+test("the preview stops waiting when OnModelLoaded never fires", function()
+  local model = reopenPreview()
+  Mock.FinishModelLoad(model, false) -- loaded from cache, no script call
+  eq(ns.UI.Preview.modelReady, false, "still waiting")
+  Mock.RunTimers()
+  eq(ns.UI.Preview.modelReady, true, "fallback marks the model ready")
+  eq(Mock.Worn(model), previewCount(), "every piece on")
+  Mock.deferTimers = false
+end)
+
 test("unknown item IDs do not break the pieces pane", function()
   Mock.unknownItems[55555] = true
   ns.UI.ItemList:SetOutfit({ id = "broken", name = "Broken", items = { { id = 55555, slot = "HEAD" } } })

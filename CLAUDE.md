@@ -230,6 +230,8 @@ Smaller known issues, not fixed:
 ## Debugging in game
 
 - `/console scriptErrors 1` shows Lua errors (off by default).
+- `/reload` reloads changed files, but a file newly added to `Mogtrail.toc`
+  loads only after a game restart.
 - `/reload` reloads the addon after edits; `/etrace` shows events as they fire;
   `/fstack` names the frame under the mouse; `/dump <expr>` prints a value.
 - Saved data: `<WoW>\_forever_\WTF\Account\<ACCOUNT>\SavedVariables\Mogtrail.lua`,

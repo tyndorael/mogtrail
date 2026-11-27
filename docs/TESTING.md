@@ -77,6 +77,10 @@ while testing:
 /console scriptErrors 1
 ```
 
+After updating the addon, `/reload` picks up changed files, but files newly
+listed in `Mogtrail.toc` load only when the game starts. If an update adds
+a file, quit and restart the game before testing.
+
 ### 1. Probe the client (do this first)
 
 ```

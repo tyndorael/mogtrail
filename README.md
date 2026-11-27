@@ -44,7 +44,7 @@ A **World of Warcraft: Forever** addon for transmog hunters. Browse outfits, try
 
 ### "Out of date" warning?
 
-The client's interface number for WoW Forever isn't published yet, so `Mogtrail.toc` lists the current Classic Era numbers (`11507, 11508`). In game, run:
+`Mogtrail.toc` lists interface `16001`, the number other WoW Forever addons use. If the game still says the addon is out of date, a client patch has probably changed it. In game, run:
 
 ```
 /dump (select(4, GetBuildInfo()))

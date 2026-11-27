@@ -196,3 +196,71 @@ Catalogue.Add {
     },
   },
 }
+
+--[[
+  Dungeon Set 2 (Tier 0.5): upgrades of Dungeon Set 1 through a quest
+  chain, not drops. Item IDs and item set IDs from Wowhead
+  (wowhead.com/forever/item-set=511..519); slots from the item names;
+  quests from warcraft.wiki.gg (Dungeon_Set_2). Each step gives several
+  pieces:
+    wrist                  An Earnest Proposition (Deliana, Ironforge /
+                           Mokvar, Orgrimmar)
+    waist, hands           Just Compensation
+    legs, shoulder, feet   Anthion's Parting Words (Anthion Harmon, ghost at
+                           the Stratholme entrance)
+    head, chest            Saving the Best for Last
+  Not yet checked whether Forever kept this chain.
+]]
+local quest = Catalogue.Source.quest
+
+local DUNGEON_SET_2 = { "Dungeon Set 2", "Tier 0.5", "D2" }
+
+local D2_QUESTS = {
+  WRIST = "An Earnest Proposition",
+  WAIST = "Just Compensation", HANDS = "Just Compensation",
+  HEAD = "Saving the Best for Last", CHEST = "Saving the Best for Last",
+  LEGS = "Anthion's Parting Words", SHOULDER = "Anthion's Parting Words", FEET = "Anthion's Parting Words",
+}
+
+--- One Dungeon Set 2 outfit; `pieces` lists item IDs in this slot order.
+local D2_SLOTS = { "HEAD", "SHOULDER", "CHEST", "WRIST", "HANDS", "WAIST", "LEGS", "FEET" }
+local function d2(outfit, pieces)
+  outfit.category = "dungeon"
+  outfit.tags = DUNGEON_SET_2
+  outfit.items = {}
+  for index, slot in ipairs(D2_SLOTS) do
+    outfit.items[index] = { id = pieces[index], slot = slot, source = quest(D2_QUESTS[slot]) }
+  end
+  return outfit
+end
+
+-- Pieces:                                  head   shoulder chest  wrist  hands  waist  legs   feet
+Catalogue.Add {
+  d2({ id = "d2-heroism", name = "Battlegear of Heroism", class = "WARRIOR", armor = "PLATE",
+       itemSet = 511, themes = { "knight" } },
+     { 21999, 22001, 21997, 21996, 21998, 21994, 22000, 21995 }),
+  d2({ id = "d2-soulforge", name = "Soulforge Armor", class = "PALADIN", armor = "PLATE",
+       itemSet = 516, themes = { "knight", "holy" } },
+     { 22091, 22093, 22089, 22088, 22090, 22086, 22092, 22087 }),
+  d2({ id = "d2-five-thunders", name = "The Five Thunders", class = "SHAMAN", armor = "MAIL",
+       itemSet = 519, themes = { "storm" } },
+     { 22097, 22101, 22102, 22095, 22099, 22098, 22100, 22096 }),
+  d2({ id = "d2-beastmaster", name = "Beastmaster Armor", class = "HUNTER", armor = "MAIL",
+       itemSet = 515, themes = { "ranger", "tribal" } },
+     { 22013, 22016, 22060, 22011, 22015, 22010, 22017, 22061 }),
+  d2({ id = "d2-darkmantle", name = "Darkmantle Armor", class = "ROGUE", armor = "LEATHER",
+       itemSet = 512, themes = { "assassin" } },
+     { 22005, 22008, 22009, 22004, 22006, 22002, 22007, 22003 }),
+  d2({ id = "d2-feralheart", name = "Feralheart Raiment", class = "DRUID", armor = "LEATHER",
+       itemSet = 513, themes = { "nature", "tribal" } },
+     { 22109, 22112, 22113, 22108, 22110, 22106, 22111, 22107 }),
+  d2({ id = "d2-sorcerer", name = "Sorcerer's Regalia", class = "MAGE", armor = "CLOTH",
+       itemSet = 517, themes = { "arcane", "noble" } },
+     { 22065, 22068, 22069, 22063, 22066, 22062, 22067, 22064 }),
+  d2({ id = "d2-virtuous", name = "Vestments of the Virtuous", class = "PRIEST", armor = "CLOTH",
+       itemSet = 514, themes = { "holy", "noble" } },
+     { 22080, 22082, 22083, 22079, 22081, 22078, 22085, 22084 }),
+  d2({ id = "d2-deathmist", name = "Deathmist Raiment", class = "WARLOCK", armor = "CLOTH",
+       itemSet = 518, themes = { "fel", "undead" } },
+     { 22074, 22073, 22075, 22071, 22077, 22070, 22072, 22076 }),
+}

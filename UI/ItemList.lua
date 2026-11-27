@@ -118,7 +118,14 @@ local function updateRow(row, item)
     row.name:SetText(info.name)
     row.name:SetTextColor(r, g, b)
   else
-    row.name:SetText(info == false and L.UNKNOWN_ITEM:format(item.id) or L.LOADING)
+    local text = L.LOADING
+    if info == false then
+      -- Pieces of raids not open yet are often missing from the client.
+      local outfit = ItemList.outfit
+      local released = not outfit or ns.Outfits:GetStatus(outfit) == "live"
+      text = released and L.UNKNOWN_ITEM:format(item.id) or L.ITEM_NOT_RELEASED
+    end
+    row.name:SetText(text)
     row.name:SetTextColor(unpack(UI.COLORS.muted))
   end
 

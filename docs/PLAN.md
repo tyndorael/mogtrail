@@ -199,6 +199,18 @@ Changes:
 
 ## Phase 3 — Content
 
+**Batch 1 (branch `phase3-content`):** Dungeon Set 2 (9 sets, item sets
+511-519, quest sources from the classic upgrade chain) and Hyjal Tier 1 (14
+sets, item sets 2098-2111, source "Boss drop · Hyjal Summit" until looted).
+IDs: Wowhead set pages and mmonster.co agree. Missing: the druid Tier 1
+(Grovekeeper Eclipse, set 2114, no IDs published) and three Tier 1 sets
+the guide counts but does not name. Wowhead item pages for new Forever
+items return 404, so slots come from item names; `/mogtrail validate`
+checks them. Themes are guesses from set names until previewed in game.
+
+Next batches: Barrow Deeps and Onyxia's Lair gear once known, notable
+blues from the nine new dungeons, PvP and crafted sets, then Looks.
+
 In this order, each batch run through `/mogtrail validate` in game:
 
 1. **Dungeon Set 2** (9 sets, one per class; Druid's Feralheart was not

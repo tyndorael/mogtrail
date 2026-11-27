@@ -66,16 +66,43 @@ test("public API and slash command are exposed", function()
   eq(SLASH_MOGTRAIL1, "/mogtrail", "slash")
 end)
 
+-- Expected counts come from the data, so the tests survive new outfits.
+local function countOutfits(predicate)
+  local count = 0
+  for _, outfit in ipairs(ns.Data.Outfits) do
+    if predicate(outfit) then count = count + 1 end
+  end
+  return count
+end
+local function withTheme(key)
+  return countOutfits(function(outfit)
+    for _, theme in ipairs(outfit.themes or {}) do
+      if theme == key then return true end
+    end
+    return false
+  end)
+end
+local function withArmor(armor)
+  return countOutfits(function(outfit) return outfit.armor == armor end)
+end
+local function inCategory(category)
+  return countOutfits(function(outfit) return outfit.category == category end)
+end
+local D1 = countOutfits(function(outfit) return outfit.tags[1] == "Dungeon Set 1" end)
+local HYJAL = countOutfits(function(outfit) return outfit.instance == "HYJAL" end)
+
 test("query filters by class and text", function()
   local mine = ns.Outfits:Query("", { myClass = true })
-  eq(#mine, 1, "warrior outfits")
-  eq(mine[1].id, "d1-valor", "warrior outfit")
+  eq(#mine, countOutfits(function(outfit) return outfit.class == "WARRIOR" end), "warrior outfits")
+  for _, outfit in ipairs(mine) do eq(outfit.class, "WARRIOR", outfit.id) end
+  eq(D1, 9, "one Dungeon Set 1 outfit per class")
 
   local all = ns.Outfits:Query("", {})
   eq(#all, #ns.Data.Outfits, "all outfits")
 
   local byBoss = ns.Outfits:Query("rivendare", {})
-  eq(#byBoss, #ns.Data.Outfits, "every D1 set has Rivendare legs")
+  eq(#byBoss, D1, "every D1 set has Rivendare legs")
+  eq(#ns.Outfits:Query("anthion's parting words", {}), 9, "quest names are searchable")
 
   local byBossAndName = ns.Outfits:Query("  WILDHEART ", {})
   eq(#byBossAndName, 1, "case-insensitive trimmed search")
@@ -158,22 +185,21 @@ test("source helpers resolve instance keys", function()
 end)
 
 test("query filters by category, armor, theme and place", function()
-  local all = #ns.Data.Outfits
-  eq(#ns.Outfits:Query("", { category = "dungeon" }), all, "every D1 set is a dungeon set")
-  eq(#ns.Outfits:Query("", { category = "raid" }), 0, "no raid sets yet")
-  eq(#ns.Outfits:Query("", { armor = "PLATE" }), 2, "valor and lightforge are plate")
+  eq(#ns.Outfits:Query("", { category = "dungeon" }), inCategory("dungeon"), "dungeon sets")
+  eq(#ns.Outfits:Query("", { category = "raid" }), inCategory("raid"), "raid sets")
+  eq(#ns.Outfits:Query("", { armor = "PLATE" }), withArmor("PLATE"), "plate sets")
 
   local holy = ns.Outfits:Query("", { theme = "holy" })
-  eq(#holy, 2, "lightforge and devout are holy")
-  eq(holy[1].id, "d1-lightforge", "sorted by name")
+  eq(#holy, withTheme("holy"), "holy sets")
+  eq(holy[1].name < holy[2].name, true, "sorted by name")
 
-  eq(#ns.Outfits:Query("", { instance = "SCHOLO" }), all, "every set has the Gandling helm")
+  eq(#ns.Outfits:Query("", { instance = "SCHOLO" }), D1, "every D1 set has the Gandling helm")
   eq(#ns.Outfits:Query("", { instance = "LBRS", armor = "CLOTH" }), 3, "cloth bracers or belts in LBRS")
-  eq(#ns.Outfits:Query("", { instance = "HYJAL" }), 0, "nothing from Hyjal yet")
+  eq(#ns.Outfits:Query("", { instance = "HYJAL" }), HYJAL, "Hyjal Tier 1")
   eq(#ns.Outfits:Query("", { category = "dungeon", theme = "knight", armor = "MAIL" }), 0, "filters combine")
 
-  eq(#ns.Outfits:Query("holy", {}), 2, "theme names are searchable")
-  eq(#ns.Outfits:Query("dungeon", {}), all, "category names are searchable")
+  eq(#ns.Outfits:Query("holy", {}), withTheme("holy"), "theme names are searchable")
+  eq(#ns.Outfits:Query("dungeon", {}), inCategory("dungeon"), "category names are searchable")
 
   local places = ns.Outfits:GetPlaces(ns.Outfits:Get("d1-valor"))
   eq(table.concat(places, ","), "LBRS,SCHOLO,STRAT,UBRS", "valor's places, by name")
@@ -182,12 +208,12 @@ end)
 test("theme and place counts, the mine filter and place status", function()
   local Outfits = ns.Outfits
   local themes = Outfits:ThemeCounts({})
-  eq(themes.holy, 2, "lightforge and devout")
-  eq(themes.knight, 2, "valor and lightforge")
+  eq(themes.holy, withTheme("holy"), "holy")
+  eq(themes.knight, withTheme("knight"), "knight")
   eq(themes.beach, nil, "no beach outfits yet")
   local places = Outfits:PlaceCounts({ armor = "CLOTH" })
   eq(places.SCHOLO, 3, "cloth sets with a Scholomance piece")
-  eq(places.HYJAL, nil, "nothing from Hyjal")
+  eq(places.HYJAL, 4, "cloth Tier 1: mage, warlock, two priest sets")
 
   eq(#Outfits:Query("", { mine = true }), 0, "nothing starred or saved")
   Outfits:ToggleFavorite("d1-magister")
@@ -244,6 +270,14 @@ test("favorites sort first", function()
   eq(#ns.Outfits:Query("", { favorites = true }), 1, "favorites filter")
   ns.Outfits:ToggleFavorite("d1-dreadmist")
   eq(ns.Outfits:IsFavorite("d1-dreadmist"), false, "unfavorited")
+end)
+
+test("raid and quest sets describe their sources and status", function()
+  local manaflare = ns.Outfits:Get("t1-manaflare")
+  eq(ns.Outfits:GetStatus(manaflare), "upcoming", "Hyjal opens 2026-12-09")
+  eq(ns.Sources:Describe(ns.Sources:Get(280455)[1]), "Boss drop · Hyjal Summit", "boss not known yet")
+  eq(ns.Sources:Describe(ns.Sources:Get(21999)[1]), "Quest reward: Saving the Best for Last", "D2 helm quest")
+  eq(ns.Outfits:Get("t1-justice-armor").tags[1], "Tier 1 (Holy)", "spec in the first tag")
 end)
 
 test("declared sources are labelled as classic data", function()
@@ -382,8 +416,9 @@ test("window opens, selects an outfit and fills the preview", function()
   local frame = MogtrailMainFrame
   assert(frame and frame:IsShown(), "window shown")
   eq(UISpecialFrames[1], "MogtrailMainFrame", "Esc closes window")
-  eq(ns.UI.OutfitList.selectedID, "d1-valor", "first class outfit selected")
-  eq(ns.UI.ItemList.outfit.id, "d1-valor", "pieces pane shows it")
+  -- Top of the list: warrior dungeon sets come first, then by name.
+  eq(ns.UI.OutfitList.selectedID, "d2-heroism", "top class outfit selected")
+  eq(ns.UI.ItemList.outfit.id, "d2-heroism", "pieces pane shows it")
   local count = 0
   for _ in pairs(ns.UI.Preview:GetSlots()) do count = count + 1 end
   eq(count, 8, "all pieces tried on")
@@ -425,18 +460,18 @@ test("sets mode groups outfits by category and groups fold", function()
   local header = list.entries[1]
   eq(header.kind, "header", "group header first")
   eq(header.key, "sets:dungeon", "dungeon group")
-  eq(header.count, #ns.Data.Outfits, "count in the header")
-  eq(#list.entries, #ns.Data.Outfits + 1, "header and every set")
+  eq(header.count, inCategory("dungeon"), "count in the header")
+  eq(#list.entries, #ns.Data.Outfits + 2, "two headers and every set")
   eq(list.list.rows[1].heading:GetText(), "-  Dungeon", "header row text")
 
   list:Activate(header)
   eq(ns.db.ui.collapsed["sets:dungeon"], true, "fold saved")
-  eq(#list.entries, 1, "folded group shows only its header")
+  eq(#list.entries, 2 + inCategory("raid"), "folded group shows only its header")
   eq(#list.results, #ns.Data.Outfits, "results still counted")
   eq(list.list.rows[1].heading:GetText(), "+  Dungeon", "folded marker")
   list:Activate(list.entries[1])
   eq(ns.db.ui.collapsed["sets:dungeon"], nil, "unfolded")
-  eq(#list.entries, #ns.Data.Outfits + 1, "sets back")
+  eq(#list.entries, #ns.Data.Outfits + 2, "sets back")
 end)
 
 test("the armor button cycles armor types; right-click resets", function()
@@ -445,11 +480,11 @@ test("the armor button cycles armor types; right-click resets", function()
   eq(button:GetText(), "Armor: Any", "starts at any")
   button:RunScript("OnClick", "LeftButton")
   eq(ns.db.ui.filters.armor, "CLOTH", "first armor type")
-  eq(#list.results, 3, "cloth sets")
+  eq(#list.results, withArmor("CLOTH"), "cloth sets")
   eq(button:GetText(), "Armor: Cloth", "label follows")
   for _ = 1, 3 do button:RunScript("OnClick", "LeftButton") end
   eq(ns.db.ui.filters.armor, "PLATE", "last armor type")
-  eq(#list.results, 2, "plate sets")
+  eq(#list.results, withArmor("PLATE"), "plate sets")
   button:RunScript("OnClick", "LeftButton")
   eq(ns.db.ui.filters.armor, nil, "wraps to any")
   button:RunScript("OnClick", "LeftButton")
@@ -467,7 +502,7 @@ test("themes mode lists theme tiles and opens one", function()
   eq(countKind(list, "theme"), #ns.Data.Themes, "every theme listed")
   eq(countKind(list, "header"), 3, "seasons, styles, elements")
   eq(list.count:GetText(), L.THEME_COUNT:format(#ns.Data.Themes), "theme count")
-  eq(findEntry(list, "theme", "holy").count, 2, "holy count")
+  eq(findEntry(list, "theme", "holy").count, withTheme("holy"), "holy count")
   eq(findEntry(list, "theme", "beach").count, 0, "beach has none yet")
   eq(#list.results, 0, "no outfits at the root")
 
@@ -485,7 +520,7 @@ test("themes mode lists theme tiles and opens one", function()
   list:Activate(findEntry(list, "theme", "holy"))
   eq(ns.db.ui.browse.theme, "holy", "theme opened")
   eq(list.entries[1].kind, "back", "back row first")
-  eq(#list.results, 2, "holy outfits")
+  eq(#list.results, withTheme("holy"), "holy outfits")
   eq(list.search.hint:GetText(), L.SEARCH_PLACEHOLDER, "searching outfits now")
   list:Activate(list.entries[1])
   eq(ns.db.ui.browse.theme, nil, "back to the themes")
@@ -505,8 +540,8 @@ test("places mode lists instances and dims pieces from elsewhere", function()
   eq(countKind(list, "place"), total, "every instance listed")
   eq(list.entries[1].key, "places:dungeon", "dungeons first")
   eq(list.entries[2].key, "HALL_OF_THANES", "lowest level first, then by name")
-  eq(findEntry(list, "place", "STRAT").count, #ns.Data.Outfits, "every set has Rivendare's legs")
-  eq(findEntry(list, "place", "HYJAL").count, 0, "nothing from Hyjal yet")
+  eq(findEntry(list, "place", "STRAT").count, D1, "every D1 set has Rivendare's legs")
+  eq(findEntry(list, "place", "HYJAL").count, HYJAL, "Hyjal Tier 1")
 
   ns.db.ui.filters.hideUnavailable = true
   list:Refresh()
@@ -521,7 +556,7 @@ test("places mode lists instances and dims pieces from elsewhere", function()
 
   list:Open("STRAT")
   eq(list.query, "", "opening clears the search")
-  eq(#list.results, #ns.Data.Outfits, "outfits with a Stratholme piece")
+  eq(#list.results, D1, "outfits with a Stratholme piece")
   eq(ns.UI.ItemList.placeFocus, "STRAT", "pieces pane focuses the place")
   list:Select("d1-valor")
   local alphaBySlot = {}
@@ -666,6 +701,13 @@ test("unknown item IDs do not break the pieces pane", function()
   local row = ns.UI.ItemList.list.rows[1]
   eq(row.name:GetText(), "Unknown item #55555", "row explains the problem")
   eq(row.source:GetText():find("Source unknown", 1, true) ~= nil, true, "no-source guidance shown")
+
+  -- A piece of a raid that is not open yet is often not in the client.
+  Mock.unknownItems[55556] = true
+  ns.UI.ItemList:SetOutfit({
+    id = "early", name = "Early", instance = "HYJAL", items = { { id = 55556, slot = "HEAD" } },
+  })
+  eq(row.name:GetText(), ns.L.ITEM_NOT_RELEASED, "not released yet, not broken")
 end)
 
 test("slash commands", function()
@@ -866,6 +908,7 @@ test("validate flags missing items, wrong slots, appearances and item sets", fun
     eq(report.checked, total, "every built-in piece checked")
     eq(report.outfits, #ns.Data.Outfits, "every built-in outfit")
     eq(report.unchecked, 0, "every piece loaded")
+    eq(report.notReleased, 0, "every piece is in the client")
     eq(#report.problems, 0, "clean catalogue")
 
     Mock.unknownItems[16731] = true          -- valor helm
@@ -876,8 +919,10 @@ test("validate flags missing items, wrong slots, appearances and item sets", fun
     end
     Mock.itemSets[16735] = nil               -- valor bracers: in no set
     Mock.itemSets[16737] = 999               -- valor gloves: another set
+    Mock.unknownItems[280455] = true         -- Hyjal helm: raid not open yet
     report = validate()
     eq(#report.problems, 5, "five problems")
+    eq(report.notReleased, 1, "the Hyjal helm is counted, not a problem")
     eq(report.problems[1].itemID, 16731, "missing item first")
     eq(report.problems[1].problem, ns.L.VALIDATE_MISSING, "missing item")
     eq(report.problems[2].itemID, 16733, "wrong slot second")
@@ -891,11 +936,12 @@ test("validate flags missing items, wrong slots, appearances and item sets", fun
 
     local printed = #Mock.printed
     SlashCmdList.MOGTRAIL("validate")
-    eq(#Mock.printed, printed + 8, "loading, summary, five problems, saved note")
+    eq(#Mock.printed, printed + 9, "loading, summary, five problems, not released, saved note")
     SlashCmdList.MOGTRAIL("probe")
     eq(Mock.printed[#Mock.printed]:find("SavedVariables", 1, true) ~= nil, true, "probe ends with the saved note")
   end)
   Mock.unknownItems[16731] = nil
+  Mock.unknownItems[280455] = nil
   wipe(Mock.equipLocs)
   wipe(Mock.itemSets)
   C_TransmogCollection.GetItemInfo = nil

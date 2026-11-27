@@ -171,7 +171,7 @@ UX decisions:
 ## Known limitations
 
 - Not yet run in the live WoW Forever client. Check the interface number (see above) and report any Lua errors (`/console scriptErrors 1`).
-- The Dungeon Set 1 item IDs and sources are Classic-era data. If a row's name doesn't match the outfit, fix the ID in `Data/Sets/Dungeons.lua`; `/mogtrail validate` lists wrong IDs.
+- Dungeon Set 1 and 2 sources are Classic-era data, and Hyjal Tier 1 bosses are unknown until the raid opens. If a row's name doesn't match the outfit, fix the ID in `Data/Sets/Dungeons.lua`; `/mogtrail validate` lists wrong IDs.
 - WoW Forever's new zones and dungeons ship with no data. Mogtrail fills those in as you loot, vendor and quest.
 
 ## License

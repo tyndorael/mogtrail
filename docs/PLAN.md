@@ -219,7 +219,7 @@ Winter Veil Cheer, Goldshire Farmhand). New source kinds: crafted
 piece names.
 
 **Batch 3 (branch `phase3-batch3`):** one outfit per armor type from the
-drops of six new dungeons (11 outfits, all confirmed by validate), and
+drops of five new dungeons (10 outfits, armor types from the client), and
 zones for the new dungeons. Ruins of Lordaeron, City of Dalaran and The
 Drowned City are still empty: their guides give too few pieces per armor
 type. Searches found no verifiable classic items for autumn, spooky or
@@ -228,8 +228,14 @@ desert looks.
 Still to do: full Forever dungeon sets (Krol'dok Battlegear, Defias
 Enforcer's Garb, Violet Sorcerer's Vestments, Rotmender's Raiment: two
 pieces known each), Barrow Deeps and Onyxia's Lair gear, PvP sets, and
-autumn, spooky and desert looks. Idea: let Mogtrail learn item sets in
-game (GetItemInfo returns each item's set ID), the way it learns sources.
+autumn, spooky and desert looks.
+
+**Learned item sets (branch `learn-item-sets`):** Mogtrail now learns
+sets in game from each item's set ID (tooltips, loot, bags, worn gear,
+vendors). Sets missing from the catalogue appear under Sets › Discovered
+with the pieces seen so far, so the four half-known Forever dungeon sets
+fill in as people play. Promising learned sets can later be copied into
+the data files with sources and themes.
 
 In this order, each batch run through `/mogtrail validate` in game:
 

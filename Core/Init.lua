@@ -142,6 +142,7 @@ local DEFAULTS = {
   customOutfits = {},  -- array of { id, name, items = { { id, slot } } }
   nextCustomID = 1,
   learned = {},        -- [itemID] = { [key] = sourceEntry }
+  learnedSets = {},    -- [setID] = { name, armor, items = { [slot] = itemID } } (Services/ItemSets.lua)
   diagnostics = {},    -- last /mogtrail probe and validate results
   entrances = {},      -- [instanceName] = { [spotKey] = entrance } (Services/Entrances.lua)
 }

@@ -51,6 +51,9 @@ gets checked in game before we trust it (see Phase 0 and the validator).
   instances and 0 entrances** (character on Zephras Isle, map 2521). Not
   yet known whether the journal is empty in Forever or the probe walked
   the wrong map tree, so instance coordinates are still missing.
+- Decision: **learn entrances in game** (`Services/Entrances.lua`): the
+  last outdoor position before a loading screen into a dungeon or raid.
+  The Map button already uses them; the Phase 4 mini map will too.
 
 ## Phase 0 — Probe the client (small, do first)
 

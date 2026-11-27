@@ -73,7 +73,7 @@ Put the printed number in the first line of `Mogtrail.toc` (`## Interface: <numb
 - **classic data** (grey): from the original 2004–2006 loot tables. Forever reworked several dungeons, so this may be wrong. Loot the item once and it becomes *seen*.
 - *Source unknown*: nobody has recorded it yet. Go get it and Mogtrail will remember where.
 
-Bosses inside dungeons have no world coordinates, so they show only the instance name and no Map button.
+Bosses inside dungeons have no world coordinates. Once you have walked into that dungeon, Mogtrail knows where its entrance is and the **Map** button points there instead.
 
 ### Slash commands
 
@@ -141,7 +141,7 @@ Core/
   Commands.lua       slash commands
 Locales/enUS.lua     every user-facing string (copy to translate)
 Data/                slots, instances, themes, catalogue schema, Sets/ (outfits; data only)
-Services/            game logic, no UI: Items, Collection, Outfits, Sources, Waypoints,
+Services/            game logic, no UI: Items, Collection, Outfits, Sources, Entrances, Waypoints,
                      Diagnostics (/mogtrail probe and validate)
 UI/                  Widgets (design tokens), ScrollList, Preview, OutfitList, ItemList,
                      Options, MainFrame, MinimapButton, Tooltip

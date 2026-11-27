@@ -729,6 +729,90 @@ test("validate flags missing items, wrong slots, appearances and item sets", fun
   assert(ok, err)
 end)
 
+-- Leaves the instance, stands at (x, y) on Eastern Plaguelands and walks
+-- into `instance` `delay` seconds after the last position sample.
+local function walkIn(x, y, options)
+  options = options or {}
+  Mock.inInstance, Mock.zone = false, "Eastern Plaguelands"
+  Mock.FireEvent("PLAYER_ENTERING_WORLD", false, false)
+  Mock.position = { mapID = 1423, x = x, y = y }
+  Mock.clock = Mock.clock + 10
+  ns.Entrances:Sample()
+  Mock.clock = Mock.clock + (options.delay or 1)
+  Mock.inInstance, Mock.zone = true, options.instance or "Stratholme"
+  Mock.instanceType, Mock.instanceID = options.type, 329
+  Mock.FireEvent("PLAYER_ENTERING_WORLD", false, options.reload or false)
+  Mock.instanceType = nil
+end
+
+local function spotCount(instanceName)
+  local count = 0
+  for _ in pairs(ns.db.entrances[instanceName] or {}) do count = count + 1 end
+  return count
+end
+
+local function resetPlace()
+  Mock.inInstance, Mock.zone, Mock.instanceID = false, "Elwynn Forest", nil
+  Mock.position = { mapID = 1429, x = 0.42, y = 0.65 }
+end
+
+test("walking into a dungeon learns its entrance", function()
+  local Entrances = ns.Entrances
+  local ok, err = pcall(function()
+    walkIn(0.31, 0.15)
+    local spot = Entrances:Get("STRAT")
+    assert(spot, "entrance learned")
+    eq(spot.mapID, 1423, "map")
+    eq(spot.x, 0.31, "x")
+    eq(spot.zone, "Eastern Plaguelands", "zone")
+    eq(spot.count, 1, "count")
+    eq(spot.instanceID, 329, "instance id")
+    eq(Entrances:Get("Stratholme"), spot, "found by name too")
+
+    walkIn(0.312, 0.152) -- the same portal again
+    eq(spotCount("Stratholme"), 1, "same spot")
+    eq(spot.count, 2, "counted twice")
+    eq(math.abs(spot.x - 0.311) < 1e-9, true, "position averaged")
+
+    walkIn(0.80, 0.80) -- e.g. summoned in from elsewhere
+    eq(spotCount("Stratholme"), 2, "a second spot")
+    eq(Entrances:Get("STRAT"), spot, "the most-used spot wins")
+
+    walkIn(0.5, 0.5, { delay = 30 })
+    walkIn(0.6, 0.6, { reload = true })
+    eq(spotCount("Stratholme"), 2, "stale samples and reloads record nothing")
+    walkIn(0.7, 0.7, { instance = "Warsong Gulch", type = "pvp" })
+    eq(ns.db.entrances["Warsong Gulch"], nil, "battlegrounds are not recorded")
+
+    for i = 1, 5 do
+      walkIn(i / 10, 0.1, { instance = "Scholomance" })
+    end
+    eq(spotCount("Scholomance"), 4, "at most four spots")
+    eq(ns.db.entrances.Scholomance["1423:25:5"] ~= nil, true, "the newest spot is kept")
+  end)
+  resetPlace()
+  assert(ok, err)
+end)
+
+test("the Map button uses a learned entrance for dungeon drops", function()
+  local locatable = ns.Sources:GetLocatable(16725) -- lightforge boots, Balnazzar, Stratholme
+  assert(locatable, "located through the Stratholme entrance")
+  eq(locatable.entrance, "Stratholme", "entrance name")
+  eq(locatable.mapID, 1423, "entrance map")
+  eq(locatable.npc, "Balnazzar", "boss kept")
+  eq(ns.Sources:GetLocatable(16733), nil, "no Upper Blackrock Spire entrance learned")
+
+  local waypoints = #Mock.waypoints
+  ns.Waypoints:Navigate(locatable, "Lightforge Boots")
+  eq(#Mock.waypoints, waypoints + 1, "waypoint set")
+  eq(Mock.printed[#Mock.printed]:find("Stratholme entrance", 1, true) ~= nil, true, "says it is the entrance")
+
+  -- A learned in-instance source (no coords, zone = instance) works too.
+  ns.db.learned[20999] = { ["trash::Stratholme"] = { kind = "trash", zone = "Stratholme", learned = true, count = 1 } }
+  eq(ns.Sources:GetLocatable(20999).entrance, "Stratholme", "learned source inside the instance")
+  ns.db.learned[20999] = nil
+end)
+
 -- Runs last, once every file has loaded and the window and minimap button exist.
 test("only declared globals are created", function()
   local declared = {

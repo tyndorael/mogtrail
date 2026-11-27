@@ -243,10 +243,11 @@ C_AddOns = {
   IsAddOnLoaded = function() return false end,
 }
 Mock.waypoints = {}
+Mock.position = { mapID = 1429, x = 0.42, y = 0.65 } -- the player, outdoors
 C_Map = {
-  GetBestMapForUnit = function() return 1429 end,
+  GetBestMapForUnit = function() return Mock.position.mapID end,
   GetPlayerMapPosition = function()
-    return { GetXY = function() return 0.42, 0.65 end }
+    return { GetXY = function() return Mock.position.x, Mock.position.y end }
   end,
   CanSetUserWaypointOnMap = function() return true end,
   SetUserWaypoint = function(point) table.insert(Mock.waypoints, point) end,
@@ -270,7 +271,16 @@ function UnitName(unit) return Mock.units[unit] and Mock.units[unit].name end
 function UnitClassification(unit) return Mock.units[unit] and (Mock.units[unit].classification or "normal") end
 Mock.zone, Mock.inInstance = "Elwynn Forest", false
 function GetRealZoneText() return Mock.zone end
-function IsInInstance() return Mock.inInstance end
+function IsInInstance()
+  if not Mock.inInstance then return false, "none" end
+  return true, Mock.instanceType or "party"
+end
+function GetInstanceInfo()
+  if not Mock.inInstance then return GetRealZoneText(), "none", 0, "", 0, 0, false, 0 end
+  return Mock.zone, Mock.instanceType or "party", 1, "Normal", 5, 0, false, Mock.instanceID or 0
+end
+Mock.clock = 1000
+function GetTime() return Mock.clock end
 function IsShiftKeyDown() return false end
 function IsControlKeyDown() return false end
 function HandleModifiedItemClick() return false end

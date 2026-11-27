@@ -26,6 +26,7 @@ Data\Sets\Dungeons.lua
 Services\Items.lua
 Services\Collection.lua
 Services\Outfits.lua
+Services\Entrances.lua
 Services\Sources.lua
 Services\Waypoints.lua
 Services\Diagnostics.lua

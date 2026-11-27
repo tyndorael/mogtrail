@@ -116,6 +116,7 @@ number on line 1 of `Mogtrail.toc` (`## Interface: <number>`) and in
 | 7 | Boss loot | Kill a boss and loot armour **without targeting the corpse** | "Drops from <boss name>" |
 | 8 | Encounter events | `/etrace`, then pull a boss | `ENCOUNTER_START`, `INSTANCE_ENCOUNTER_ENGAGE_UNIT`, `ENCOUNTER_END` appear |
 | 9 | Vendors | Open a vendor that sells armour; search Mogtrail for the item | Source with price; **Map** sets a waypoint (TomTom if installed) |
+| 9b | Entrances | Walk into a dungeon, leave, then pick an outfit with a piece from that dungeon | **Map** appears on its row and sets a waypoint to the entrance |
 | 10 | Quests | Open a quest offering armour | Source "Quest reward: <quest>" |
 | 11 | Save look | Mix pieces, **Save look**, `/reload`, then **Delete** it | Outfit survives reload; delete asks first |
 | 12 | Minimap | Drag the button; `/reload` | Position remembered |

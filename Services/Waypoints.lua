@@ -37,11 +37,14 @@ end
 function Waypoints:Navigate(entry, title)
   if not self:CanNavigate(entry) then return false end
   local coords = Util.FormatCoords(entry.x, entry.y)
+  if entry.entrance then
+    title = L.ENTRANCE_OF:format(entry.entrance)
+  end
 
   if useTomTom(entry, title) or useMapPin(entry) then
     Util.Print(L.WAYPOINT_SET, title, coords)
   else
-    Util.Print(L.WAYPOINT_FALLBACK, entry.npc or title, coords, entry.zone or "?")
+    Util.Print(L.WAYPOINT_FALLBACK, entry.entrance and title or entry.npc or title, coords, entry.zone or "?")
   end
   return true
 end

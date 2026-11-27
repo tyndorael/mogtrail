@@ -45,11 +45,34 @@ function Sources:Get(itemID)
   return results
 end
 
---- First source that has map coordinates, for waypoints.
+--- Instance names or keys an entry happened in: declared sources list
+--- instance keys; learned ones inside an instance carry its name as zone.
+local function placesOfEntry(entry)
+  if entry.instances then return entry.instances end
+  if entry.zone and not entry.mapID then return { entry.zone } end
+  return {}
+end
+
+--- Where to send the player for an item, for waypoints: the first source
+--- with map coordinates, else the learned entrance of the first instance
+--- it drops in. An entrance result has `entrance` = the instance's name.
 function Sources:GetLocatable(itemID)
-  for _, entry in ipairs(self:Get(itemID)) do
+  local entries = self:Get(itemID)
+  for _, entry in ipairs(entries) do
     if entry.mapID and entry.x and entry.y then
       return entry
+    end
+  end
+  for _, entry in ipairs(entries) do
+    for _, place in ipairs(placesOfEntry(entry)) do
+      local spot = ns.Entrances:Get(place)
+      if spot then
+        local instance = ns.Data.Instances[place]
+        return {
+          kind = entry.kind, npc = entry.npc, entrance = instance and instance.name or place,
+          mapID = spot.mapID, x = spot.x, y = spot.y, zone = spot.zone,
+        }
+      end
     end
   end
   return nil

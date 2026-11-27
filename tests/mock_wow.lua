@@ -116,7 +116,13 @@ function ModelMethods:TryOn(link)
   if self._loaded then self._worn[tonumber(link:match("item:(%d+)"))] = true end
 end
 function ModelMethods:Undress() self._worn, self._dressed = {}, false end
-function ModelMethods:Dress() self._dressed = true end
+-- With Mock.dressFiresModelLoaded, Dress reloads the loaded model and fires
+-- OnModelLoaded before returning, as the WoW Forever client does.
+function ModelMethods:Dress()
+  self._dressed = true
+  Mock.dressCalls = (Mock.dressCalls or 0) + 1
+  if Mock.dressFiresModelLoaded and self._loaded then self:RunScript("OnModelLoaded") end
+end
 function ModelMethods:HasScript(script) return script == "OnModelLoaded" end
 
 function Mock.FinishModelLoad(model, fireScript)

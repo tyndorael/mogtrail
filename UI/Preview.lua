@@ -67,9 +67,7 @@ end
 -- preview is shown, and the outfit is (re)applied once it reports
 -- OnModelLoaded. Later changes re-dress the loaded model in place.
 
---- Undresses the loaded model, puts the player's gear back unless the
---- preview is undressed, then tries on every previewed piece.
-function Preview:ApplyOutfit()
+local function applyOutfit(self)
   local model = self.model
   model:Undress()
   if not ns.db.ui.undressed then
@@ -82,8 +80,22 @@ function Preview:ApplyOutfit()
   model:SetPortraitZoom(self.zoom)
 end
 
+--- Undresses the loaded model, puts the player's gear back unless the
+--- preview is undressed, then tries on every previewed piece.
+function Preview:ApplyOutfit()
+  if self.applying then return end
+  self.applying = true
+  local ok, err = pcall(applyOutfit, self)
+  self.applying = false
+  if not ok then error(err, 0) end
+end
+
 function Preview:OnModelLoaded()
   self.modelReady = true
+  -- WoW Forever reloads the model inside Dress() and fires OnModelLoaded
+  -- right there. The outfit is already being applied, so stop here, or
+  -- ApplyOutfit and Dress call each other until the C stack overflows.
+  if self.applying then return end
   if self.model:IsVisible() then
     self:ApplyOutfit()
   end

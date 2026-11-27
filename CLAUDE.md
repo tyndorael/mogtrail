@@ -107,6 +107,9 @@ the model loads once per show (`OnShow` → `LoadModel`), the outfit is
 applied on `OnModelLoaded`, and later changes call `ApplyOutfit`
 (`Undress`, then `Dress` unless undressed, then `TryOn` each piece) without
 reloading. If `OnModelLoaded` never fires, a 0.5 s fallback marks it ready.
+On Forever, `Dress()` reloads the model and fires `OnModelLoaded` before it
+returns (seen in game 2026-11-27: C stack overflow). `ApplyOutfit` sets
+`Preview.applying` so the nested `OnModelLoaded` only marks the model ready.
 `OnHide` invalidates the model so it reloads with current gear.
 
 **Collection** uses `C_TransmogCollection.PlayerHasTransmogByItemInfo` (or

@@ -347,6 +347,26 @@ test("the preview stops waiting when OnModelLoaded never fires", function()
   Mock.deferTimers = false
 end)
 
+test("the preview does not loop when Dress fires OnModelLoaded (Forever)", function()
+  local preview = ns.UI.Preview
+  Mock.dressFiresModelLoaded = true
+  local model = reopenPreview()
+  local ok, err = pcall(function()
+    Mock.FinishModelLoad(model)
+    local before = Mock.dressCalls
+    ns.UI.OutfitList:Select("d1-valor")
+    eq(Mock.dressCalls - before, 1, "one Dress per outfit change")
+  end)
+  Mock.dressFiresModelLoaded = false
+  Mock.RunTimers()
+  Mock.deferTimers = false
+  assert(ok, err)
+  eq(preview.applying, false, "guard released")
+  eq(preview.modelReady, true, "model ready")
+  eq(model._worn[16731], true, "valor helm on the model")
+  eq(Mock.Worn(model), previewCount(), "every piece on")
+end)
+
 test("unknown item IDs do not break the pieces pane", function()
   Mock.unknownItems[55555] = true
   ns.UI.ItemList:SetOutfit({ id = "broken", name = "Broken", items = { { id = 55555, slot = "HEAD" } } })

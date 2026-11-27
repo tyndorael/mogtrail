@@ -125,16 +125,21 @@ function Outfits:HasTheme(outfit, themeKey)
   return false
 end
 
---- "live", "upcoming" (its instance opens later) or "unannounced".
---- An explicit `status` on the outfit wins over its instance's.
-function Outfits:GetStatus(outfit)
-  if outfit.status then return outfit.status end
-  local place = outfit.instance and ns.Data.Instances[outfit.instance]
+--- "live", "upcoming" (opens later than today) or "unannounced" for an
+--- instance key; "live" for unknown keys.
+function Outfits:GetPlaceStatus(key)
+  local place = key and ns.Data.Instances[key]
   if place then
     if place.status then return place.status end
     if place.opens and place.opens > Util.Today() then return "upcoming" end
   end
   return "live"
+end
+
+--- "live", "upcoming" or "unannounced". An explicit `status` on the
+--- outfit wins over its instance's.
+function Outfits:GetStatus(outfit)
+  return outfit.status or self:GetPlaceStatus(outfit.instance)
 end
 
 --- Seed sources declared in the data files for an item.
@@ -177,6 +182,12 @@ local function passesFilters(outfit, filters, playerClass)
   if filters.custom and not outfit.custom then
     return false
   end
+  if filters.builtIn and outfit.custom then
+    return false
+  end
+  if filters.mine and not (outfit.custom or Outfits:IsFavorite(outfit.id)) then
+    return false
+  end
   if filters.category and outfit.category ~= filters.category then
     return false
   end
@@ -200,8 +211,9 @@ local function passesFilters(outfit, filters, playerClass)
 end
 
 --- Outfits matching `query` and `filters`, favorites first, then by name.
---- Filters: myClass, favorites, missing, custom, hideUnavailable (booleans);
---- category, armor, theme, instance (keys; nil means any).
+--- Filters: myClass, favorites, missing, custom, builtIn, mine (favorite or
+--- custom), hideUnavailable (booleans); category, armor, theme, instance
+--- (keys; nil means any).
 function Outfits:Query(query, filters)
   local needle = Util.Normalize(query)
   local playerClass = Util.PlayerClass()
@@ -218,6 +230,29 @@ function Outfits:Query(query, filters)
     return a.name < b.name
   end)
   return results
+end
+
+--- Number of outfits passing `filters` for each theme: { [themeKey] = n }.
+function Outfits:ThemeCounts(filters)
+  local counts = {}
+  for _, outfit in ipairs(self:Query("", filters)) do
+    for _, key in ipairs(outfit.themes or {}) do
+      counts[key] = (counts[key] or 0) + 1
+    end
+  end
+  return counts
+end
+
+--- Number of outfits passing `filters` with a piece from each instance:
+--- { [instanceKey] = n }.
+function Outfits:PlaceCounts(filters)
+  local counts = {}
+  for _, outfit in ipairs(self:Query("", filters)) do
+    for key in pairs(placesOf[outfit] or {}) do
+      counts[key] = (counts[key] or 0) + 1
+    end
+  end
+  return counts
 end
 
 ---------------------------------------------------------------------------

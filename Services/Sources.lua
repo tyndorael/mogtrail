@@ -53,6 +53,18 @@ local function placesOfEntry(entry)
   return {}
 end
 
+--- True when any known source of the item is in instance `key`
+--- (Data/Instances.lua), declared or learned there.
+function Sources:ComesFrom(itemID, key)
+  local place = ns.Data.Instances[key]
+  for _, entry in ipairs(self:Get(itemID)) do
+    for _, where in ipairs(placesOfEntry(entry)) do
+      if where == key or (place and where == place.name) then return true end
+    end
+  end
+  return false
+end
+
 --- Where to send the player for an item, for waypoints: the first source
 --- with map coordinates, else the learned entrance of the first instance
 --- it drops in. An entrance result has `entrance` = the instance's name.

@@ -179,6 +179,27 @@ test("query filters by category, armor, theme and place", function()
   eq(table.concat(places, ","), "LBRS,SCHOLO,STRAT,UBRS", "valor's places, by name")
 end)
 
+test("theme and place counts, the mine filter and place status", function()
+  local Outfits = ns.Outfits
+  local themes = Outfits:ThemeCounts({})
+  eq(themes.holy, 2, "lightforge and devout")
+  eq(themes.knight, 2, "valor and lightforge")
+  eq(themes.beach, nil, "no beach outfits yet")
+  local places = Outfits:PlaceCounts({ armor = "CLOTH" })
+  eq(places.SCHOLO, 3, "cloth sets with a Scholomance piece")
+  eq(places.HYJAL, nil, "nothing from Hyjal")
+
+  eq(#Outfits:Query("", { mine = true }), 0, "nothing starred or saved")
+  Outfits:ToggleFavorite("d1-magister")
+  eq(#Outfits:Query("", { mine = true }), 1, "a favorite is mine")
+  Outfits:ToggleFavorite("d1-magister")
+  eq(#Outfits:Query("", { builtIn = true }), #ns.Data.Outfits, "built-in only")
+
+  eq(Outfits:GetPlaceStatus("SCHOLO"), "live", "open dungeon")
+  eq(Outfits:GetPlaceStatus("ONYXIA"), "upcoming", "opens 2026-12-09")
+  eq(Outfits:GetPlaceStatus("NAXX"), "unannounced", "classic raid")
+end)
+
 test("outfit status comes from the outfit or its instance", function()
   local Outfits = ns.Outfits
   eq(Outfits:GetStatus(Outfits:Get("d1-valor")), "live", "no instance: live")
@@ -380,6 +401,157 @@ test("search box filters the list and shows the empty state", function()
   eq(list.empty:IsShown(), false, "empty state hidden")
 end)
 
+local function findEntry(list, kind, key)
+  for index, entry in ipairs(list.entries) do
+    local entryKey = entry.key or (entry.theme and entry.theme.key) or (entry.outfit and entry.outfit.id)
+    if entry.kind == kind and entryKey == key then return entry, index end
+  end
+  return nil
+end
+
+local function countKind(list, kind)
+  local count = 0
+  for _, entry in ipairs(list.entries) do
+    if entry.kind == kind then count = count + 1 end
+  end
+  return count
+end
+
+test("sets mode groups outfits by category and groups fold", function()
+  local list = ns.UI.OutfitList
+  list:SetMode("sets")
+  eq(list.tabs.sets._highlightLocked, true, "sets tab highlighted")
+  eq(list.tabs.themes._highlightLocked, false, "other tabs not")
+  local header = list.entries[1]
+  eq(header.kind, "header", "group header first")
+  eq(header.key, "sets:dungeon", "dungeon group")
+  eq(header.count, #ns.Data.Outfits, "count in the header")
+  eq(#list.entries, #ns.Data.Outfits + 1, "header and every set")
+  eq(list.list.rows[1].heading:GetText(), "-  Dungeon", "header row text")
+
+  list:Activate(header)
+  eq(ns.db.ui.collapsed["sets:dungeon"], true, "fold saved")
+  eq(#list.entries, 1, "folded group shows only its header")
+  eq(#list.results, #ns.Data.Outfits, "results still counted")
+  eq(list.list.rows[1].heading:GetText(), "+  Dungeon", "folded marker")
+  list:Activate(list.entries[1])
+  eq(ns.db.ui.collapsed["sets:dungeon"], nil, "unfolded")
+  eq(#list.entries, #ns.Data.Outfits + 1, "sets back")
+end)
+
+test("the armor button cycles armor types; right-click resets", function()
+  local list = ns.UI.OutfitList
+  local button = list.armorButton
+  eq(button:GetText(), "Armor: Any", "starts at any")
+  button:RunScript("OnClick", "LeftButton")
+  eq(ns.db.ui.filters.armor, "CLOTH", "first armor type")
+  eq(#list.results, 3, "cloth sets")
+  eq(button:GetText(), "Armor: Cloth", "label follows")
+  for _ = 1, 3 do button:RunScript("OnClick", "LeftButton") end
+  eq(ns.db.ui.filters.armor, "PLATE", "last armor type")
+  eq(#list.results, 2, "plate sets")
+  button:RunScript("OnClick", "LeftButton")
+  eq(ns.db.ui.filters.armor, nil, "wraps to any")
+  button:RunScript("OnClick", "LeftButton")
+  button:RunScript("OnClick", "RightButton")
+  eq(ns.db.ui.filters.armor, nil, "right-click resets")
+  eq(#list.results, #ns.Data.Outfits, "every set again")
+end)
+
+test("themes mode lists theme tiles and opens one", function()
+  local list = ns.UI.OutfitList
+  local L = ns.L
+  list:SetMode("themes")
+  eq(ns.db.ui.browse.mode, "themes", "mode saved")
+  eq(list.search.hint:GetText(), L.SEARCH_THEMES, "placeholder follows the mode")
+  eq(countKind(list, "theme"), #ns.Data.Themes, "every theme listed")
+  eq(countKind(list, "header"), 3, "seasons, styles, elements")
+  eq(list.count:GetText(), L.THEME_COUNT:format(#ns.Data.Themes), "theme count")
+  eq(findEntry(list, "theme", "holy").count, 2, "holy count")
+  eq(findEntry(list, "theme", "beach").count, 0, "beach has none yet")
+  eq(#list.results, 0, "no outfits at the root")
+
+  list.query = "hol" -- Holy and Scholar
+  list:Refresh()
+  eq(countKind(list, "theme"), 2, "search filters themes")
+  eq(findEntry(list, "theme", "scholar") ~= nil, true, "matches inside words too")
+  list.query = "zzz"
+  list:Refresh()
+  eq(list.empty:IsShown(), true, "no theme matches")
+  eq(list.empty.text:GetText(), L.EMPTY_THEMES_SEARCH, "says so")
+  list.emptyAction()
+  eq(list.query, "", "action clears the search")
+
+  list:Activate(findEntry(list, "theme", "holy"))
+  eq(ns.db.ui.browse.theme, "holy", "theme opened")
+  eq(list.entries[1].kind, "back", "back row first")
+  eq(#list.results, 2, "holy outfits")
+  eq(list.search.hint:GetText(), L.SEARCH_PLACEHOLDER, "searching outfits now")
+  list:Activate(list.entries[1])
+  eq(ns.db.ui.browse.theme, nil, "back to the themes")
+
+  list:Open("beach")
+  eq(list.empty:IsShown(), true, "empty theme")
+  eq(list.empty.text:GetText(), L.EMPTY_THEME, "explains")
+  list.emptyAction()
+  eq(ns.db.ui.browse.theme, nil, "empty state goes back")
+end)
+
+test("places mode lists instances and dims pieces from elsewhere", function()
+  local list = ns.UI.OutfitList
+  list:SetMode("places")
+  local total = 0
+  for _ in pairs(ns.Data.Instances) do total = total + 1 end
+  eq(countKind(list, "place"), total, "every instance listed")
+  eq(list.entries[1].key, "places:dungeon", "dungeons first")
+  eq(list.entries[2].key, "HALL_OF_THANES", "lowest level first, then by name")
+  eq(findEntry(list, "place", "STRAT").count, #ns.Data.Outfits, "every set has Rivendare's legs")
+  eq(findEntry(list, "place", "HYJAL").count, 0, "nothing from Hyjal yet")
+
+  ns.db.ui.filters.hideUnavailable = true
+  list:Refresh()
+  eq(findEntry(list, "place", "HYJAL"), nil, "not open yet: hidden")
+  eq(findEntry(list, "place", "NAXX"), nil, "not announced: hidden")
+  eq(findEntry(list, "place", "STRAT") ~= nil, true, "open dungeons stay")
+  ns.db.ui.filters.hideUnavailable = false
+
+  list.query = "plaguelands"
+  list:Refresh()
+  eq(countKind(list, "place"), 3, "search matches zones: Scholomance, Stratholme, Naxxramas")
+
+  list:Open("STRAT")
+  eq(list.query, "", "opening clears the search")
+  eq(#list.results, #ns.Data.Outfits, "outfits with a Stratholme piece")
+  eq(ns.UI.ItemList.placeFocus, "STRAT", "pieces pane focuses the place")
+  list:Select("d1-valor")
+  local alphaBySlot = {}
+  for _, row in ipairs(ns.UI.ItemList.list.rows) do
+    if row:IsShown() then alphaBySlot[row.item.slot] = row:GetAlpha() end
+  end
+  eq(alphaBySlot.LEGS, 1, "Rivendare's legs come from Stratholme")
+  eq(alphaBySlot.HEAD < 1, true, "Gandling's helm is dimmed")
+
+  list:SetMode("sets")
+  eq(ns.UI.ItemList.placeFocus, nil, "no focus outside places")
+end)
+
+test("mine mode shows favorites and explains when empty", function()
+  local list = ns.UI.OutfitList
+  list:SetMode("mine")
+  eq(#list.results, 0, "nothing yet")
+  eq(list.empty:IsShown(), true, "empty state")
+  eq(list.empty.text:GetText(), ns.L.EMPTY_MINE, "says how to get some")
+  list.emptyAction()
+  eq(ns.db.ui.browse.mode, "sets", "button opens sets")
+
+  ns.Outfits:ToggleFavorite("d1-devout")
+  list:SetMode("mine")
+  eq(#list.results, 1, "the favorite")
+  eq(list.empty:IsShown(), false, "no empty state")
+  ns.Outfits:ToggleFavorite("d1-devout")
+  list:SetMode("sets")
+end)
+
 test("mix & match keeps pieces from the previous outfit", function()
   ns.db.ui.mixMode = true
   ns.UI.OutfitList:Select("d1-valor")
@@ -406,6 +578,7 @@ test("save look creates a custom outfit; delete removes it", function()
   eq(custom.name, "Raid night", "trimmed name")
   eq(#custom.items, 8, "items saved")
   eq(ns.UI.OutfitList.selectedID, custom.id, "new outfit selected")
+  eq(ns.db.ui.browse.mode, "mine", "shown under Mine")
   eq(ns.Outfits:Query("raid", { custom = true })[1].id, custom.id, "custom filter")
 
   ns.UI.ItemList:PromptDelete()

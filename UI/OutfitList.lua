@@ -1,26 +1,81 @@
 --[[
-  Mogtrail - left pane: search, filters and the list of outfits.
+  Mogtrail - left pane: browse modes, search, filters and the list.
+
+  Modes (db.ui.browse.mode):
+    sets    built-in outfits grouped by category; groups fold
+    themes  theme tiles; opening one lists its outfits
+    places  dungeons and raids; opening one lists the outfits with a piece
+            from there, and the pieces pane dims the other pieces
+    mine    favorites and saved outfits
+
+  The list shows entries of several kinds: header, outfit, theme, place and
+  back. `self.results` holds only the outfits shown, for selection.
 ]]
 local _, ns = ...
 
 local L, UI, Util = ns.L, ns.UI, ns.Util
+local Catalogue = ns.Data.Catalogue
 
 local OutfitList = {}
 UI.OutfitList = OutfitList
 
 local ROW_HEIGHT = 44
+local TAB_WIDTH, TAB_GAP = 65, 3
 
--- Filter checkboxes in display order: key in db.ui.filters, label.
+local MODES = {
+  { key = "sets", label = L.MODE_SETS, hint = L.MODE_SETS_HINT, search = L.SEARCH_PLACEHOLDER },
+  { key = "themes", label = L.MODE_THEMES, hint = L.MODE_THEMES_HINT, search = L.SEARCH_THEMES },
+  { key = "places", label = L.MODE_PLACES, hint = L.MODE_PLACES_HINT, search = L.SEARCH_PLACES },
+  { key = "mine", label = L.MODE_MINE, hint = L.MODE_MINE_HINT, search = L.SEARCH_PLACEHOLDER },
+}
+local MODE_BY_KEY = {}
+for _, mode in ipairs(MODES) do MODE_BY_KEY[mode.key] = mode end
+
+-- Filter checkboxes: key in db.ui.filters, label. Armor is a cycle button.
 local FILTERS = {
   { key = "myClass", label = L.FILTER_MY_CLASS },
-  { key = "favorites", label = L.FILTER_FAVORITES },
   { key = "missing", label = L.FILTER_MISSING },
-  { key = "custom", label = L.FILTER_CUSTOM },
+  { key = "hideUnavailable", label = L.FILTER_HIDE_UNAVAILABLE, hint = L.FILTER_HIDE_UNAVAILABLE_HINT },
 }
 
+local THEME_GROUPS = {
+  { key = "season", label = L.GROUP_SEASONS },
+  { key = "style", label = L.GROUP_STYLES },
+  { key = "element", label = L.GROUP_ELEMENTS },
+}
+local PLACE_GROUPS = {
+  { key = "dungeon", label = L.PLACES_DUNGEONS },
+  { key = "raid", label = L.PLACES_RAIDS },
+}
+
+local ICON_DUNGEON = "Interface\\Icons\\INV_Misc_Key_03"
+local ICON_RAID = "Interface\\Icons\\INV_Misc_Head_Dragon_01"
+local ICON_BACK = "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up"
+local ICON_UPCOMING = "|TInterface\\RaidFrame\\ReadyCheck-Waiting:0|t "
+local ICON_UNANNOUNCED = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:0|t "
+
 ---------------------------------------------------------------------------
--- Rows
+-- Text helpers
 ---------------------------------------------------------------------------
+
+--- Icon + text + colour for anything not available yet; nil when live.
+local function statusBadge(status, opens)
+  if status == "upcoming" then
+    return ICON_UPCOMING .. Util.Colorize(opens and L.STATUS_OPENS:format(opens) or L.STATUS_UPCOMING, "ffffcc40")
+  elseif status == "unannounced" then
+    return ICON_UNANNOUNCED .. Util.Colorize(L.STATUS_UNANNOUNCED, "ffe07070")
+  end
+  return nil
+end
+
+local function countText(count)
+  if count == 0 then return L.NO_OUTFITS_YET end
+  return count == 1 and L.OUTFIT_COUNT_ONE or L.OUTFIT_COUNT:format(count)
+end
+
+local function minLevel(place)
+  return tonumber((place.levels or ""):match("^(%d+)")) or 0
+end
 
 --- Representative icon: chest piece if any, else first piece.
 local function outfitIcon(outfit)
@@ -32,7 +87,7 @@ local function outfitIcon(outfit)
   return (ns.Items:GetInstant(pick.id))
 end
 
-local function subtitle(outfit)
+local function outfitSubtitle(outfit)
   local parts = {}
   if outfit.custom then
     parts[#parts + 1] = L.MY_OUTFIT
@@ -43,7 +98,31 @@ local function subtitle(outfit)
   if outfit.tags and outfit.tags[1] then
     parts[#parts + 1] = outfit.tags[1]
   end
+  local place = outfit.instance and ns.Data.Instances[outfit.instance]
+  local badge = statusBadge(ns.Outfits:GetStatus(outfit), place and place.opens)
+  if badge then parts[#parts + 1] = badge end
   return table.concat(parts, " · ")
+end
+
+local function placeSubtitle(key, place)
+  local parts = { L.LEVELS:format(place.levels or "?") }
+  if place.zone then parts[#parts + 1] = place.zone end
+  local badge = statusBadge(ns.Outfits:GetPlaceStatus(key), place.opens)
+  if badge then parts[#parts + 1] = badge end
+  return table.concat(parts, " · ")
+end
+
+---------------------------------------------------------------------------
+-- Rows
+---------------------------------------------------------------------------
+
+local function navigateToEntrance(key)
+  local place = ns.Data.Instances[key]
+  local spot = ns.Entrances:Get(key)
+  if not (place and spot) then return end
+  ns.Waypoints:Navigate({
+    entrance = place.name, mapID = spot.mapID, x = spot.x, y = spot.y, zone = spot.zone,
+  }, place.name)
 end
 
 local function createRow(row)
@@ -60,15 +139,21 @@ local function createRow(row)
   row.favorite.icon:SetAllPoints()
   row.favorite.icon:SetTexture(UI.ICONS.favorite)
   row.favorite:SetScript("OnClick", function(self)
-    ns.Outfits:ToggleFavorite(self:GetParent().outfit.id)
+    ns.Outfits:ToggleFavorite(self:GetParent().entry.outfit.id)
   end)
   UI.SetTooltip(row.favorite, function(self)
-    return ns.Outfits:IsFavorite(self:GetParent().outfit.id) and L.FAVORITE_REMOVE or L.FAVORITE_ADD
+    return ns.Outfits:IsFavorite(self:GetParent().entry.outfit.id) and L.FAVORITE_REMOVE or L.FAVORITE_ADD
   end)
+
+  row.map = UI.CreateButton(row, L.MAP, 44, function(self)
+    navigateToEntrance(self:GetParent().entry.key)
+  end)
+  row.map:SetHeight(18)
+  row.map:SetPoint("TOPRIGHT", -4, -4)
+  UI.SetTooltip(row.map, L.MAP, L.MAP_HINT_PLACE)
 
   row.name = UI.CreateText(row, "GameFontNormal")
   row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 8, -2)
-  row.name:SetPoint("RIGHT", row.favorite, "LEFT", -4, 0)
 
   row.progress = UI.CreateText(row, "GameFontHighlightSmall", "RIGHT")
   row.progress:SetPoint("BOTTOMRIGHT", -6, 6)
@@ -78,16 +163,47 @@ local function createRow(row)
   row.sub:SetPoint("RIGHT", row.progress, "LEFT", -6, 0)
   row.sub:SetTextColor(unpack(UI.COLORS.muted))
 
+  -- Group headers: a label on a divider line.
+  row.heading = UI.CreateText(row, "GameFontNormal")
+  row.heading:SetPoint("BOTTOMLEFT", 8, 7)
+  row.headingCount = UI.CreateText(row, "GameFontDisableSmall", "RIGHT")
+  row.headingCount:SetPoint("BOTTOMRIGHT", -8, 8)
+  row.heading:SetPoint("RIGHT", row.headingCount, "LEFT", -6, 0)
+  row.divider = row:CreateTexture(nil, "ARTWORK")
+  row.divider:SetPoint("BOTTOMLEFT", 6, 2)
+  row.divider:SetPoint("BOTTOMRIGHT", -6, 2)
+  row.divider:SetHeight(1)
+  row.divider:SetColorTexture(unpack(UI.COLORS.border))
+
   row:SetScript("OnClick", function(self)
-    OutfitList:Select(self.outfit.id)
+    OutfitList:Activate(self.entry)
   end)
 end
 
-local function updateRow(row, outfit)
-  row.outfit = outfit
+--- Shows the widgets one kind of row uses and resets per-row state.
+local function prepareRow(row, kind)
+  local isHeader = kind == "header"
+  row.icon:SetShown(not isHeader)
+  row.name:SetShown(not isHeader)
+  row.sub:SetShown(not isHeader)
+  row.progress:SetShown(not isHeader)
+  row.heading:SetShown(isHeader)
+  row.headingCount:SetShown(isHeader)
+  row.divider:SetShown(isHeader)
+  row.favorite:SetShown(kind == "outfit")
+  row.map:Hide()
+  row.icon:SetDesaturated(false)
+  row.progress:SetText("")
+  row.progress:SetTextColor(unpack(UI.COLORS.muted))
+  row.name:SetTextColor(1, 0.82, 0)
+  row.name:SetPoint("RIGHT", row.favorite, "LEFT", -4, 0)
+  UI.SetRowSelected(row, false)
+end
+
+local function updateOutfitRow(row, outfit)
   row.icon:SetTexture(outfitIcon(outfit))
   row.name:SetText(outfit.name)
-  row.sub:SetText(subtitle(outfit))
+  row.sub:SetText(outfitSubtitle(outfit))
 
   local isFavorite = ns.Outfits:IsFavorite(outfit.id)
   row.favorite.icon:SetDesaturated(not isFavorite)
@@ -98,20 +214,141 @@ local function updateRow(row, outfit)
     row.progress:SetText(L.PROGRESS:format(collected, total))
     if total > 0 and collected == total then
       row.progress:SetTextColor(unpack(UI.COLORS.success))
-    else
-      row.progress:SetTextColor(unpack(UI.COLORS.muted))
     end
   else
     row.progress:SetText(L.PIECES_COUNT:format(#outfit.items))
-    row.progress:SetTextColor(unpack(UI.COLORS.muted))
   end
-
   UI.SetRowSelected(row, outfit.id == OutfitList.selectedID)
+end
+
+local function updateRow(row, entry)
+  row.entry = entry
+  prepareRow(row, entry.kind)
+
+  if entry.kind == "header" then
+    local folded = ns.db.ui.collapsed[entry.key]
+    row.heading:SetText((folded and "+  " or "-  ") .. entry.label)
+    row.headingCount:SetText(entry.count)
+  elseif entry.kind == "outfit" then
+    updateOutfitRow(row, entry.outfit)
+  elseif entry.kind == "theme" then
+    row.icon:SetTexture(entry.theme.icon)
+    row.icon:SetDesaturated(entry.count == 0)
+    row.name:SetText(entry.theme.name)
+    row.sub:SetText(countText(entry.count))
+    if entry.count == 0 then row.name:SetTextColor(unpack(UI.COLORS.muted)) end
+  elseif entry.kind == "place" then
+    local place = entry.place
+    row.icon:SetTexture(place.kind == "raid" and ICON_RAID or ICON_DUNGEON)
+    row.icon:SetDesaturated(entry.count == 0)
+    row.name:SetText(place.name)
+    row.sub:SetText(placeSubtitle(entry.key, place))
+    row.progress:SetText(countText(entry.count))
+    if entry.count == 0 then row.name:SetTextColor(unpack(UI.COLORS.muted)) end
+    local hasEntrance = ns.Entrances:Get(entry.key) ~= nil
+    row.map:SetShown(hasEntrance)
+    row.name:SetPoint("RIGHT", hasEntrance and row.map or row, hasEntrance and "LEFT" or "RIGHT", -4, 0)
+  elseif entry.kind == "back" then
+    row.icon:SetTexture(ICON_BACK)
+    row.name:SetText(entry.label)
+    row.sub:SetText(entry.title)
+    row.name:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+  end
+end
+
+---------------------------------------------------------------------------
+-- Entries per mode
+---------------------------------------------------------------------------
+
+local function isFolded(key)
+  return ns.db.ui.collapsed[key] == true
+end
+
+--- Appends a header and, unless folded, its child entries.
+local function addGroup(entries, key, label, children, count)
+  entries[#entries + 1] = { kind = "header", key = key, label = label, count = count or #children }
+  if isFolded(key) then return end
+  for _, child in ipairs(children) do
+    entries[#entries + 1] = child
+  end
+end
+
+local function outfitEntries(outfits)
+  local entries = {}
+  for _, outfit in ipairs(outfits) do
+    entries[#entries + 1] = { kind = "outfit", outfit = outfit }
+  end
+  return entries
+end
+
+local function buildSets(results)
+  local byCategory = {}
+  for _, outfit in ipairs(results) do
+    local category = outfit.category or "look"
+    byCategory[category] = byCategory[category] or {}
+    table.insert(byCategory[category], outfit)
+  end
+  local entries = {}
+  for _, category in ipairs(Catalogue.CATEGORIES) do
+    local outfits = byCategory[category]
+    if outfits then
+      addGroup(entries, "sets:" .. category, ns.Outfits.CategoryLabel(category), outfitEntries(outfits))
+    end
+  end
+  return entries
+end
+
+--- Theme tiles matching `needle`, grouped. Returns entries, tile count.
+local function buildThemes(needle, filters)
+  local counts = ns.Outfits:ThemeCounts(filters)
+  local entries, shown = {}, 0
+  for _, group in ipairs(THEME_GROUPS) do
+    local children = {}
+    for _, theme in ipairs(ns.Data.Themes) do
+      if theme.group == group.key and (needle == "" or Util.Matches(theme.name, needle)) then
+        children[#children + 1] = { kind = "theme", theme = theme, count = counts[theme.key] or 0 }
+      end
+    end
+    if #children > 0 then
+      addGroup(entries, "themes:" .. group.key, group.label, children)
+      shown = shown + #children
+    end
+  end
+  return entries, shown
+end
+
+--- Place tiles matching `needle`, grouped by kind and sorted by level.
+local function buildPlaces(needle, filters)
+  local counts = ns.Outfits:PlaceCounts(filters)
+  local byKind = {}
+  for key, place in pairs(ns.Data.Instances) do
+    local matches = needle == "" or Util.Matches(place.name, needle) or Util.Matches(place.zone, needle)
+    local available = not filters.hideUnavailable or ns.Outfits:GetPlaceStatus(key) == "live"
+    if matches and available then
+      byKind[place.kind] = byKind[place.kind] or {}
+      table.insert(byKind[place.kind], { kind = "place", key = key, place = place, count = counts[key] or 0 })
+    end
+  end
+  local entries, shown = {}, 0
+  for _, group in ipairs(PLACE_GROUPS) do
+    local children = byKind[group.key]
+    if children then
+      table.sort(children, function(a, b)
+        local levelA, levelB = minLevel(a.place), minLevel(b.place)
+        if levelA ~= levelB then return levelA < levelB end
+        return a.place.name < b.place.name
+      end)
+      addGroup(entries, "places:" .. group.key, group.label, children)
+      shown = shown + #children
+    end
+  end
+  return entries, shown
 end
 
 ---------------------------------------------------------------------------
 -- Pane
 ---------------------------------------------------------------------------
+
 function OutfitList:Create(parent)
   local db = ns.db
   local panel = UI.CreatePanel(parent)
@@ -125,15 +362,26 @@ function OutfitList:Create(parent)
   count:SetPoint("TOPRIGHT", -10, -14)
   self.count = count
 
+  self.tabs = {}
+  for index, mode in ipairs(MODES) do
+    local tab = UI.CreateButton(panel, mode.label, TAB_WIDTH, function()
+      self:SetMode(mode.key)
+    end)
+    tab:SetHeight(22)
+    tab:SetPoint("TOPLEFT", 10 + (index - 1) * (TAB_WIDTH + TAB_GAP), -34)
+    UI.SetTooltip(tab, mode.label, mode.hint)
+    self.tabs[mode.key] = tab
+  end
+
   local search = UI.CreateSearchBox(panel, L.SEARCH_PLACEHOLDER, function(text)
     self.query = text
     self:Refresh()
   end)
-  search:SetPoint("TOPLEFT", 16, -36)
-  search:SetPoint("TOPRIGHT", -10, -36)
+  search:SetPoint("TOPLEFT", 16, -62)
+  search:SetPoint("TOPRIGHT", -10, -62)
   self.search = search
 
-  -- Two columns of filter checkboxes.
+  -- Two columns: my class, missing / available now, armor.
   self.filterChecks = {}
   for index, filter in ipairs(FILTERS) do
     local check = UI.CreateCheckbox(panel, filter.label, function(checked)
@@ -141,8 +389,9 @@ function OutfitList:Create(parent)
       self:Refresh()
     end)
     local column, line = (index - 1) % 2, math.floor((index - 1) / 2)
-    check:SetPoint("TOPLEFT", 8 + column * 128, -64 - line * 24)
+    check:SetPoint("TOPLEFT", 8 + column * 128, -88 - line * 24)
     check:SetChecked(db.ui.filters[filter.key])
+    if filter.hint then UI.SetTooltip(check, filter.label, filter.hint) end
     self.filterChecks[filter.key] = check
   end
 
@@ -153,38 +402,211 @@ function OutfitList:Create(parent)
     UI.SetTooltip(missing, L.FILTER_MISSING, L.FILTER_MISSING_UNAVAILABLE)
   end
 
+  local armor = UI.CreateButton(panel, "", 128, function(_, button)
+    self:CycleArmor(button == "RightButton")
+  end)
+  armor:SetHeight(20)
+  armor:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  armor:SetPoint("TOPLEFT", 140, -114)
+  UI.SetTooltip(armor, L.FILTER_ARMOR_TITLE, L.FILTER_ARMOR_HINT)
+  self.armorButton = armor
+
   local list = UI.CreateScrollList(panel, {
     rowHeight = ROW_HEIGHT,
     createRow = createRow,
     updateRow = updateRow,
   })
-  list:SetPoint("TOPLEFT", 4, -118)
+  list:SetPoint("TOPLEFT", 4, -140)
   list:SetPoint("BOTTOMRIGHT", -4, 4)
   self.list = list
 
-  self.empty = UI.CreateEmptyState(list, L.EMPTY_RESULTS, L.EMPTY_RESULTS_ACTION, function()
-    self:ClearFilters()
+  self.empty = UI.CreateEmptyState(list, "", L.EMPTY_RESULTS_ACTION, function()
+    if self.emptyAction then self.emptyAction() end
   end)
 
+  self:SyncControls()
   return panel
 end
 
-function OutfitList:ClearFilters()
-  for key, check in pairs(self.filterChecks) do
-    ns.db.ui.filters[key] = false
-    check:SetChecked(false)
+--- Tabs, placeholder and armor label follow the saved state.
+function OutfitList:SyncControls()
+  local browse = ns.db.ui.browse
+  if not MODE_BY_KEY[browse.mode] then browse.mode = "sets" end
+  for key, tab in pairs(self.tabs) do
+    if key == browse.mode then tab:LockHighlight() else tab:UnlockHighlight() end
   end
-  self.search:SetText("") -- triggers Refresh via OnTextChanged
+  local mode = MODE_BY_KEY[browse.mode]
+  local inRoot = (browse.mode == "themes" and not browse.theme) or (browse.mode == "places" and not browse.place)
+  self.search.hint:SetText(inRoot and mode.search or L.SEARCH_PLACEHOLDER)
+
+  local armor = ns.db.ui.filters.armor
+  self.armorButton:SetText(L.FILTER_ARMOR:format(armor and L["ARMOR_" .. armor] or L.ARMOR_ANY))
+end
+
+local function clearSearch(self)
+  self.query = ""
+  self.search:SetText("")
+end
+
+function OutfitList:SetMode(modeKey)
+  if not MODE_BY_KEY[modeKey] then return end
+  ns.db.ui.browse.mode = modeKey
+  clearSearch(self)
+  self:SyncControls()
   self:Refresh()
 end
 
-function OutfitList:Refresh(keepScroll)
-  self.results = ns.Outfits:Query(self.query, ns.db.ui.filters)
-  self.list:SetData(self.results, keepScroll)
-  self.empty:SetShown(#self.results == 0)
+--- Opens a theme (themes mode) or a place (places mode); nil goes back.
+function OutfitList:Open(key)
+  local browse = ns.db.ui.browse
+  if browse.mode == "themes" then
+    browse.theme = key
+  elseif browse.mode == "places" then
+    browse.place = key
+  end
+  clearSearch(self)
+  self:SyncControls()
+  self:Refresh()
+end
 
-  local total = #self.results
-  self.count:SetText(total == 1 and L.OUTFIT_COUNT_ONE or L.OUTFIT_COUNT:format(total))
+function OutfitList:ToggleGroup(key)
+  ns.db.ui.collapsed[key] = (not isFolded(key)) or nil
+  self:Refresh(true)
+end
+
+function OutfitList:CycleArmor(reset)
+  local filters = ns.db.ui.filters
+  local nextArmor
+  if not reset then
+    if not filters.armor then
+      nextArmor = Catalogue.ARMOR[1]
+    else
+      for index, armor in ipairs(Catalogue.ARMOR) do
+        if armor == filters.armor then nextArmor = Catalogue.ARMOR[index + 1] end
+      end
+    end
+  end
+  filters.armor = nextArmor
+  self:SyncControls()
+  self:Refresh()
+end
+
+--- Handles a click on any list entry.
+function OutfitList:Activate(entry)
+  if not entry then return end
+  if entry.kind == "header" then
+    self:ToggleGroup(entry.key)
+  elseif entry.kind == "outfit" then
+    self:Select(entry.outfit.id)
+  elseif entry.kind == "theme" then
+    self:Open(entry.theme.key)
+  elseif entry.kind == "place" then
+    self:Open(entry.key)
+  elseif entry.kind == "back" then
+    self:Open(nil)
+  end
+end
+
+function OutfitList:ClearFilters()
+  local filters = ns.db.ui.filters
+  for key, check in pairs(self.filterChecks) do
+    filters[key] = false
+    check:SetChecked(false)
+  end
+  filters.armor = nil
+  clearSearch(self) -- also triggers Refresh via OnTextChanged in game
+  self:SyncControls()
+  self:Refresh()
+end
+
+--- Query filters for the current mode and saved filter settings.
+function OutfitList:QueryFilters()
+  local saved, browse = ns.db.ui.filters, ns.db.ui.browse
+  local filters = {
+    myClass = saved.myClass, missing = saved.missing,
+    hideUnavailable = saved.hideUnavailable, armor = saved.armor,
+  }
+  if browse.mode == "sets" then
+    filters.builtIn = true
+  elseif browse.mode == "mine" then
+    filters.mine = true
+  elseif browse.mode == "themes" then
+    filters.theme = browse.theme
+  elseif browse.mode == "places" then
+    filters.instance = browse.place
+  end
+  return filters
+end
+
+--- Sets the empty-state text and its button (nil label hides it).
+function OutfitList:SetEmpty(shown, message, actionLabel, action)
+  self.empty:SetShown(shown)
+  if not shown then return end
+  self.empty.text:SetText(message)
+  self.empty.button:SetShown(actionLabel ~= nil)
+  self.empty.button:SetText(actionLabel or "")
+  self.emptyAction = action
+end
+
+function OutfitList:Refresh(keepScroll)
+  local browse = ns.db.ui.browse
+  local filters = self:QueryFilters()
+  local needle = Util.Normalize(self.query)
+  local entries, label
+  local results = {} -- stays empty at the theme and place roots
+  local clear = function() self:ClearFilters() end
+
+  if browse.mode == "themes" and not browse.theme then
+    local shown
+    entries, shown = buildThemes(needle, filters)
+    label = L.THEME_COUNT:format(shown)
+    self:SetEmpty(shown == 0, L.EMPTY_THEMES_SEARCH, L.CLEAR_SEARCH, function()
+      clearSearch(self)
+      self:Refresh()
+    end)
+  elseif browse.mode == "places" and not browse.place then
+    local shown
+    entries, shown = buildPlaces(needle, filters)
+    label = L.PLACE_COUNT:format(shown)
+    self:SetEmpty(shown == 0, L.EMPTY_PLACES_SEARCH, L.EMPTY_RESULTS_ACTION, clear)
+  else
+    results = ns.Outfits:Query(self.query, filters)
+    if browse.mode == "sets" then
+      entries = buildSets(results)
+      self:SetEmpty(#results == 0, L.EMPTY_RESULTS, L.EMPTY_RESULTS_ACTION, clear)
+    elseif browse.mode == "mine" then
+      entries = outfitEntries(results)
+      if #ns.Outfits:Query("", { mine = true }) == 0 then
+        -- Nothing saved or starred at all: say how to get some.
+        self:SetEmpty(true, L.EMPTY_MINE, L.BROWSE_SETS, function() self:SetMode("sets") end)
+      else
+        self:SetEmpty(#results == 0, L.EMPTY_RESULTS, L.EMPTY_RESULTS_ACTION, clear)
+      end
+    else
+      local back = function() self:Open(nil) end
+      local title, backLabel, emptyText
+      if browse.mode == "themes" then
+        local theme = ns.Data.ThemesByKey[browse.theme]
+        title, backLabel, emptyText = theme and theme.name or browse.theme, L.BACK_TO_THEMES, L.EMPTY_THEME
+      else
+        local place = ns.Data.Instances[browse.place]
+        title, backLabel, emptyText = place and place.name or browse.place, L.BACK_TO_PLACES, L.EMPTY_PLACE
+      end
+      entries = { { kind = "back", label = backLabel, title = title .. " · " .. countText(#results) } }
+      for _, entry in ipairs(outfitEntries(results)) do entries[#entries + 1] = entry end
+      self:SetEmpty(#results == 0, emptyText, backLabel, back)
+    end
+    label = #results == 1 and L.OUTFIT_COUNT_ONE or L.OUTFIT_COUNT:format(#results)
+  end
+
+  self.entries, self.results = entries, results
+  self.list:SetData(entries, keepScroll)
+  self.count:SetText(label)
+
+  -- The pieces pane dims pieces that do not come from the opened place.
+  if UI.ItemList.frame then
+    UI.ItemList:SetPlaceFocus(browse.mode == "places" and browse.place or nil)
+  end
 end
 
 function OutfitList:Select(outfitID)
@@ -194,19 +616,30 @@ function OutfitList:Select(outfitID)
   ns:Fire("OUTFIT_SELECTED", ns.Outfits:Get(outfitID))
 end
 
---- Selects the saved outfit, or the first result, so the window never
---- opens to a blank preview.
+--- Shows a saved outfit where it lives (Mine) and selects it.
+function OutfitList:Reveal(outfitID)
+  local outfit = ns.Outfits:Get(outfitID)
+  if outfit and outfit.custom and ns.db.ui.browse.mode ~= "mine" then
+    self:SetMode("mine")
+  end
+  self:Select(outfitID)
+end
+
+--- Selects the saved outfit if it is listed, else the first one listed,
+--- else keeps showing the saved one, so the window never opens blank.
 function OutfitList:SelectInitial()
   local wanted = ns.db.ui.lastOutfitID
-  for index, outfit in ipairs(self.results or {}) do
-    if outfit.id == wanted then
+  for index, entry in ipairs(self.entries or {}) do
+    if entry.kind == "outfit" and entry.outfit.id == wanted then
       self.list:ScrollTo(index)
-      return self:Select(outfit.id)
+      return self:Select(wanted)
     end
   end
   local first = self.results and self.results[1]
   if first then
     self:Select(first.id)
+  elseif ns.Outfits:Get(wanted) then
+    self:Select(wanted)
   else
     ns:Fire("OUTFIT_SELECTED", nil)
   end

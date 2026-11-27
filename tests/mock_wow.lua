@@ -8,10 +8,6 @@
 ]]
 local Mock = { events = {}, frames = {}, printed = {}, timers = {} }
 
--- Lua 5.1 names that WoW still provides.
-unpack = unpack or table.unpack
-math.atan2 = math.atan2 or math.atan
-
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
 tinsert = table.insert
 time = os.time

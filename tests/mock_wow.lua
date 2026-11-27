@@ -99,6 +99,11 @@ end
 function FrameMethods:GetValue() return self._value end
 function FrameMethods:CreateTexture() return newFrame("Texture", nil, self) end
 function FrameMethods:CreateFontString() return newFrame("FontString", nil, self) end
+function FrameMethods:CreateMaskTexture() return newFrame("MaskTexture", nil, self) end
+function FrameMethods:AddMaskTexture(mask)
+  self._masks = self._masks or {}
+  table.insert(self._masks, mask)
+end
 function FrameMethods:RegisterEvent(event)
   Mock.events[event] = Mock.events[event] or {}
   table.insert(Mock.events[event], self)

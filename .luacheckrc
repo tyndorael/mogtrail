@@ -28,7 +28,7 @@ read_globals = {
   "C_Timer", "C_TransmogCollection",
 
   -- Frames, mixins and widgets
-  "BackdropTemplateMixin", "CreateFrame", "DEFAULT_CHAT_FRAME", "GameTooltip",
+  "AddonCompartmentFrame", "BackdropTemplateMixin", "CreateFrame", "DEFAULT_CHAT_FRAME", "GameTooltip",
   "GameTooltip_Hide", "Item", "ItemRefTooltip", "Minimap", "Mixin",
   "TooltipDataProcessor", "UIParent", "UiMapPoint", "Enum",
   "StaticPopup_Show", "HandleModifiedItemClick", "PlaySound", "SOUNDKIT",

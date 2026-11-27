@@ -398,6 +398,14 @@ test("dragging the minimap button moves it around the minimap", function()
   eq(button:GetScript("OnUpdate"), nil, "drag stopped")
 end)
 
+test("the minimap icon is masked round and fits inside the ring", function()
+  local button = MogtrailMinimapButton
+  eq(button.icon._masks and button.icon._masks[1], button.iconMask, "round mask on the icon")
+  eq(button.iconMask ~= nil, true, "mask created")
+  eq(button.icon._width <= 18 and button.icon._width > 0, true, "icon smaller than the ring's opening")
+  eq(button.background._width >= button.icon._width, true, "dark disc behind the whole icon")
+end)
+
 -- Runs last, once every file has loaded and the window and minimap button exist.
 test("only declared globals are created", function()
   local declared = {

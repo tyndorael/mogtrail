@@ -51,6 +51,12 @@ function Compat.GetPlayerMapPosition()
   return mapID, x, y
 end
 
+--- True on clients with the modern minimap, which has the addon compartment.
+--- Minimap buttons are laid out slightly differently there.
+function Compat.HasAddonCompartment()
+  return AddonCompartmentFrame ~= nil
+end
+
 function Compat.IsAddOnLoaded(name)
   if C_AddOns and C_AddOns.IsAddOnLoaded then
     return C_AddOns.IsAddOnLoaded(name)

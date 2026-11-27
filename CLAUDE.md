@@ -118,7 +118,8 @@ else hook `OnTooltipSetItem` on GameTooltip and ItemRefTooltip.
 
 ## Status (2026-11-27)
 
-Version `0.1.0`, all work on `main`. No git remote, tags or CI yet.
+Version `0.1.0`, all work on `main`, pushed to the private GitHub repo
+`tyndorael/mogtrail` (`origin`). No tags or CI yet.
 Releases are meant to use the BigWigs packager (`.pkgmeta`).
 
 Done: outfit browser and filters, preview with mix & match and saved

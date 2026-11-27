@@ -11,13 +11,15 @@ There are two layers of testing:
 
 ## Moving the project to Windows
 
-The repository has no remote yet. Either:
+The code is in the private GitHub repository `tyndorael/mogtrail`. Clone it
+on Windows (Git for Windows asks you to sign in to GitHub the first time):
 
-- **Copy the folder** (including the hidden `.git` folder) to Windows, then
-  delete `tests\.lua51\`: it holds a macOS build of Lua and won't run on
-  Windows.
-- **Or push to a private GitHub repository** and clone it on Windows.
-  `tests/.lua51/` is git-ignored, so it is not copied this way.
+```bat
+git clone https://github.com/tyndorael/mogtrail.git C:\dev\mogtrail
+```
+
+`tests/.lua51/` (the Lua 5.1 build) is git-ignored, so it is not cloned:
+build it again under WSL (below).
 
 Keep the project on the Windows drive (for example `C:\dev\mogtrail`), not
 inside WSL's own filesystem: WoW cannot follow a link into WSL.

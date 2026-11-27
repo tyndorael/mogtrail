@@ -84,6 +84,31 @@ function Compat.GetItemAppearance(itemID)
   return appearanceID, sourceID
 end
 
+--- Map art of a zone: the first art layer ({ layerWidth, layerHeight,
+--- tileWidth, tileHeight, ... }) and its tile textures in rows, or nil when
+--- the client cannot draw that map.
+function Compat.GetMapArt(mapID)
+  if not (mapID and C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayerTextures) then return nil end
+  local ok, layers = pcall(C_Map.GetMapArtLayers, mapID)
+  local layer = ok and type(layers) == "table" and layers[1]
+  if not (layer and layer.layerWidth and layer.tileWidth) then return nil end
+  local okTextures, textures = pcall(C_Map.GetMapArtLayerTextures, mapID, 1)
+  if not (okTextures and type(textures) == "table" and #textures > 0) then return nil end
+  return layer, textures
+end
+
+--- Opens the world map at `mapID`. Returns false when there is none.
+function Compat.OpenWorldMap(mapID)
+  if not WorldMapFrame then return false end
+  if OpenWorldMap then
+    OpenWorldMap(mapID)
+  else
+    ShowUIPanel(WorldMapFrame)
+    if WorldMapFrame.SetMapID then WorldMapFrame:SetMapID(mapID) end
+  end
+  return true
+end
+
 --- Player's map position as mapID, x, y (0-1). nil inside instances.
 function Compat.GetPlayerMapPosition()
   if not (C_Map and C_Map.GetBestMapForUnit) then return nil end

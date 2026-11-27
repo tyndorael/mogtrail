@@ -261,6 +261,15 @@ already cached, as today.
 
 ## Phase 4 — Source mini map
 
+**Done (branch `phase4-source-map`):** `UI/SourceMap.lua` under the pieces
+list, full pane width and 132 px of map. It shows the hovered piece, or
+the outfit's first piece with a position; one pin (the best source)
+rather than several; click sets the waypoint and opens the world map.
+Positions are learned ones or learned dungeon entrances, since Forever's
+journal is empty. Not done: several pins, and the map in Places view.
+
+The original proposal:
+
 A small map (about 180×120) under the piece list, shown when a piece is
 selected:
 

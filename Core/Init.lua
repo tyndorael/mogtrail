@@ -139,6 +139,7 @@ local DEFAULTS = {
   customOutfits = {},  -- array of { id, name, items = { { id, slot } } }
   nextCustomID = 1,
   learned = {},        -- [itemID] = { [key] = sourceEntry }
+  diagnostics = {},    -- last /mogtrail probe and validate results
 }
 
 -- [targetVersion] = function(db) ... end. Add one per schema change.

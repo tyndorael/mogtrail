@@ -12,6 +12,14 @@
   (read 2026-11-27, partly through summaries), so every piece keeps its
   `name`: /mogtrail validate reports a wrong ID, slot or name. Themes are
   guesses from the item names.
+
+  Armor types are the client's: the guides listed several plate pieces as
+  mail, and validate caught them (2026-11-27). An outfit needs at least
+  three pieces, so Alcaz Prison (two mail, two plate) has none yet, and a
+  few plate pieces are left out: Bleak Eye Shoulderplates and Burnished
+  Pridescales (Blackmaw Hold), Gargantuan Wristguards and Legplates of
+  Reinforced Crystal (Shaper's Terrace), Grips of Control and Girdle of
+  Extracted Answers (Alcaz Prison).
 ]]
 local _, ns = ...
 
@@ -33,7 +41,6 @@ end
 local function thanes(npc) return boss(npc, "HALL_OF_THANES") end
 local function excavation(npc) return boss(npc, "EXCAVATION_SITE") end
 local function kroldok(npc) return boss(npc, "KROLDOK") end
-local function alcaz(npc) return boss(npc, "ALCAZ_PRISON") end
 local function blackmaw(npc) return boss(npc, "BLACKMAW_HOLD") end
 local function shapers(npc) return boss(npc, "SHAPERS_TERRACE") end
 
@@ -68,12 +75,12 @@ Catalogue.Add {
     }),
 
   -- Krol'dok Stronghold (40-45)
-  collection({ id = "kroldok-mail", name = "Krol'dok Warplate", armor = "MAIL", themes = { "tribal" } },
+  -- The helmet and chest are pieces of Krol'dok Battlegear (item set 2135,
+  -- learned in game); its other pieces are not published yet.
+  collection({ id = "kroldok-plate", name = "Krol'dok Warplate", armor = "PLATE", themes = { "tribal" } },
     "KROLDOK", {
       { 275006, "HEAD", "Krol'dok Warplate Helmet", kroldok("Nar'gurk") },
-      { 274996, "SHOULDER", "Resistance Breaker Spaulder", kroldok("Slavecrusher Grox") },
       { 275005, "CHEST", "Krol'dok Warplate Chest", kroldok("Nar'gurk") },
-      { 274997, "WAIST", "Chain of Binding", kroldok("Slavecrusher Grox") },
       { 275003, "FEET", "Worgbinder's Treads", kroldok("War Handler Ashka") },
     }),
   collection({ id = "kroldok-cloth", name = "Krol'dok Stronghold Cloth", armor = "CLOTH", themes = {} },
@@ -83,21 +90,10 @@ Catalogue.Add {
       { 274999, "LEGS", "Shadecaster's Leggings", kroldok("Twilight Commander Zarmok") },
     }),
 
-  -- Alcaz Prison (48-53)
-  collection({ id = "alcaz-mail", name = "Alcaz Prison Mail", armor = "MAIL", themes = { "pirate" } },
-    "ALCAZ_PRISON", {
-      { 276739, "CHEST", "Cutthroat Chestguard", alcaz("Katerina the Cleaner") },
-      { 276736, "WRIST", "Seascale Bracers", alcaz("Tidemistress Ca'zass") },
-      { 276733, "HANDS", "Grips of Control", alcaz("Overseer Wrex") },
-      { 276742, "WAIST", "Girdle of Extracted Answers", alcaz("The Questioner") },
-    }),
-
   -- Blackmaw Hold (55-60)
   collection({ id = "blackmaw-mail", name = "Blackmaw Hold Mail", armor = "MAIL", themes = { "tribal" } },
     "BLACKMAW_HOLD", {
       { 280058, "HEAD", "Impish Chain Hood", blackmaw("Impaan the Imprisoner") },
-      { 280075, "SHOULDER", "Bleak Eye Shoulderplates", blackmaw("Varrox Bleakhoof") },
-      { 280073, "CHEST", "Burnished Pridescales", blackmaw("Unbound Spirit") },
       { 280069, "WRIST", "Shamanic Wristguards", blackmaw("Elder Shaman Bloodmane") },
       { 280067, "WAIST", "Blackmaw Chain Belt", blackmaw("Blackmaw Behemoth") },
     }),
@@ -119,8 +115,6 @@ Catalogue.Add {
     "SHAPERS_TERRACE", {
       { 280019, "HEAD", "Dinofrill Casque", shapers("Thunderhoof") },
       { 279904, "SHOULDER", "Crystalline Pauldrons", quest("Crystalline Elements") },
-      { 280010, "WRIST", "Gargantuan Wristguards", shapers("Titanosaur") },
-      { 280024, "LEGS", "Legplates of Reinforced Crystal", shapers("Nanaya") },
       { 280017, "FEET", "Octoclaw Chain Boots", shapers("Venomridge") },
     }),
 }

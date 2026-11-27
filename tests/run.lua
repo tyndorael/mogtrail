@@ -956,10 +956,11 @@ test("validate flags missing items, wrong slots, appearances and item sets", fun
     Mock.itemSets[16737] = 999               -- valor gloves: another set
     Mock.unknownItems[280455] = true         -- Hyjal helm: raid not open yet
     Mock.itemNames[4332] = "Bright Blue Shirt" -- a look piece with the wrong name
-    Mock.itemArmor[275006] = 4                 -- Krol'dok helm is plate, not mail
+    Mock.itemArmor[280058] = 4                 -- a "Mail" outfit piece the client calls plate
+    Mock.itemArmor[275006] = 4                 -- plate in a Plate outfit: fine
     report = validate()
     eq(#report.problems, 7, "seven problems")
-    eq(report.problems[6].itemID, 275006, "wrong armor type reported")
+    eq(report.problems[6].itemID, 280058, "wrong armor type reported")
     eq(report.problems[6].problem, "catalogue says Mail, client says Plate", "names both armor types")
     eq(report.problems[7].itemID, 4332, "wrong name reported")
     eq(report.problems[7].problem:find("Bright Blue Shirt", 1, true) ~= nil, true, "says what the client calls it")

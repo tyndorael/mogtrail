@@ -1,0 +1,5 @@
+<Bindings>
+  <Binding name="OUTFITY_TOGGLE" header="OUTFITY" category="ADDONS">
+    Outfity.Toggle()
+  </Binding>
+</Bindings>

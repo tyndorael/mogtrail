@@ -1,0 +1,41 @@
+## Interface: 11507, 11508
+## Title: Outfity
+## Notes: Browse transmog outfits, try them on your character, and see which boss, vendor or quest gives each piece.
+## Author: Alejandro Oyarzún Sepúlveda
+## Version: 0.1.0
+## SavedVariables: OutfityDB
+## IconTexture: Interface\Icons\INV_Chest_Cloth_17
+## AddonCompartmentFunc: Outfity_OnAddonCompartmentClick
+## X-Category: Transmogrification
+## X-License: MIT
+
+# Core (load first: namespace, events, saved variables)
+Core\Init.lua
+Core\Compat.lua
+Core\Util.lua
+Locales\enUS.lua
+
+# Static data
+Data\Slots.lua
+Data\Outfits.lua
+
+# Services (no UI code)
+Services\Items.lua
+Services\Collection.lua
+Services\Outfits.lua
+Services\Sources.lua
+Services\Waypoints.lua
+
+# User interface
+UI\Widgets.lua
+UI\ScrollList.lua
+UI\Preview.lua
+UI\OutfitList.lua
+UI\ItemList.lua
+UI\Options.lua
+UI\MainFrame.lua
+UI\MinimapButton.lua
+UI\Tooltip.lua
+
+# Entry points (slash commands, key bindings)
+Core\Commands.lua

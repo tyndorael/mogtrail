@@ -1,0 +1,161 @@
+# Outfity
+
+A **World of Warcraft: Forever** addon for transmog hunters. Browse outfits, try them on your own character piece by piece, and see **which boss, vendor or quest gives each piece and where**.
+
+```
+┌──────────────────────────┬──────────────────────────┬────────────────────────────────┐
+│ Outfits         9 outfits│   Battlegear of Valor    │ Pieces            6 of 8 collected
+│ [Search outfits, bosses] │                          │ ██████████████░░░░             │
+│ ☑ My class  ☐ Favorites  │        (3D model of      │ ☑ [ico] Helm of Valor  ✔ Collected
+│ ☐ Missing   ☐ My outfits │         your character   │   Head  Drops from Darkmaster  │
+│──────────────────────────│         wearing the      │   Gandling · Scholomance (seen)│
+│▌[ico] Battlegear of Valor│         outfit)          │ ☑ [ico] Spaulders of Valor ✖   │
+│  Warrior · Dungeon Set 1 │                          │   Shoulder  Drops from Warchief│
+│                  6/8  ★  │ Drag to rotate, scroll…  │   Rend Blackhand · UBRS  [Map] │
+│ ...                      │ [Reset view] [Undress]   │ ...                            │
+│                          │ ☐ Mix & match            │ [Try on all] [Save look] [Delete]
+├──────────────────────────┴──────────────────────────┴────────────────────────────────┤
+│ [Options]                       Shift-click: link in chat · Ctrl-click: dressing room│
+└───────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+## Features
+
+- **Outfit browser**: search by outfit name, item name, class, **boss or zone** ("rivendare", "scholomance").
+- **Live preview on your character**: the whole outfit, or tick and untick single pieces. Drag to rotate and scroll to zoom. Preview over your current gear or undressed.
+- **Mix & match**: keep the current look while you pick other outfits, then **Save look** as your own outfit.
+- **Where to get it**: every piece shows its source (boss, trash, vendor and price, or quest) with zone and coordinates. A **Map** button sets a waypoint (TomTom arrow if you have it, otherwise the built-in map pin).
+- **Learns from play**: when you loot a creature or chest, open a vendor, or read a quest that offers transmog gear, Outfity records who and where. This is real WoW Forever data, and it replaces the shipped Classic tables.
+- **Collection tracking**: Collected, In your bags or Not collected, using Forever's account-wide transmog collection.
+- **Tooltips everywhere**: any item tooltip (bags, loot, chat links, AH) gets an "Outfity" block with sources and the outfits it belongs to.
+- Favorites, an Esc-to-close window, a draggable minimap button, a key binding, and the AddOn compartment menu.
+
+## Install
+
+1. Find your WoW Forever folder. In the Battle.net app, select **WoW Forever**, click the ⚙ next to *Play*, then choose **Show in Finder** (macOS) or **Show in Explorer** (Windows). Inside it is a flavour folder (e.g. `_forever_`), and inside that is `Interface/AddOns`.
+2. Put this repository there as a folder named **`Outfity`**. For development, use a symlink so edits apply on `/reload`:
+
+   ```bash
+   ln -s "$HOME/Documents/development/outfity" "/Applications/World of Warcraft/_forever_/Interface/AddOns/Outfity"
+   ```
+
+   Adjust the right-hand path to the folder from step 1.
+3. Launch the game. On the character screen, open **AddOns** and check that **Outfity** is enabled.
+
+### "Out of date" warning?
+
+The client's interface number for WoW Forever isn't published yet, so `Outfity.toc` lists the current Classic Era numbers (`11507, 11508`). In game, run:
+
+```
+/dump (select(4, GetBuildInfo()))
+```
+
+Put the printed number in the first line of `Outfity.toc` (`## Interface: <number>`), or tick **Load out of date AddOns** in the AddOns list.
+
+## How to use
+
+| You want to… | Do this |
+|---|---|
+| Open Outfity | Click the minimap button, type `/outfity` (or `/of`), or bind a key in *Options › Key Bindings › AddOns* |
+| Find an outfit | Type in the search box. Untick **My class** to see every class |
+| See it on you | Click an outfit; it is tried on automatically. Click **Try on all** to reset it |
+| Try one piece | Click the piece's row or its checkbox |
+| Know where a piece drops | Read the row's second line, or hover the row for every known source |
+| Go there | Click **Map** on the row (visible once Outfity knows coordinates) |
+| Combine outfits | Tick **Mix & match**, click several outfits or pieces, then **Save look** |
+| Link / dress-up a piece | Shift-click a row to link it in chat; Ctrl-click it to open the Blizzard dressing room |
+| Mark a favorite | Click the ★ on an outfit row (favorites are listed first) |
+| Close | Esc |
+
+### Source labels
+
+- **seen** (green): Outfity recorded this while you played. It is trustworthy for WoW Forever.
+- **classic data** (grey): from the original 2004–2006 loot tables. Forever reworked several dungeons, so this may be wrong. Loot the item once and it becomes *seen*.
+- *Source unknown*: nobody has recorded it yet. Go get it and Outfity will remember where.
+
+Bosses inside dungeons have no world coordinates, so they show only the instance name and no Map button.
+
+### Slash commands
+
+```
+/outfity           open or close the window
+/outfity minimap   show or hide the minimap button
+/outfity learn     turn source learning on or off
+/outfity tooltip   turn tooltip source lines on or off
+/outfity forget    forget every learned source (asks first)
+```
+
+## Adding outfits
+
+Edit `Data/Outfits.lua`. The schema is documented at the top of the file:
+
+```lua
+{
+  id = "forever-skyseer",            -- stable, unique
+  name = "Shen'dorei Skyseer's Garb",
+  class = nil,                        -- nil = any class
+  tags = { "WoW Forever", "Ensemble" },
+  items = {
+    { id = 12345, slot = "HEAD", source = vendor("Some Vendor", "Shen'dralas") },
+  },
+},
+```
+
+Item IDs are the numbers in a Wowhead item URL, or you can get one in game with `/dump GetItemInfoInstant("[shift-click item]")`.
+
+## Development
+
+```bash
+brew install luacheck   # once
+luacheck .              # lint (WoW globals are declared in .luacheckrc)
+lua tests/run.lua       # smoke tests against a fake WoW API
+```
+
+`tests/mock_wow.lua` is a small fake client. It loads the real files in `.toc` order, fires `ADDON_LOADED` and `PLAYER_LOGIN`, and then drives the services and the UI: search, filters, looting, vendors, waypoints, tooltips, saving and deleting outfits, and slash commands. It catches load-order mistakes, nil access and logic bugs. It does **not** replace testing in the real client.
+
+Releases: push a git tag and run the [BigWigs packager](https://github.com/BigWigsMods/packager). `.pkgmeta` leaves the tests and tooling out of the zip.
+
+### Project layout
+
+```
+Outfity.toc          load order + metadata
+Bindings.xml         key binding
+Core/
+  Init.lua           namespace, modules, event + message bus, SavedVariables (with migrations)
+  Compat.lua         one place for client API differences (C_Item vs globals, etc.)
+  Util.lua           pure helpers
+  Commands.lua       slash commands
+Locales/enUS.lua     every user-facing string (copy to translate)
+Data/                slots, outfit catalogue (data only, no logic)
+Services/            game logic, no UI: Items, Collection, Outfits, Sources, Waypoints
+UI/                  Widgets (design tokens), ScrollList, Preview, OutfitList, ItemList,
+                     Options, MainFrame, MinimapButton, Tooltip
+tests/               fake WoW API + smoke tests
+```
+
+### Design choices
+
+- **One global** (`Outfity`) plus the saved variable, slash, binding and popup names WoW requires. Everything else lives in the private addon namespace.
+- **Services fire messages, the UI listens** (`OUTFIT_SELECTED`, `PREVIEW_CHANGED`, `SOURCES_CHANGED`, …), so logic never touches frames.
+- **Lazy UI**: the window is built the first time it opens.
+- **Defensive APIs**: unknown events are skipped (`C_EventUtils.IsEventValid`), and missing features such as collection tracking or map pins degrade with an explanation instead of an error.
+- **No library dependencies**: the minimap button and the virtualized list are a few dozen lines each.
+
+UX decisions:
+
+- Status uses **icon + text + colour**, never colour alone.
+- Sources sit on the row itself, so you never have to hover to learn where something drops.
+- Each "nothing here" state says what to do next and gives a button for it.
+- Filters are visible checkboxes, not hidden menus, and clicking a checkbox's label toggles it too.
+- Window behaviour is predictable: Esc closes, the first Esc in the search box clears it, and actions that can't be undone (delete, forget) ask first.
+- Modifier clicks follow WoW conventions: Shift links, Ctrl opens the dressing room.
+
+## Known limitations
+
+- Not yet run in the live WoW Forever client. Check the interface number (see above) and report any Lua errors (`/console scriptErrors 1`).
+- The Dungeon Set 1 item IDs and sources are Classic-era data. If a row's name doesn't match the outfit, fix the ID in `Data/Outfits.lua`.
+- WoW Forever's new zones and dungeons ship with no data. Outfity fills those in as you loot, vendor and quest.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

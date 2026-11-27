@@ -1,0 +1,8 @@
+# BigWigs packager (CurseForge / Wago / WoWInterface releases)
+package-as: Outfity
+
+ignore:
+  - tests
+  - .luacheckrc
+  - .github
+  - README.md

@@ -1,0 +1,244 @@
+--[[
+  Outfity - where does an item come from?
+
+  Two kinds of source entries are merged:
+    * learned  - recorded in game when you loot, browse a vendor or view a
+                 quest. These are real WoW Forever data and always win.
+    * declared - shipped in Data/Outfits.lua (original Classic tables).
+
+  Entry shape: { kind, npc, npcID, quest, zone, mapID, x, y, price,
+                 count, lastSeen, learned }
+  kind: "boss" | "trash" | "vendor" | "quest" | "object" | "world"
+]]
+local _, ns = ...
+
+local L, Util, Compat = ns.L, ns.Util, ns.Compat
+
+local Sources = ns:NewModule("Sources")
+
+local MAX_ENTRIES_PER_ITEM = 6
+
+---------------------------------------------------------------------------
+-- Reading
+---------------------------------------------------------------------------
+
+local function byRelevance(a, b)
+  if (a.count or 0) ~= (b.count or 0) then
+    return (a.count or 0) > (b.count or 0)
+  end
+  return (a.lastSeen or 0) > (b.lastSeen or 0)
+end
+
+--- All known sources for an item, best first.
+function Sources:Get(itemID)
+  local results = {}
+  local learned = ns.db.learned[itemID]
+  if learned then
+    for _, entry in pairs(learned) do
+      results[#results + 1] = entry
+    end
+    table.sort(results, byRelevance)
+  end
+  for _, entry in ipairs(ns.Outfits:GetDeclaredSources(itemID)) do
+    results[#results + 1] = entry
+  end
+  return results
+end
+
+--- First source that has map coordinates, for waypoints.
+function Sources:GetLocatable(itemID)
+  for _, entry in ipairs(self:Get(itemID)) do
+    if entry.mapID and entry.x and entry.y then
+      return entry
+    end
+  end
+  return nil
+end
+
+--- Human-readable one-liner, e.g. "Drops from Baron Rivendare · Stratholme".
+function Sources:Describe(entry)
+  local what
+  if entry.kind == "boss" then
+    what = L.SOURCE_BOSS:format(entry.npc or L.UNKNOWN_CREATURE)
+  elseif entry.kind == "trash" then
+    what = L.SOURCE_TRASH
+  elseif entry.kind == "vendor" then
+    what = L.SOURCE_VENDOR:format(entry.npc or L.UNKNOWN_VENDOR)
+  elseif entry.kind == "quest" then
+    what = L.SOURCE_QUEST:format(entry.quest or "?")
+  elseif entry.kind == "object" then
+    what = L.SOURCE_OBJECT
+  else
+    what = L.SOURCE_WORLD
+  end
+
+  local parts = { what }
+  if entry.zone and entry.zone ~= "" then
+    parts[#parts + 1] = entry.zone
+  end
+  if entry.x and entry.y then
+    parts[#parts + 1] = Util.FormatCoords(entry.x, entry.y)
+  end
+  local text = table.concat(parts, " · ")
+
+  local price = Util.FormatMoney(entry.price)
+  if price then
+    text = text .. "  " .. price
+  end
+  return text
+end
+
+---------------------------------------------------------------------------
+-- Learning
+---------------------------------------------------------------------------
+
+local function isTransmogItem(link)
+  local _, _, _, equipLoc = Compat.GetItemInfoInstant(link)
+  return ns.Data.Slots.FromEquipLoc(equipLoc) ~= nil
+end
+
+local function currentLocation()
+  local zone = GetRealZoneText()
+  local inInstance = IsInInstance()
+  if inInstance then
+    return { zone = zone } -- instance maps have no useful world coords
+  end
+  local mapID, x, y = Compat.GetPlayerMapPosition()
+  return { zone = zone, mapID = mapID, x = x, y = y }
+end
+
+local function npcIDFromGUID(guid)
+  if not guid then return nil end
+  local unitType, _, _, _, _, id = strsplit("-", guid)
+  return unitType, tonumber(id)
+end
+
+--- Name of the unit with `guid` if we can see it (target or mouseover).
+local function nameForGUID(guid)
+  for _, unit in ipairs({ "target", "mouseover", "npc" }) do
+    if UnitGUID(unit) == guid then
+      return UnitName(unit)
+    end
+  end
+  return nil
+end
+
+local function evictOldest(entries)
+  local count, oldestKey, oldestTime = 0, nil, math.huge
+  for key, entry in pairs(entries) do
+    count = count + 1
+    if (entry.lastSeen or 0) < oldestTime then
+      oldestKey, oldestTime = key, entry.lastSeen or 0
+    end
+  end
+  if count > MAX_ENTRIES_PER_ITEM and oldestKey then
+    entries[oldestKey] = nil
+  end
+end
+
+--- Stores (or bumps) one observation for an item link.
+function Sources:Record(link, entry)
+  if not ns.db.settings.learnSources then return end
+  local itemID = Util.ItemIDFromLink(link)
+  if not itemID or not isTransmogItem(link) then return end
+
+  local key = table.concat({
+    entry.kind, tostring(entry.npcID or entry.npc or entry.quest or ""), entry.zone or "",
+  }, ":")
+
+  local entries = ns.db.learned[itemID]
+  if not entries then
+    entries = {}
+    ns.db.learned[itemID] = entries
+  end
+
+  local existing = entries[key]
+  if existing then
+    existing.count = (existing.count or 1) + 1
+    existing.lastSeen = time()
+    -- Keep the freshest coordinates and names.
+    existing.npc = entry.npc or existing.npc
+    existing.mapID, existing.x, existing.y = entry.mapID or existing.mapID, entry.x or existing.x, entry.y or existing.y
+    existing.price = entry.price or existing.price
+  else
+    entry.learned = true
+    entry.count = 1
+    entry.lastSeen = time()
+    entries[key] = entry
+    evictOldest(entries)
+  end
+  ns:FireDebounced("SOURCES_CHANGED", 0.5)
+end
+
+local function withLocation(entry)
+  local location = currentLocation()
+  entry.zone, entry.mapID, entry.x, entry.y = location.zone, location.mapID, location.x, location.y
+  return entry
+end
+
+-- LOOT_READY can fire more than once per loot window (auto-loot), so each
+-- source+item pair is only counted once until the window closes.
+local seenThisLoot = {}
+
+local function onLootReady()
+  if not GetLootSourceInfo then return end
+  for slot = 1, GetNumLootItems() do
+    local link = GetLootSlotLink(slot)
+    local guid = link and GetLootSourceInfo(slot)
+    local seenKey = guid and (guid .. link)
+    if seenKey and not seenThisLoot[seenKey] then
+      seenThisLoot[seenKey] = true
+      local unitType, npcID = npcIDFromGUID(guid)
+      local kind = (unitType == "GameObject") and "object" or "boss"
+      if unitType == "Creature" or unitType == "Vehicle" or unitType == "GameObject" then
+        Sources:Record(link, withLocation({
+          kind = kind,
+          npcID = npcID,
+          npc = (kind == "boss") and nameForGUID(guid) or nil,
+        }))
+      end
+    end
+  end
+end
+
+local function onMerchantShow()
+  local vendor = UnitName("npc")
+  local _, npcID = npcIDFromGUID(UnitGUID("npc"))
+  for index = 1, GetMerchantNumItems() do
+    local link = GetMerchantItemLink(index)
+    if link then
+      local price
+      if GetMerchantItemInfo then
+        price = select(3, GetMerchantItemInfo(index))
+      end
+      Sources:Record(link, withLocation({ kind = "vendor", npc = vendor, npcID = npcID, price = price }))
+    end
+  end
+end
+
+local function onQuestShown()
+  local questName = GetTitleText()
+  local function record(kind, count)
+    for index = 1, count do
+      local link = GetQuestItemLink(kind, index)
+      if link then
+        Sources:Record(link, withLocation({ kind = "quest", quest = questName, npc = UnitName("npc") }))
+      end
+    end
+  end
+  record("choice", GetNumQuestChoices())
+  record("reward", GetNumQuestRewards())
+end
+
+function Sources:OnEnable()
+  ns:RegisterEvent("LOOT_READY", onLootReady)
+  ns:RegisterEvent("LOOT_CLOSED", function() wipe(seenThisLoot) end)
+  ns:RegisterEvent("MERCHANT_SHOW", onMerchantShow)
+  ns:RegisterEvent("QUEST_DETAIL", onQuestShown)
+  ns:RegisterEvent("QUEST_COMPLETE", onQuestShown)
+end
+
+function Sources:ForgetAll()
+  wipe(ns.db.learned)
+  ns:Fire("SOURCES_CHANGED")
+end

@@ -1,0 +1,206 @@
+--[[
+  Outfity - outfit catalogue: built-in + user-made outfits, search,
+  filters, favorites.
+]]
+local _, ns = ...
+
+local L, Util = ns.L, ns.Util
+
+local Outfits = ns:NewModule("Outfits")
+
+local itemIndex = {} -- [itemID] = { outfit, ... }
+local searchText = {} -- [outfit] = lower-cased haystack
+
+local function sourceText(source)
+  if not source then return "" end
+  return (source.npc or "") .. " " .. (source.zone or "")
+end
+
+local function buildSearchText(outfit)
+  local parts = { outfit.name, Util.ClassName(outfit.class) or "" }
+  for _, tag in ipairs(outfit.tags or {}) do
+    parts[#parts + 1] = tag
+  end
+  for _, item in ipairs(outfit.items) do
+    parts[#parts + 1] = sourceText(item.source)
+  end
+  return table.concat(parts, " "):lower()
+end
+
+local function rebuildIndexes()
+  wipe(itemIndex)
+  wipe(searchText)
+  for _, outfit in ipairs(Outfits:All()) do
+    searchText[outfit] = buildSearchText(outfit)
+    for _, item in ipairs(outfit.items) do
+      local list = itemIndex[item.id]
+      if not list then
+        list = {}
+        itemIndex[item.id] = list
+      end
+      list[#list + 1] = outfit
+    end
+  end
+end
+
+function Outfits:OnInitialize()
+  for _, outfit in ipairs(ns.db.customOutfits) do
+    outfit.custom = true
+  end
+  rebuildIndexes()
+end
+
+---------------------------------------------------------------------------
+-- Reading
+---------------------------------------------------------------------------
+
+--- Custom outfits first (they are the user's own), then built-in ones.
+function Outfits:All()
+  local all = {}
+  for _, outfit in ipairs(ns.db.customOutfits) do
+    all[#all + 1] = outfit
+  end
+  for _, outfit in ipairs(ns.Data.Outfits) do
+    all[#all + 1] = outfit
+  end
+  return all
+end
+
+function Outfits:Get(outfitID)
+  if not outfitID then return nil end
+  for _, outfit in ipairs(self:All()) do
+    if outfit.id == outfitID then return outfit end
+  end
+  return nil
+end
+
+function Outfits:GetOutfitsForItem(itemID)
+  return itemIndex[itemID] or {}
+end
+
+--- Seed sources declared in the data files for an item.
+function Outfits:GetDeclaredSources(itemID)
+  local sources = {}
+  for _, outfit in ipairs(self:GetOutfitsForItem(itemID)) do
+    for _, item in ipairs(outfit.items) do
+      if item.id == itemID and item.source then
+        sources[#sources + 1] = item.source
+      end
+    end
+  end
+  return sources
+end
+
+---------------------------------------------------------------------------
+-- Search & filters
+---------------------------------------------------------------------------
+
+local function matchesText(outfit, needle)
+  if needle == "" then return true end
+  if searchText[outfit] and searchText[outfit]:find(needle, 1, true) then
+    return true
+  end
+  -- Item names are only known once loaded, so check them live.
+  for _, item in ipairs(outfit.items) do
+    local info = ns.Items:Get(item.id)
+    if info and Util.Matches(info.name, needle) then return true end
+  end
+  return false
+end
+
+local function passesFilters(outfit, filters, playerClass)
+  if filters.myClass and outfit.class and outfit.class ~= playerClass then
+    return false
+  end
+  if filters.favorites and not Outfits:IsFavorite(outfit.id) then
+    return false
+  end
+  if filters.custom and not outfit.custom then
+    return false
+  end
+  if filters.missing and ns.Collection:IsTrackingSupported() then
+    local collected, total = ns.Collection:GetProgress(outfit.items)
+    if collected >= total then return false end
+  end
+  return true
+end
+
+--- Outfits matching `query` and `filters`, favorites first, then by name.
+function Outfits:Query(query, filters)
+  local needle = Util.Normalize(query)
+  local playerClass = Util.PlayerClass()
+  local results = {}
+  for _, outfit in ipairs(self:All()) do
+    if passesFilters(outfit, filters, playerClass) and matchesText(outfit, needle) then
+      results[#results + 1] = outfit
+    end
+  end
+  table.sort(results, function(a, b)
+    local favA, favB = self:IsFavorite(a.id), self:IsFavorite(b.id)
+    if favA ~= favB then return favA end
+    if (a.custom or false) ~= (b.custom or false) then return a.custom or false end
+    return a.name < b.name
+  end)
+  return results
+end
+
+---------------------------------------------------------------------------
+-- Favorites
+---------------------------------------------------------------------------
+
+function Outfits:IsFavorite(outfitID)
+  return ns.db.favorites[outfitID] == true
+end
+
+function Outfits:ToggleFavorite(outfitID)
+  ns.db.favorites[outfitID] = (not self:IsFavorite(outfitID)) or nil
+  ns:Fire("OUTFITS_CHANGED")
+end
+
+---------------------------------------------------------------------------
+-- Custom outfits
+---------------------------------------------------------------------------
+
+--- Saves `slotItems` ({ [slot] = itemID }) as a new outfit. Returns it.
+function Outfits:SaveCustom(name, slotItems)
+  local db = ns.db
+  name = Util.Trim(name)
+  if name == "" then
+    name = ("%s %d"):format(L.MY_OUTFIT, db.nextCustomID)
+  end
+
+  local items = {}
+  for slot, itemID in pairs(slotItems) do
+    items[#items + 1] = { id = itemID, slot = slot }
+  end
+  table.sort(items, function(a, b)
+    return ns.Data.Slots.SortIndex(a.slot) < ns.Data.Slots.SortIndex(b.slot)
+  end)
+
+  local outfit = {
+    id = "custom-" .. db.nextCustomID,
+    name = name,
+    custom = true,
+    class = Util.PlayerClass(),
+    items = items,
+  }
+  db.nextCustomID = db.nextCustomID + 1
+  table.insert(db.customOutfits, 1, outfit)
+
+  rebuildIndexes()
+  ns:Fire("OUTFITS_CHANGED")
+  return outfit
+end
+
+function Outfits:DeleteCustom(outfitID)
+  for index, outfit in ipairs(ns.db.customOutfits) do
+    if outfit.id == outfitID then
+      table.remove(ns.db.customOutfits, index)
+      ns.db.favorites[outfitID] = nil
+      rebuildIndexes()
+      ns:Fire("OUTFITS_CHANGED")
+      return true
+    end
+  end
+  return false
+end

@@ -1,0 +1,127 @@
+--[[
+  Outfity - English strings (base locale).
+
+  To translate: copy this file to e.g. Locales/esES.lua, wrap the body in
+  `if GetLocale() ~= "esES" then return end`, override keys, and list the
+  file after this one in Outfity.toc. Missing keys fall back to English.
+]]
+local _, ns = ...
+
+local L = setmetatable({}, {
+  __index = function(_, key) return key end, -- never show nil text
+})
+ns.L = L
+
+-- Window
+L.TITLE = "Outfity"
+L.SUBTITLE = "Transmog outfits for WoW Forever"
+L.OUTFITS = "Outfits"
+L.PIECES = "Pieces"
+L.SEARCH_PLACEHOLDER = "Search outfits, bosses, zones"
+L.CLEAR_SEARCH = "Clear search"
+
+-- Filters
+L.FILTER_MY_CLASS = "My class"
+L.FILTER_FAVORITES = "Favorites"
+L.FILTER_MISSING = "Missing pieces"
+L.FILTER_CUSTOM = "My outfits"
+L.FILTER_MISSING_UNAVAILABLE = "This client does not report transmog collection data, so missing pieces cannot be detected."
+L.OUTFIT_COUNT = "%d outfits"
+L.OUTFIT_COUNT_ONE = "1 outfit"
+
+-- Empty states
+L.EMPTY_RESULTS = "No outfits match your search and filters."
+L.EMPTY_RESULTS_ACTION = "Clear search and filters"
+L.EMPTY_SELECTION = "Pick an outfit on the left to see its pieces and where each one drops."
+L.EMPTY_CUSTOM = "Outfit has no pieces."
+
+-- Outfit list
+L.MY_OUTFIT = "My outfit"
+L.FAVORITE_ADD = "Add to favorites"
+L.FAVORITE_REMOVE = "Remove from favorites"
+L.PIECES_COUNT = "%d pieces"
+L.PROGRESS = "%d/%d"
+L.PROGRESS_LONG = "%d of %d collected"
+L.PROGRESS_UNAVAILABLE = "Collection tracking unavailable"
+
+-- Item rows
+L.STATUS_COLLECTED = "Collected"
+L.STATUS_OWNED = "In your bags"
+L.STATUS_MISSING = "Not collected"
+L.STATUS_UNKNOWN = ""
+L.LOADING = "Loading..."
+L.UNKNOWN_ITEM = "Unknown item #%d"
+L.SHOW_ON_MODEL = "Show on character"
+L.SHOW_ON_MODEL_HINT = "Tick to add this piece to the preview, untick to remove it."
+L.HINT_CLICK = "Click: show or hide on character"
+L.HINT_SHIFT = "Shift-click: link in chat"
+L.HINT_CTRL = "Ctrl-click: open in dressing room"
+L.MAP = "Map"
+L.MAP_HINT = "Set a map waypoint to where you got this item."
+L.NO_SOURCE = "Source unknown. Loot it once and Outfity will remember where."
+L.SOURCE_SEEN = "seen"
+L.SOURCE_SEEN_HINT = "Recorded by Outfity when you looted, bought or were offered this item."
+L.SOURCE_CLASSIC = "classic data"
+L.SOURCE_CLASSIC_HINT = "From original Classic loot tables. WoW Forever may have changed it; loot the item once to confirm."
+
+-- Source descriptions
+L.SOURCE_BOSS = "Drops from %s"
+L.SOURCE_TRASH = "Trash drop (BoE)"
+L.SOURCE_VENDOR = "Sold by %s"
+L.SOURCE_QUEST = "Quest reward: %s"
+L.SOURCE_OBJECT = "Found in a container"
+L.SOURCE_WORLD = "World drop"
+L.UNKNOWN_CREATURE = "a creature"
+L.UNKNOWN_VENDOR = "a vendor"
+L.PART_OF = "Part of: %s"
+
+-- Preview
+L.PREVIEW_HINT = "Drag to rotate, scroll to zoom"
+L.RESET_VIEW = "Reset view"
+L.UNDRESS = "Undress"
+L.MY_GEAR = "My gear"
+L.UNDRESS_HINT = "Switch between previewing over your current gear and over an undressed character."
+L.MIX_MODE = "Mix & match"
+L.MIX_MODE_HINT = "Keep the current preview when you pick another outfit, so you can combine pieces from several outfits."
+
+-- Actions
+L.TRY_ON_ALL = "Try on all"
+L.TRY_ON_ALL_HINT = "Put every piece of this outfit on the preview."
+L.SAVE_LOOK = "Save look"
+L.SAVE_LOOK_HINT = "Save what the preview is wearing as one of your own outfits."
+L.SAVE_PROMPT = "Name your outfit:"
+L.SAVE_EMPTY = "The preview is not wearing any Outfity pieces yet."
+L.SAVED = "Saved outfit \"%s\"."
+L.DELETE = "Delete"
+L.DELETE_HINT = "Delete this outfit. This cannot be undone."
+L.DELETE_PROMPT = "Delete outfit \"%s\"?\nThis cannot be undone."
+L.DELETED = "Deleted outfit \"%s\"."
+L.OPTIONS = "Options"
+
+-- Options
+L.OPT_MINIMAP = "Show minimap button"
+L.OPT_LEARN = "Learn item sources while I play"
+L.OPT_LEARN_HINT = "Remember which creature, vendor or quest gave each transmog item, and where."
+L.OPT_TOOLTIP = "Show sources in item tooltips"
+L.OPT_AUTO_TRY = "Try on outfits when selected"
+
+-- Minimap / chat
+L.MINIMAP_LEFT = "Left-click: open Outfity"
+L.MINIMAP_DRAG = "Drag: move this button"
+L.WAYPOINT_SET = "Waypoint set: %s (%s)"
+L.WAYPOINT_FALLBACK = "%s is at %s in %s. Install TomTom for arrow navigation."
+L.LEARNED_RESET = "Forgot all learned item sources."
+L.FORGET_PROMPT = "Forget every item source Outfity has learned?\nThis cannot be undone."
+L.SETTING_ON = "%s: on"
+L.SETTING_OFF = "%s: off"
+L.HELP = {
+  "/outfity - open or close the window",
+  "/outfity minimap - show or hide the minimap button",
+  "/outfity learn - turn source learning on or off",
+  "/outfity tooltip - turn tooltip source lines on or off",
+  "/outfity forget - forget every learned item source",
+}
+
+-- Key bindings (Esc > Options > Key Bindings > AddOns)
+BINDING_HEADER_OUTFITY = "Outfity"
+BINDING_NAME_OUTFITY_TOGGLE = "Open or close Outfity"

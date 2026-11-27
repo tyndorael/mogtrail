@@ -112,6 +112,8 @@ luacheck .                          # lint (WoW globals are declared in .luachec
 tests/.lua51/bin/lua tests/run.lua  # smoke tests against a fake WoW API
 ```
 
+GitHub Actions runs the same lint and tests on every push and pull request (`.github/workflows/ci.yml`).
+
 For the in-game test checklist and setting up on Windows (junction into AddOns, running the tests in WSL), see [docs/TESTING.md](docs/TESTING.md).
 
 `tests/mock_wow.lua` is a small fake client. It loads the real files in `.toc` order, fires `ADDON_LOADED` and `PLAYER_LOGIN`, and then drives the services and the UI: search, filters, looting, vendors, waypoints, tooltips, saving and deleting outfits, and slash commands. It catches load-order mistakes, nil access and logic bugs. The tests refuse to run on Lua newer than 5.1, because newer versions behave differently from the game (no `unpack` or `math.atan2`, stricter number formatting). It does **not** replace testing in the real client.

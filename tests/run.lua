@@ -28,6 +28,16 @@ end
 
 print("Mogtrail smoke tests")
 
+-- Everything that exists before the addon loads, to catch leaked globals.
+local function keysOf(t)
+  local keys = {}
+  for key in pairs(t) do keys[key] = true end
+  return keys
+end
+local globalsBefore = keysOf(_G)
+local popupsBefore = keysOf(StaticPopupDialogs)
+local slashBefore = keysOf(SlashCmdList)
+
 local ns = Mock.LoadAddon(".", "Mogtrail")
 Mock.FireEvent("ADDON_LOADED", "Mogtrail")
 Mock.FireEvent("PLAYER_LOGIN")
@@ -39,7 +49,7 @@ test("saved variables get defaults", function()
   eq(ns.db, MogtrailDB, "ns.db")
 end)
 
-test("only declared globals are created", function()
+test("public API and slash command are exposed", function()
   eq(type(Mogtrail), "table", "Mogtrail API")
   eq(type(Mogtrail.Toggle), "function", "Mogtrail.Toggle")
   eq(SLASH_MOGTRAIL1, "/mogtrail", "slash")
@@ -346,6 +356,37 @@ test("slash commands", function()
   SlashCmdList.MOGTRAIL("nonsense") -- prints help, must not error
   SlashCmdList.MOGTRAIL("")
   eq(MogtrailMainFrame:IsShown(), false, "empty command toggles window")
+end)
+
+-- Runs last, once every file has loaded and the window and minimap button exist.
+test("only declared globals are created", function()
+  local declared = {
+    Mogtrail = true, MogtrailDB = true, Mogtrail_OnAddonCompartmentClick = true,
+    SLASH_MOGTRAIL1 = true, SLASH_MOGTRAIL2 = true,
+    BINDING_HEADER_MOGTRAIL = true, BINDING_NAME_MOGTRAIL_TOGGLE = true,
+    -- Named frames: Esc-to-close (UISpecialFrames) and minimap button
+    -- collectors need a frame name.
+    MogtrailMainFrame = true, MogtrailMinimapButton = true,
+  }
+  for key in pairs(_G) do
+    if not globalsBefore[key] then
+      assert(declared[key], "undeclared global: " .. tostring(key))
+    end
+  end
+  for key in pairs(declared) do
+    assert(_G[key] ~= nil, "declared global missing: " .. key)
+  end
+
+  for key in pairs(StaticPopupDialogs) do
+    if not popupsBefore[key] then
+      assert(tostring(key):match("^MOGTRAIL_"), "popup without MOGTRAIL_ prefix: " .. tostring(key))
+    end
+  end
+  for key in pairs(SlashCmdList) do
+    if not slashBefore[key] then
+      eq(key, "MOGTRAIL", "slash command key")
+    end
+  end
 end)
 
 print(("%d passed, %d failed"):format(passed, failed))

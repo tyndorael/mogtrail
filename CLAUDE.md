@@ -176,6 +176,7 @@ Done: outfit browser and filters, preview with mix & match and saved
 custom outfits, collection tracking, source learning, waypoints, tooltips,
 minimap button, options, key binding, slash commands (`/mogtrail`, `/mtrail`).
 Catalogue: Dungeon Set 1 (9 sets) and Dungeon Set 2 (9, quest upgrades) in `Data/Sets/Dungeons.lua`; Hyjal Tier 1 (14 sets, no druid yet, bosses unknown until the raid opens 2026-12-09) in `Data/Sets/Raids.lua`. Validate (2026-11-27): all 144 D1 and D2 pieces match IDs, slots and item sets; all 84 Hyjal pieces are not in the client yet (raid opens 2026-12-09; Wowhead item pages 404 too), so validate counts them as `notReleased` and the pieces pane says "Not in the game yet". Re-run validate after the raid opens.
+Batch 2 (not yet validated in game): 9 classic dungeon sets for any class of an armor type (Deadmines, Wailing Caverns, Scarlet Monastery, BRD, Ironweave, four Scholomance sets), 8 classic crafted sets in `Data/Sets/Crafted.lua`, and 5 suggested looks in `Data/Sets/Looks.lua` (beach, pirate, noble, Winter Veil, commoner). Look pieces carry `name`; validate compares it with the client's name on English clients. Themes with no outfit yet: autumn, spooky, desert.
 
 **First live run (2026-11-27, `/mogtrail probe` + `validate`)** on client
 1.60.1 build 71139:
@@ -212,7 +213,6 @@ Still unverified, most important first:
 Smaller known issues, not fixed:
 - `Items:Load` caches `false` (invalid item) if `GetItemInfo` is still nil
   when the load callback fires, so that item shows as unknown until `/reload`.
-- An item declared in two outfits shows its declared source twice.
 - The trash label is now "Trash drop"; the declared Tier 0 bracers/belts lost
   the "(BoE)" hint that used to be in the label.
 

@@ -101,6 +101,10 @@ function Sources:Describe(entry)
     what = L.SOURCE_VENDOR:format(entry.npc or L.UNKNOWN_VENDOR)
   elseif entry.kind == "quest" then
     what = L.SOURCE_QUEST:format(entry.quest or "?")
+  elseif entry.kind == "crafted" then
+    local profession = entry.profession or "?"
+    if entry.skill then profession = profession .. " " .. entry.skill end
+    what = L.SOURCE_CRAFTED:format(profession)
   elseif entry.kind == "object" then
     what = L.SOURCE_OBJECT
   else
@@ -110,6 +114,9 @@ function Sources:Describe(entry)
   local parts = { what }
   if entry.zone and entry.zone ~= "" then
     parts[#parts + 1] = entry.zone
+  end
+  if entry.note then
+    parts[#parts + 1] = entry.note
   end
   if entry.x and entry.y then
     parts[#parts + 1] = Util.FormatCoords(entry.x, entry.y)

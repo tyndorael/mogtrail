@@ -26,11 +26,15 @@
 
   Source helpers take instance keys (Data/Instances.lua), several when the
   piece drops in more than one place:
-    boss(npc, key)         creature or boss drop
-    trash(key, ...)        drop from regular mobs
-    vendor(npc, key)       bought from a vendor (key may be nil)
-    quest(name, key)       quest reward (key may be nil)
-    world()                world drop
+    boss(npc, key)            creature or boss drop (npc nil: "Boss drop")
+    trash(key, ...)           drop from regular mobs
+    vendor(npc, key)          bought from a vendor (key may be nil)
+    quest(name, key)          quest reward (key may be nil)
+    crafted(profession, skill) made with a profession
+    world(note)               world drop; note e.g. "Feast of Winter Veil"
+
+  Hand-picked items (Looks) also carry `name`, the English item name:
+  /mogtrail validate compares it with the client's, so a wrong ID shows.
 ]]
 local _, ns = ...
 
@@ -42,7 +46,7 @@ ns.Data.Outfits = {}
 Catalogue.CATEGORIES = { "dungeon", "raid", "pvp", "crafted", "world", "holiday", "look" }
 Catalogue.ARMOR = { "CLOTH", "LEATHER", "MAIL", "PLATE" }
 Catalogue.STATUSES = { "live", "upcoming", "unannounced" }
-Catalogue.SOURCE_KINDS = { "boss", "trash", "vendor", "quest", "object", "world" }
+Catalogue.SOURCE_KINDS = { "boss", "trash", "vendor", "quest", "crafted", "object", "world" }
 Catalogue.CLASSES = {
   "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST",
   "SHAMAN", "MAGE", "WARLOCK", "DRUID",
@@ -77,5 +81,6 @@ Catalogue.Source = {
   trash = function(...) return at({ kind = "trash" }, ...) end,
   vendor = function(npc, ...) return at({ kind = "vendor", npc = npc }, ...) end,
   quest = function(name, ...) return at({ kind = "quest", quest = name }, ...) end,
-  world = function() return { kind = "world" } end,
+  crafted = function(profession, skill) return { kind = "crafted", profession = profession, skill = skill } end,
+  world = function(note) return { kind = "world", note = note } end,
 }

@@ -347,6 +347,11 @@ local function checkItem(item, outfit, report)
   if C_TransmogCollection and C_TransmogCollection.GetItemInfo and not Compat.GetItemAppearance(item.id) then
     return L.VALIDATE_NO_APPEARANCE
   end
+  -- Names in the data are English, so only English clients can compare.
+  local clientName = item.name and GetLocale():sub(1, 2) == "en" and Compat.GetItemInfo(item.id)
+  if clientName and clientName ~= item.name then
+    return L.VALIDATE_NAME:format(item.name, clientName)
+  end
   if outfit.itemSet then
     return checkItemSet(item, outfit.itemSet, report)
   end

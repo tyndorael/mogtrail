@@ -112,6 +112,8 @@ luacheck .                          # lint (WoW globals are declared in .luachec
 tests/.lua51/bin/lua tests/run.lua  # smoke tests against a fake WoW API
 ```
 
+For the in-game test checklist and setting up on Windows (junction into AddOns, running the tests in WSL), see [docs/TESTING.md](docs/TESTING.md).
+
 `tests/mock_wow.lua` is a small fake client. It loads the real files in `.toc` order, fires `ADDON_LOADED` and `PLAYER_LOGIN`, and then drives the services and the UI: search, filters, looting, vendors, waypoints, tooltips, saving and deleting outfits, and slash commands. It catches load-order mistakes, nil access and logic bugs. The tests refuse to run on Lua newer than 5.1, because newer versions behave differently from the game (no `unpack` or `math.atan2`, stricter number formatting). It does **not** replace testing in the real client.
 
 Releases: push a git tag and run the [BigWigs packager](https://github.com/BigWigsMods/packager). `.pkgmeta` leaves the tests and tooling out of the zip.
@@ -132,6 +134,8 @@ Services/            game logic, no UI: Items, Collection, Outfits, Sources, Way
 UI/                  Widgets (design tokens), ScrollList, Preview, OutfitList, ItemList,
                      Options, MainFrame, MinimapButton, Tooltip
 tests/               fake WoW API, smoke tests, Lua 5.1 build script
+docs/TESTING.md      in-game test checklist, Windows setup
+CLAUDE.md            project notes for Claude (architecture, rules, status)
 ```
 
 ### Design choices

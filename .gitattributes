@@ -1,0 +1,4 @@
+# Normalize line endings; shell scripts must stay LF to run under WSL
+# after a Windows checkout.
+* text=auto
+*.sh text eol=lf

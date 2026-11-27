@@ -18,12 +18,25 @@ if [ -x "$TARGET/bin/lua" ]; then
   exit 0
 fi
 
+# macOS ships shasum; Linux and WSL ship sha256sum.
+if command -v sha256sum >/dev/null 2>&1; then
+  CHECKSUM="sha256sum -c -"
+else
+  CHECKSUM="shasum -a 256 -c -"
+fi
+for tool in curl make cc; do
+  command -v "$tool" >/dev/null 2>&1 || {
+    echo "Missing '$tool'. On Ubuntu/WSL: sudo apt install build-essential curl" >&2
+    exit 1
+  }
+done
+
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 echo "Downloading lua-$VERSION.tar.gz from lua.org..."
 curl -fsSL -o "$WORK/lua.tar.gz" "https://www.lua.org/ftp/lua-$VERSION.tar.gz"
-echo "$SHA256  $WORK/lua.tar.gz" | shasum -a 256 -c - >/dev/null || {
+echo "$SHA256  $WORK/lua.tar.gz" | $CHECKSUM >/dev/null || {
   echo "Checksum mismatch for lua-$VERSION.tar.gz; not building." >&2
   exit 1
 }

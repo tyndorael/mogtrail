@@ -1,0 +1,155 @@
+# Mogtrail: notes for Claude
+
+Mogtrail is a World of Warcraft: **Forever** addon (a modern Classic client)
+for transmog hunters. It browses outfits, previews them on the player's own
+character, tracks collection, and shows where each piece comes from (boss,
+trash, vendor, quest), learning sources in game as the player loots.
+
+The project was called **Outfity** until the rename commit (`69ad61d`). No
+`Outfity`/`OutfityDB` names remain, and nothing migrates old saved data
+because the addon had never run in a live client.
+
+`README.md` covers features, install and layout for people. This file is the
+working knowledge behind it. `docs/TESTING.md` is the in-game test checklist
+and the Windows setup.
+
+## Commands
+
+```bash
+luacheck .                          # lint; WoW globals are declared in .luacheckrc
+sh tests/setup-lua51.sh             # once per machine: builds Lua 5.1.5 into tests/.lua51/
+tests/.lua51/bin/lua tests/run.lua  # smoke tests against the fake WoW API
+```
+
+- The tests **must** run on Lua 5.1 (WoW's Lua). `tests/run.lua` exits with
+  instructions on any other version. Do not add 5.2+ shims to the mock.
+- `tests/.lua51/` is git-ignored and platform specific: rebuild it on each
+  machine (on Windows, from WSL; see `docs/TESTING.md`).
+- Before every commit: luacheck clean and all tests passing.
+- `.gitattributes` keeps `*.sh` on LF so the setup script runs under WSL
+  after a Windows checkout. Release zips leave out `tests`, `docs`,
+  `CLAUDE.md` and tooling (`.pkgmeta`).
+
+## Architecture
+
+Load order is the `.toc`: Core → Locales → Data → Services → UI → `Core/Commands.lua` (last).
+
+- **Namespace:** every file starts `local addonName, ns = ...`. Shared state
+  lives on `ns`, never in globals.
+- **Modules** (`Core/Init.lua`): `ns:NewModule(name)` returns a table that may
+  define `OnInitialize` (saved variables ready, on `ADDON_LOADED`) and
+  `OnEnable` (on `PLAYER_LOGIN`). Each call is wrapped in `xpcall`, so one
+  broken module does not stop the others. Services, `MinimapButton` and
+  `Tooltip` are modules; the window panes are plain tables on `ns.UI`.
+- **Events:** `ns:RegisterEvent(event, handler)` returns false instead of
+  erroring when the client does not know the event (`C_EventUtils.IsEventValid`).
+  Use it for anything that may not exist on Forever.
+- **Messages:** services never touch frames. They `ns:Fire` / `ns:FireDebounced`
+  and the UI listens with `ns:On`: `OUTFIT_SELECTED`, `PREVIEW_CHANGED`,
+  `OUTFITS_CHANGED`, `COLLECTION_CHANGED`, `SOURCES_CHANGED`.
+- **API differences** go in `Core/Compat.lua` only (C_Item vs globals,
+  transmog collection, map position, AddOns API).
+- **Strings:** every user-facing string is in `Locales/enUS.lua` as `L.KEY`.
+  Missing keys return the key itself, never nil.
+- **Saved variables:** `MogtrailDB`, `DB_VERSION = 1` in `Core/Init.lua`.
+  Defaults are filled on load; add a `MIGRATIONS[n]` function and bump
+  `DB_VERSION` for any schema change.
+- **Lazy UI:** the main window is built on first open (`UI/MainFrame.lua`).
+
+| Folder | Contents |
+|---|---|
+| `Core/` | Init (namespace, modules, events, messages, saved vars), Compat, Util, Commands |
+| `Data/` | `Slots.lua` (slot keys, equipLoc map), `Outfits.lua` (catalogue, data only) |
+| `Services/` | Items (async item cache), Collection, Outfits (catalogue, search, favorites, custom outfits), Sources (learned + declared sources), Waypoints (TomTom > map pin > chat) |
+| `UI/` | Widgets (design tokens, factories), ScrollList (virtualized list), Preview, OutfitList, ItemList, Options, MainFrame, MinimapButton, Tooltip |
+| `tests/` | `mock_wow.lua` (fake client), `run.lua` (smoke tests), `setup-lua51.sh` |
+
+## Rules this project keeps
+
+- **Globals:** only `Mogtrail`, `MogtrailDB`, `Mogtrail_OnAddonCompartmentClick`,
+  `SLASH_MOGTRAIL1/2`, `BINDING_HEADER_MOGTRAIL`, `BINDING_NAME_MOGTRAIL_TOGGLE`,
+  and the frames `MogtrailMainFrame` (needed for Esc-to-close) and
+  `MogtrailMinimapButton`. The last test in `tests/run.lua` diffs `_G`
+  against this list; update it and `.luacheckrc` together. Popups must be
+  named `MOGTRAIL_*`.
+- **Lua 5.1 only** (no `goto`, `//`, `table.unpack`, `utf8`). luacheck lints
+  with `std = "lua51"`, tests included.
+- **No library dependencies** (no Ace, LibDBIcon...).
+- **UX conventions:** status is icon + text + colour, never colour alone;
+  every empty state says what to do next; delete and forget ask first; Shift-click
+  links, Ctrl-click opens the dressing room; Esc closes.
+- **Data vs logic:** `Data/` holds data only. Item IDs come from Wowhead URLs
+  or `/dump GetItemInfoInstant("[item]")` in game.
+- New behaviour gets a smoke test. The mock accepts any widget method
+  silently, so assert on state, not on "it didn't crash".
+
+## How key features work
+
+**Sources** (`Services/Sources.lua`). Two kinds are merged; learned ones sort first.
+- *Declared:* shipped in `Data/Outfits.lua` from the original Classic loot
+  tables, labelled "classic data" in the UI.
+- *Learned:* recorded in game, labelled "seen", stored in
+  `MogtrailDB.learned[itemID][key]`. Up to 6 entries per item; the oldest is evicted.
+  Triggers: `LOOT_READY` (creatures and containers), `MERCHANT_SHOW`
+  (with price), `QUEST_DETAIL` / `QUEST_COMPLETE`. Only items with a
+  transmog slot are recorded. No coordinates are stored inside instances.
+- *Boss vs trash* for creature loot (commit `bc957ea`): a corpse counts as
+  a boss when its GUID was a `boss1`-`boss5` unit (captured on
+  `INSTANCE_ENCOUNTER_ENGAGE_UNIT` / `ENCOUNTER_START`), its visible name
+  matches a killed encounter (`ENCOUNTER_END`) or a declared boss for that
+  item, or its classification is worldboss/rare/rareelite. Everything else
+  is trash, stored without npcID so all trash in a zone is one entry.
+
+**Preview** (`UI/Preview.lua`, commit `d8c31aa`). State is `Preview.slots`
+(`{ [slot] = itemID }`). `SetUnit("player")` loads asynchronously and
+`TryOn` before it finishes is dropped, so:
+the model loads once per show (`OnShow` → `LoadModel`), the outfit is
+applied on `OnModelLoaded`, and later changes call `ApplyOutfit`
+(`Undress`, then `Dress` unless undressed, then `TryOn` each piece) without
+reloading. If `OnModelLoaded` never fires, a 0.5 s fallback marks it ready.
+`OnHide` invalidates the model so it reloads with current gear.
+
+**Collection** uses `C_TransmogCollection.PlayerHasTransmogByItemInfo` (or
+`PlayerHasTransmog`) when present, else falls back to bags/bank and the UI
+says tracking is unavailable.
+
+**Tooltips** use `TooltipDataProcessor.AddTooltipPostCall` when available,
+else hook `OnTooltipSetItem` on GameTooltip and ItemRefTooltip.
+
+## Status (2026-11-27)
+
+Version `0.1.0`, all work on `main`. No git remote, tags or CI yet.
+Releases are meant to use the BigWigs packager (`.pkgmeta`).
+
+Done: outfit browser and filters, preview with mix & match and saved
+custom outfits, collection tracking, source learning, waypoints, tooltips,
+minimap button, options, key binding, slash commands (`/mogtrail`, `/mtrail`).
+Catalogue: the 9 Dungeon Set 1 (Tier 0) sets, one per class.
+
+**Never run in the live client.** Unverified assumptions, most important first:
+1. **Interface number:** `## Interface: 11507, 11508` is a guess (Classic Era numbers).
+2. **Collection API:** does Forever expose `C_TransmogCollection`?
+3. **Preview:** does the model fire `OnModelLoaded`? Do pieces appear reliably?
+4. **Encounter events:** do `ENCOUNTER_START/END` and
+   `INSTANCE_ENCOUNTER_ENGAGE_UNIT` fire, and do `boss1`-`boss5` units exist?
+   Without them, an untargeted boss with no declared data is recorded as trash.
+5. **Tooltips:** which hook path runs, and are lines added once (not twice)?
+6. **Data:** Dungeon Set 1 item IDs and sources are Classic-era; Forever
+   reworked some dungeons.
+
+Smaller known issues, not fixed:
+- `Items:Load` caches `false` (invalid item) if `GetItemInfo` is still nil
+  when the load callback fires, so that item shows as unknown until `/reload`.
+- An item declared in two outfits shows its declared source twice.
+- The trash label is now "Trash drop"; the declared Tier 0 bracers/belts lost
+  the "(BoE)" hint that used to be in the label.
+
+## Debugging in game
+
+- `/console scriptErrors 1` shows Lua errors (off by default).
+- `/reload` reloads the addon after edits; `/etrace` shows events as they fire;
+  `/fstack` names the frame under the mouse; `/dump <expr>` prints a value.
+- Saved data: `<WoW>\_forever_\WTF\Account\<ACCOUNT>\SavedVariables\Mogtrail.lua`,
+  written on logout or `/reload`. Reading it shows what was learned.
+- When the user pastes an in-game error, find the file and line in the
+  stack, reproduce it in `tests/run.lua` with the mock if possible, then fix.

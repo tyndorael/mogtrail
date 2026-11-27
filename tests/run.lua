@@ -1121,6 +1121,10 @@ test("the source map shows where a piece comes from", function()
     eq(map.entry, false, "no position")
     eq(map.message:GetText(), ns.L.MAP_NO_POSITION, "says how to get one")
     eq(map.tileCount, 0, "no tiles")
+    -- Its tooltip title is a function that returns nil here: no tooltip, no error.
+    GameTooltip:SetText("before")
+    map:RunScript("OnEnter")
+    eq(GameTooltip:GetText(), "before", "no tooltip without a position")
   end)
   C_Map.GetMapArtLayers, C_Map.GetMapArtLayerTextures = nil, nil
   assert(ok, err)

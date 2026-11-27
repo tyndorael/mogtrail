@@ -225,6 +225,13 @@ local function checkCatalogueInSets()
   return true, L.PROBE_CROSS:format(item.id, table.concat(names, ", "))
 end
 
+--- Can the client name an item set? Uses Battlegear of Valor (189).
+local function checkSetNames()
+  local name = Compat.GetItemSetName(189)
+  if not name then return false, L.PROBE_SET_NAMES_NONE end
+  return true, L.PROBE_SET_NAMES:format(name)
+end
+
 local function checkMapArt()
   if not (C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayerTextures) then
     return false, L.PROBE_MISSING
@@ -298,6 +305,7 @@ function Diagnostics:Probe()
     { "collection", L.PROBE_LABEL_COLLECTION, checkCollection },
     { "sets", L.PROBE_LABEL_SETS, function() return checkSets(sets) end },
     { "catalogue", L.PROBE_LABEL_CATALOGUE, checkCatalogueInSets },
+    { "setNames", L.PROBE_LABEL_SET_NAMES, checkSetNames },
     { "mapArt", L.PROBE_LABEL_MAP, checkMapArt },
     { "journal", L.PROBE_LABEL_JOURNAL, checkEncounterJournal },
     { "instances", L.PROBE_LABEL_INSTANCES, function() return checkJournalInstances(instances) end },

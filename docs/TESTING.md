@@ -119,6 +119,7 @@ number on line 1 of `Mogtrail.toc` (`## Interface: <number>`) and in
 | 9 | Vendors | Open a vendor that sells armour; search Mogtrail for the item | Source with price; **Map** sets a waypoint (TomTom if installed) |
 | 9b | Entrances | Walk into a dungeon, leave, then pick an outfit with a piece from that dungeon | **Map** appears on its row and sets a waypoint to the entrance |
 | 10 | Quests | Open a quest offering armour | Source "Quest reward: <quest>" |
+| 10b | Learned sets | Hover or loot a piece of a set that is not in Mogtrail (e.g. from a new Forever dungeon) | **Sets** gets a **Discovered** group with that set and the piece; `/mogtrail probe` shows whether set names work |
 | 11 | Save look | Mix pieces, **Save look**, `/reload`, then **Delete** it | Outfit survives reload; delete asks first |
 | 12 | Minimap | Drag the button; `/reload` | Position remembered |
 | 13 | Commands | `/mtrail`, `/mogtrail minimap`, `/mogtrail learn`, `/mogtrail tooltip`, `/mogtrail forget`, `/mogtrail probe`, `/mogtrail validate` | Each does what `/mogtrail help` says |

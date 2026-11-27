@@ -1071,6 +1071,80 @@ test("the Map button uses a learned entrance for dungeon drops", function()
   ns.db.learned[20999] = nil
 end)
 
+test("pieces of sets the catalogue lacks are learned as Discovered outfits", function()
+  local ItemSets = ns.ItemSets
+  -- A set the guides have not published: 9001, three items, two heads.
+  Mock.itemSets[300001], Mock.itemSets[300002], Mock.itemSets[300003] = 9001, 9001, 9001
+  Mock.equipLocs[300001], Mock.equipLocs[300002], Mock.equipLocs[300003] =
+    "INVTYPE_HEAD", "INVTYPE_CHEST", "INVTYPE_HEAD"
+  Mock.itemArmor[300001] = 3
+  Mock.setNames[9001] = "Krol'dok Battlegear"
+
+  local ok, err = pcall(function()
+    eq(ItemSets:Observe(300001), true, "first piece learned")
+    local outfit = ns.Outfits:Get("set-9001")
+    assert(outfit, "discovered outfit")
+    eq(outfit.name, "Krol'dok Battlegear", "set name from the client")
+    eq(outfit.category, "discovered", "category")
+    eq(outfit.armor, "MAIL", "armor from the item")
+    eq(#outfit.items, 1, "one piece so far")
+    eq(ItemSets:Observe(300001), false, "seen again: nothing new")
+
+    Mock.loot = { { link = Mock.ItemLink(300002), guid = "Creature-0-1-2-3-4-5" } }
+    Mock.FireEvent("LOOT_READY")
+    Mock.FireEvent("LOOT_CLOSED")
+    outfit = ns.Outfits:Get("set-9001")
+    eq(#outfit.items, 2, "chest learned from loot")
+    eq(outfit.items[1].slot, "HEAD", "pieces sorted by slot")
+    eq(ItemSets:Observe(300003), false, "a second head does not replace the first")
+    eq(#ns.Outfits:Query("", { category = "discovered" }), 1, "listed under Discovered")
+    eq(ns.Outfits:GetOutfitsForItem(300002)[1].id, "set-9001", "tooltips can name the set")
+
+    Mock.itemSets[16731] = 189
+    eq(ItemSets:Observe(16731), false, "sets in the catalogue are not learned again")
+
+    -- No name yet: a placeholder, then the real name once the client has it.
+    Mock.itemSets[300010] = 9002
+    ItemSets:Observe(300010)
+    eq(ns.Outfits:Get("set-9002").name, "Item set 9002", "placeholder name")
+    Mock.setNames[9002] = "Late Name"
+    eq(ItemSets:Observe(300010), true, "the name counts as news")
+    eq(ns.Outfits:Get("set-9002").name, "Late Name", "real name")
+
+    -- Tooltips, bags and worn gear teach sets too.
+    Mock.itemSets[300020], Mock.itemSets[300021], Mock.itemSets[300022] = 9003, 9004, 9005
+    Mock.tooltipPostCalls[1](GameTooltip, { id = 300020 })
+    eq(ns.Outfits:Get("set-9003") ~= nil, true, "from a tooltip")
+    local Compat = ns.Compat
+    local numSlots, itemInBag = Compat.GetContainerNumSlots, Compat.GetContainerItemID
+    Compat.GetContainerNumSlots = function(bag) return bag == 0 and 1 or 0 end
+    Compat.GetContainerItemID = function() return 300021 end
+    GetInventoryItemID = function(_, slot) return slot == 1 and 300022 or nil end
+    local scanned, scanErr = pcall(ItemSets.Scan, ItemSets)
+    Compat.GetContainerNumSlots, Compat.GetContainerItemID = numSlots, itemInBag
+    GetInventoryItemID = nil
+    assert(scanned, scanErr)
+    eq(ns.Outfits:Get("set-9004") ~= nil, true, "from the bags")
+    eq(ns.Outfits:Get("set-9005") ~= nil, true, "from worn gear")
+
+    ns.db.settings.learnSources = false
+    Mock.itemSets[300030] = 9006
+    eq(ItemSets:Observe(300030), false, "learning off: nothing recorded")
+    ns.db.settings.learnSources = true
+
+    StaticPopupDialogs.MOGTRAIL_FORGET_SOURCES.OnAccept()
+    eq(next(ns.db.learnedSets), nil, "forget clears learned sets")
+    eq(ns.Outfits:Get("set-9001"), nil, "and their outfits")
+  end)
+  wipe(Mock.itemSets)
+  wipe(Mock.equipLocs)
+  wipe(Mock.itemArmor)
+  wipe(Mock.setNames)
+  Mock.loot = {}
+  ns.db.settings.learnSources = true
+  assert(ok, err)
+end)
+
 -- Runs last, once every file has loaded and the window and minimap button exist.
 test("only declared globals are created", function()
   local declared = {

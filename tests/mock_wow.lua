@@ -202,6 +202,8 @@ end
 
 Mock.itemSets = {} -- [itemID] = item set ID (GetItemInfo's 16th return)
 Mock.itemNames = {} -- [itemID] = name; default "Item <id>"
+Mock.itemArmor = {} -- [itemID] = armor subclass (1 cloth, 2 leather, 3 mail, 4 plate)
+Mock.setNames = {} -- [setID] = item set name
 
 function GetItemInfo(item)
   local id = idOf(item)
@@ -215,11 +217,13 @@ end
 function GetItemInfoInstant(item)
   local id = idOf(item)
   if not id then return nil end
-  return id, "Armor", "Plate", equipLocOf(id), 1000 + id
+  local subclass = Mock.itemArmor[id] -- armor subclass: 1 cloth .. 4 plate
+  return id, "Armor", "Plate", equipLocOf(id), 1000 + id, subclass and 4, subclass
 end
 function GetItemCount(itemID) return Mock.bags[itemID] or 0 end
 C_Item = {
   DoesItemExistByID = function(id) return not Mock.unknownItems[id] end,
+  GetItemSetInfo = function(setID) return Mock.setNames[setID] end,
 }
 Item = {}
 function Item:CreateFromItemID(id)

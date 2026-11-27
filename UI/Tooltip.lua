@@ -40,7 +40,9 @@ function Tooltip:OnEnable()
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
       if tooltip == GameTooltip or tooltip == ItemRefTooltip then
-        addLines(tooltip, data and data.id)
+        local itemID = data and data.id
+        ns.ItemSets:Observe(itemID) -- any item you look at can teach a set
+        addLines(tooltip, itemID)
       end
     end)
     return
@@ -53,6 +55,7 @@ function Tooltip:OnEnable()
       local itemID = Util.ItemIDFromLink(link)
       if itemID and tip.mogtrailItemID ~= itemID then
         tip.mogtrailItemID = itemID
+        ns.ItemSets:Observe(itemID)
         addLines(tip, itemID)
       end
     end)

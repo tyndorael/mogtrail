@@ -60,7 +60,7 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
 |---|---|
 | `Core/` | Init (namespace, modules, events, messages, saved vars), Compat, Util, Commands |
 | `Data/` | `Slots.lua` (slot keys, equipLoc map), `Instances.lua` (dungeons and raids by key), `Themes.lua` (theme registry), `Catalogue.lua` (schema, vocabulary, `Catalogue.Add`, source helpers), `Sets/*.lua` (outfits, data only) |
-| `Services/` | Items (async item cache), Collection, Outfits (catalogue, search, favorites, custom outfits), Sources (learned + declared sources), Entrances (learned dungeon entrances), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
+| `Services/` | Items (async item cache), Collection, ItemSets (learned item sets), Outfits (catalogue, search, favorites, custom outfits), Sources (learned + declared sources), Entrances (learned dungeon entrances), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
 | `UI/` | Widgets (design tokens, factories), ScrollList (virtualized list), Preview, OutfitList, ItemList, Options, MainFrame, MinimapButton, Tooltip |
 | `tests/` | `mock_wow.lua` (fake client), `run.lua` (smoke tests), `setup-lua51.sh` |
 
@@ -133,6 +133,16 @@ On Forever, `Dress()` reloads the model and fires `OnModelLoaded` before it
 returns (seen in game 2026-11-27: C stack overflow). `ApplyOutfit` sets
 `Preview.applying` so the nested `OnModelLoaded` only marks the model ready.
 `OnHide` invalidates the model so it reloads with current gear.
+
+**Learned item sets** (`Services/ItemSets.lua`). The client gives each
+item's set ID (`Compat.GetItemSetID`, GetItemInfo's 16th return). Pieces
+seen in tooltips, loot, bags, worn gear and vendors whose set is not in
+the catalogue are stored in `MogtrailDB.learnedSets[setID]` (name from
+`Compat.GetItemSetName`, armor from the item's subclass, one item per
+slot, first wins). `Outfits:All()` appends them as `category = "discovered"`
+outfits with id `set-<setID>`; `Outfits:Rebuild()` refreshes the indexes.
+Follows the "learn sources" option; `/mogtrail forget` clears them too.
+ItemSets loads before Outfits so its outfits exist when indexes build.
 
 **Entrances** (`Services/Entrances.lua`). Forever's encounter journal is
 empty, so entrances are learned: outdoors, the player's position is sampled

@@ -29,6 +29,7 @@ Data\Sets\Looks.lua
 # Services (no UI code)
 Services\Items.lua
 Services\Collection.lua
+Services\ItemSets.lua
 Services\Outfits.lua
 Services\Entrances.lua
 Services\Sources.lua

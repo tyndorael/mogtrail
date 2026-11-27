@@ -40,6 +40,36 @@ function Compat.HasTransmogCollection()
       or C_TransmogCollection.PlayerHasTransmog ~= nil)
 end
 
+local C_Container = C_Container
+Compat.GetContainerNumSlots = (C_Container and C_Container.GetContainerNumSlots) or GetContainerNumSlots
+Compat.GetContainerItemID = (C_Container and C_Container.GetContainerItemID) or GetContainerItemID
+
+--- Item set ID of an item (GetItemInfo's 16th return), or nil when it is
+--- in no set or its info is not loaded yet.
+function Compat.GetItemSetID(itemID)
+  local setID = select(16, Compat.GetItemInfo(itemID))
+  if setID and setID ~= 0 then return setID end
+  return nil
+end
+
+--- Name of an item set, or nil when the client cannot say.
+function Compat.GetItemSetName(setID)
+  local getInfo = (C_Item and C_Item.GetItemSetInfo) or GetItemSetInfo
+  if not getInfo then return nil end
+  local ok, name = pcall(getInfo, setID)
+  if ok and type(name) == "string" and name ~= "" then return name end
+  return nil
+end
+
+--- "CLOTH", "LEATHER", "MAIL" or "PLATE" for an armor item, else nil.
+local ARMOR_BY_SUBCLASS = { [1] = "CLOTH", [2] = "LEATHER", [3] = "MAIL", [4] = "PLATE" }
+local ARMOR_CLASS_ID = 4
+function Compat.GetArmorType(itemID)
+  local _, _, _, _, _, classID, subclassID = Compat.GetItemInfoInstant(itemID)
+  if classID ~= ARMOR_CLASS_ID then return nil end
+  return ARMOR_BY_SUBCLASS[subclassID]
+end
+
 --- True when the client has the transmog sets API (wardrobe Sets tab).
 function Compat.HasTransmogSets()
   return C_TransmogSets ~= nil and C_TransmogSets.GetAllSets ~= nil

@@ -74,17 +74,27 @@ function Outfits:OnInitialize()
   rebuildIndexes()
 end
 
+--- Rebuilds search and item indexes, e.g. after a set is learned.
+function Outfits:Rebuild()
+  rebuildIndexes()
+end
+
 ---------------------------------------------------------------------------
 -- Reading
 ---------------------------------------------------------------------------
 
---- Custom outfits first (they are the user's own), then built-in ones.
+--- Custom outfits first (they are the user's own), then built-in ones,
+--- then sets learned in game.
 function Outfits:All()
   local all = {}
   for _, outfit in ipairs(ns.db.customOutfits) do
     all[#all + 1] = outfit
   end
   for _, outfit in ipairs(ns.Data.Outfits) do
+    all[#all + 1] = outfit
+  end
+  -- Sets learned in game that the catalogue does not have.
+  for _, outfit in ipairs(ns.ItemSets:GetOutfits()) do
     all[#all + 1] = outfit
   end
   return all

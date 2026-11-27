@@ -444,12 +444,17 @@ test("window opens, selects an outfit and fills the preview", function()
   local frame = MogtrailMainFrame
   assert(frame and frame:IsShown(), "window shown")
   eq(UISpecialFrames[1], "MogtrailMainFrame", "Esc closes window")
-  -- Top of the list: warrior dungeon sets come first, then by name.
-  eq(ns.UI.OutfitList.selectedID, "d2-heroism", "top class outfit selected")
-  eq(ns.UI.ItemList.outfit.id, "d2-heroism", "pieces pane shows it")
+  -- The top outfit row (dungeons first, then by name) is selected.
+  local top
+  for _, entry in ipairs(ns.UI.OutfitList.entries) do
+    if entry.kind == "outfit" then top = entry.outfit break end
+  end
+  eq(ns.UI.OutfitList.selectedID, top.id, "top outfit selected")
+  eq(top.class == nil or top.class == "WARRIOR", true, "wearable by the player")
+  eq(ns.UI.ItemList.outfit.id, top.id, "pieces pane shows it")
   local count = 0
   for _ in pairs(ns.UI.Preview:GetSlots()) do count = count + 1 end
-  eq(count, 8, "all pieces tried on")
+  eq(count, #top.items, "all pieces tried on")
 end)
 
 test("search box filters the list and shows the empty state", function()

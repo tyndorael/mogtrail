@@ -8,8 +8,9 @@
                         catalogue: transmog sets with item IDs, and the
                         journal's instances and their entrances.
     /mogtrail validate  every catalogue item exists, sits in the slot we
-                        declared, has an appearance and belongs to the
-                        outfit's item set.
+                        declared, has an appearance, matches the outfit's
+                        armor type (cloaks excepted) and item set, and has
+                        the name the data gives, when it gives one.
 
   Results print to chat and are kept in MogtrailDB.diagnostics, which WoW
   writes to SavedVariables\Mogtrail.lua on /reload or logout, so they can be
@@ -354,6 +355,11 @@ local function checkItem(item, outfit, report)
   end
   if C_TransmogCollection and C_TransmogCollection.GetItemInfo and not Compat.GetItemAppearance(item.id) then
     return L.VALIDATE_NO_APPEARANCE
+  end
+  -- Cloaks count as cloth for every class, and shirts have no armor type.
+  local armor = outfit.armor and item.slot ~= "BACK" and Compat.GetArmorType(item.id)
+  if armor and armor ~= outfit.armor then
+    return L.VALIDATE_ARMOR:format(L["ARMOR_" .. outfit.armor], L["ARMOR_" .. armor])
   end
   -- Names in the data are English, so only English clients can compare.
   local clientName = item.name and GetLocale():sub(1, 2) == "en" and Compat.GetItemInfo(item.id)

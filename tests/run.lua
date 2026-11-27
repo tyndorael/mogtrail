@@ -956,10 +956,13 @@ test("validate flags missing items, wrong slots, appearances and item sets", fun
     Mock.itemSets[16737] = 999               -- valor gloves: another set
     Mock.unknownItems[280455] = true         -- Hyjal helm: raid not open yet
     Mock.itemNames[4332] = "Bright Blue Shirt" -- a look piece with the wrong name
+    Mock.itemArmor[275006] = 4                 -- Krol'dok helm is plate, not mail
     report = validate()
-    eq(#report.problems, 6, "six problems")
-    eq(report.problems[6].itemID, 4332, "wrong name reported")
-    eq(report.problems[6].problem:find("Bright Blue Shirt", 1, true) ~= nil, true, "says what the client calls it")
+    eq(#report.problems, 7, "seven problems")
+    eq(report.problems[6].itemID, 275006, "wrong armor type reported")
+    eq(report.problems[6].problem, "catalogue says Mail, client says Plate", "names both armor types")
+    eq(report.problems[7].itemID, 4332, "wrong name reported")
+    eq(report.problems[7].problem:find("Bright Blue Shirt", 1, true) ~= nil, true, "says what the client calls it")
     eq(report.notReleased, 1, "the Hyjal helm is counted, not a problem")
     eq(report.problems[1].itemID, 16731, "missing item first")
     eq(report.problems[1].problem, ns.L.VALIDATE_MISSING, "missing item")
@@ -974,7 +977,7 @@ test("validate flags missing items, wrong slots, appearances and item sets", fun
 
     local printed = #Mock.printed
     SlashCmdList.MOGTRAIL("validate")
-    eq(#Mock.printed, printed + 10, "loading, summary, six problems, not released, saved note")
+    eq(#Mock.printed, printed + 11, "loading, summary, seven problems, not released, saved note")
     SlashCmdList.MOGTRAIL("probe")
     eq(Mock.printed[#Mock.printed]:find("SavedVariables", 1, true) ~= nil, true, "probe ends with the saved note")
   end)
@@ -983,6 +986,7 @@ test("validate flags missing items, wrong slots, appearances and item sets", fun
   wipe(Mock.equipLocs)
   wipe(Mock.itemSets)
   wipe(Mock.itemNames)
+  wipe(Mock.itemArmor)
   C_TransmogCollection.GetItemInfo = nil
   assert(ok, err)
 end)

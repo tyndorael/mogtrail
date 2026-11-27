@@ -144,6 +144,8 @@ slot, first wins). `Outfits:All()` appends them as `category = "discovered"`
 outfits with id `set-<setID>`; `Outfits:Rebuild()` refreshes the indexes.
 Follows the "learn sources" option; `/mogtrail forget` clears them too.
 ItemSets loads before Outfits so its outfits exist when indexes build.
+Confirmed in game 2026-11-27: the client names sets (set 189 "Battlegear of
+Valor") and learned set 2135 "Krol'dok Battlegear" (plate) from a helmet link.
 
 **Entrances** (`Services/Entrances.lua`). Forever's encounter journal is
 empty, so entrances are learned: outdoors, the player's position is sampled
@@ -168,7 +170,8 @@ which client APIs exist (build vs `EXPECTED_INTERFACE`, transmog collection
 and sets, map art, encounter journal, events, tooltip path) and, when
 `C_TransmogSets` works, saves every set with its item IDs.
 `/mogtrail validate` checks each built-in catalogue item exists, matches its
-declared slot and has an appearance. Both save to `MogtrailDB.diagnostics`
+declared slot, has an appearance, matches the outfit's armor type (not for
+cloaks) and item set, and has its declared English name. Both save to `MogtrailDB.diagnostics`
 (`probe`, `sets`, `validate`), so the user can send the SavedVariables file
 instead of screenshots. This module may read `C_*` namespaces directly;
 feature code still goes through Compat. `docs/PLAN.md` is the roadmap these

@@ -298,10 +298,6 @@ local function updateRow(row, entry)
     row.name:SetText(entry.theme.name)
     row.sub:SetText(countText(entry.count))
     if entry.count == 0 then row.name:SetTextColor(unpack(UI.COLORS.muted)) end
-  elseif entry.kind == "slot" then
-    self:Open(entry.slot)
-  elseif entry.kind == "piece" then
-    self:TogglePiece(entry.piece)
   elseif entry.kind == "place" then
     local place = entry.place
     row.icon:SetTexture(place.kind == "raid" and ICON_RAID or ICON_DUNGEON)

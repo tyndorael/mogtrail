@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Pinned so the luacheck version (apt lua-check) does not change under us.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install luacheck
+        run: sudo apt-get update && sudo apt-get install -y lua-check
+
+      - name: Lint
+        run: luacheck --no-color .
+
+      # The tests must run on Lua 5.1 (WoW's Lua). Build it with the same
+      # script developers use, and reuse the build until the script changes.
+      - name: Cache Lua 5.1 build
+        uses: actions/cache@v4
+        with:
+          path: tests/.lua51
+          key: lua51-${{ runner.os }}-${{ hashFiles('tests/setup-lua51.sh') }}
+
+      - name: Build Lua 5.1
+        run: sh tests/setup-lua51.sh
+
+      - name: Smoke tests
+        run: tests/.lua51/bin/lua tests/run.lua

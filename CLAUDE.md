@@ -59,8 +59,8 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
 | Folder | Contents |
 |---|---|
 | `Core/` | Init (namespace, modules, events, messages, saved vars), Compat, Util, Commands |
-| `Data/` | `Slots.lua` (slot keys, equipLoc map), `Outfits.lua` (catalogue, data only) |
-| `Services/` | Items (async item cache), Collection, Outfits (catalogue, search, favorites, custom outfits), Sources (learned + declared sources), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
+| `Data/` | `Slots.lua` (slot keys, equipLoc map), `Instances.lua` (dungeons and raids by key), `Themes.lua` (theme registry), `Catalogue.lua` (schema, vocabulary, `Catalogue.Add`, source helpers), `Sets/*.lua` (outfits, data only) |
+| `Services/` | Items (async item cache), Collection, Outfits (catalogue, search, favorites, custom outfits), Sources (learned + declared sources), Entrances (learned dungeon entrances), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
 | `UI/` | Widgets (design tokens, factories), ScrollList (virtualized list), Preview, OutfitList, ItemList, Options, MainFrame, MinimapButton, Tooltip |
 | `tests/` | `mock_wow.lua` (fake client), `run.lua` (smoke tests), `setup-lua51.sh` |
 
@@ -85,8 +85,19 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
 
 ## How key features work
 
+**Catalogue** (`Data/`, `Services/Outfits.lua`). Outfits carry `category`
+(dungeon, raid, pvp, crafted, world, holiday, look), `armor`, `themes`
+(keys in `Data/Themes.lua`), optional `itemSet` (game item set ID, checked
+by `/mogtrail validate`), `instance` and `status`. Source helpers take
+instance keys (`boss("Baron Rivendare", "STRAT")`, `trash("LBRS", "UBRS")`)
+and fill `instance`, `instances` and the readable `zone`. `Outfits:Query`
+filters by category, armor, theme, instance (any piece from there) and
+`hideUnavailable`; `Outfits:GetStatus` is live, upcoming (instance `opens`
+later than `Util.Today()`) or unannounced. A test checks every key in the
+catalogue resolves. The mock fixes "today" at 2026-11-27 (`Mock.today`).
+
 **Sources** (`Services/Sources.lua`). Two kinds are merged; learned ones sort first.
-- *Declared:* shipped in `Data/Outfits.lua` from the original Classic loot
+- *Declared:* shipped in `Data/Sets/*.lua` from the original Classic loot
   tables, labelled "classic data" in the UI.
 - *Learned:* recorded in game, labelled "seen", stored in
   `MogtrailDB.learned[itemID][key]`. Up to 6 entries per item; the oldest is evicted.
@@ -111,6 +122,17 @@ On Forever, `Dress()` reloads the model and fires `OnModelLoaded` before it
 returns (seen in game 2026-11-27: C stack overflow). `ApplyOutfit` sets
 `Preview.applying` so the nested `OnModelLoaded` only marks the model ready.
 `OnHide` invalidates the model so it reloads with current gear.
+
+**Entrances** (`Services/Entrances.lua`). Forever's encounter journal is
+empty, so entrances are learned: outdoors, the player's position is sampled
+every second (`C_Timer.NewTicker`); on `PLAYER_ENTERING_WORLD` into a
+party/raid instance, a sample under 5 s old becomes an entrance of
+`GetInstanceInfo()`'s name, in `MogtrailDB.entrances[name][spotKey]`
+(2% grid, count, running average, 4 spots max). Logins and reloads record
+nothing; the most-used spot wins, so a summon does not stick.
+`Sources:GetLocatable` falls back to the entrance of a declared source's
+instance keys, or of a learned in-instance source's zone, returning an
+entry with `entrance` set; Waypoints and the Map tooltip say "entrance".
 
 **Collection** uses `C_TransmogCollection.PlayerHasTransmogByItemInfo` (or
 `PlayerHasTransmog`) when present, else falls back to bags/bank and the UI
@@ -155,8 +177,10 @@ Catalogue: the 9 Dungeon Set 1 (Tier 0) sets, one per class.
   transmog sets, so class sets need static data (PLAN.md Phase 3 path).
 - Map art works (Zephras Isle, map 2521: 1 layer, 12 tiles), so the
   in-window source map is feasible.
-- `C_EncounterJournal` and `EJ_GetInstanceInfo` exist: a likely source for
-  instance names and entrance coordinates.
+- `C_EncounterJournal` and the `EJ_*` functions exist, but a second run
+  found 0 journal instances and 0 dungeon entrances (from Zephras Isle), so
+  `Data/Instances.lua` still has no coordinates.
+- All 9 Dungeon Set 1 item set IDs (181-189) match the client.
 - All 9 events Mogtrail registers exist; tooltips use
   `TooltipDataProcessor` post-calls.
 - Validate: all 72 Dungeon Set 1 pieces exist, match their slots and have

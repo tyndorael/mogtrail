@@ -196,11 +196,16 @@ local function equipLocOf(itemID)
   return SLOT_BY_RANGE[(itemID % 3) + 1]
 end
 
+Mock.itemSets = {} -- [itemID] = item set ID (GetItemInfo's 16th return)
+
 function GetItemInfo(item)
   local id = idOf(item)
   if not id or Mock.unknownItems[id] then return nil end
   local link = ("|cffa335ee|Hitem:%d::::::::60:::::|h[Item %d]|h|r"):format(id, id)
-  return "Item " .. id, link, 3, 60, 58, "Armor", "Plate", 1, equipLocOf(id), 1000 + id
+  -- name, link, quality, ilvl, minLevel, type, subType, stack, equipLoc,
+  -- icon, sellPrice, classID, subclassID, bindType, expansionID, setID
+  return "Item " .. id, link, 3, 60, 58, "Armor", "Plate", 1, equipLocOf(id), 1000 + id,
+    0, 4, 4, 1, 0, Mock.itemSets[id]
 end
 function GetItemInfoInstant(item)
   local id = idOf(item)
@@ -238,10 +243,11 @@ C_AddOns = {
   IsAddOnLoaded = function() return false end,
 }
 Mock.waypoints = {}
+Mock.position = { mapID = 1429, x = 0.42, y = 0.65 } -- the player, outdoors
 C_Map = {
-  GetBestMapForUnit = function() return 1429 end,
+  GetBestMapForUnit = function() return Mock.position.mapID end,
   GetPlayerMapPosition = function()
-    return { GetXY = function() return 0.42, 0.65 end }
+    return { GetXY = function() return Mock.position.x, Mock.position.y end }
   end,
   CanSetUserWaypointOnMap = function() return true end,
   SetUserWaypoint = function(point) table.insert(Mock.waypoints, point) end,
@@ -255,6 +261,9 @@ TooltipDataProcessor = {
 Enum = { TooltipDataType = { Item = 0 } }
 
 function GetBuildInfo() return "1.16.0", "60000", "Nov 1 2026", 16001 end
+-- The game's date(); "today" is fixed so date-based tests never expire.
+Mock.today = os.time({ year = 2026, month = 11, day = 27, hour = 12 })
+function date(format, when) return os.date(format, when or Mock.today) end
 function UnitClass() return "Warrior", "WARRIOR" end
 Mock.units = {}
 function UnitGUID(unit) return Mock.units[unit] and Mock.units[unit].guid end
@@ -262,7 +271,16 @@ function UnitName(unit) return Mock.units[unit] and Mock.units[unit].name end
 function UnitClassification(unit) return Mock.units[unit] and (Mock.units[unit].classification or "normal") end
 Mock.zone, Mock.inInstance = "Elwynn Forest", false
 function GetRealZoneText() return Mock.zone end
-function IsInInstance() return Mock.inInstance end
+function IsInInstance()
+  if not Mock.inInstance then return false, "none" end
+  return true, Mock.instanceType or "party"
+end
+function GetInstanceInfo()
+  if not Mock.inInstance then return GetRealZoneText(), "none", 0, "", 0, 0, false, 0 end
+  return Mock.zone, Mock.instanceType or "party", 1, "Normal", 5, 0, false, Mock.instanceID or 0
+end
+Mock.clock = 1000
+function GetTime() return Mock.clock end
 function IsShiftKeyDown() return false end
 function IsControlKeyDown() return false end
 function HandleModifiedItemClick() return false end

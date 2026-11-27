@@ -83,6 +83,125 @@ test("query filters by class and text", function()
   eq(#ns.Outfits:Query("no such thing", {}), 0, "no results")
 end)
 
+test("the catalogue, instances and themes are consistent", function()
+  local Catalogue = ns.Data.Catalogue
+  local function set(list)
+    local result = {}
+    for _, value in ipairs(list) do result[value] = true end
+    return result
+  end
+  local categories, armors = set(Catalogue.CATEGORIES), set(Catalogue.ARMOR)
+  local statuses, kinds = set(Catalogue.STATUSES), set(Catalogue.SOURCE_KINDS)
+  local classes = set(Catalogue.CLASSES)
+  local instances, themes = ns.Data.Instances, ns.Data.ThemesByKey
+
+  local seenThemes = {}
+  for _, theme in ipairs(ns.Data.Themes) do
+    assert(not seenThemes[theme.key], "duplicate theme " .. theme.key)
+    seenThemes[theme.key] = true
+    assert(theme.group == "season" or theme.group == "style" or theme.group == "element", "theme group " .. theme.key)
+    assert(not theme.name:find("^THEME_"), "theme name missing from Locales: " .. theme.key)
+  end
+
+  for key, place in pairs(instances) do
+    assert(type(place.name) == "string", "instance name " .. key)
+    assert(place.kind == "dungeon" or place.kind == "raid", "instance kind " .. key)
+    assert(place.origin == "classic" or place.origin == "forever", "instance origin " .. key)
+    assert(place.status == nil or statuses[place.status], "instance status " .. key)
+    assert(place.opens == nil or place.opens:match("^%d%d%d%d%-%d%d%-%d%d$"), "instance opens date " .. key)
+  end
+
+  local seenIDs = {}
+  for _, outfit in ipairs(ns.Data.Outfits) do
+    local id = tostring(outfit.id)
+    assert(type(outfit.id) == "string" and not seenIDs[id], "missing or duplicate outfit id " .. id)
+    seenIDs[id] = true
+    assert(type(outfit.name) == "string", "name " .. id)
+    assert(outfit.class == nil or classes[outfit.class], "class " .. id)
+    assert(categories[outfit.category], "category " .. id)
+    assert(outfit.armor == nil or armors[outfit.armor], "armor " .. id)
+    assert(outfit.status == nil or statuses[outfit.status], "status " .. id)
+    assert(outfit.instance == nil or instances[outfit.instance], "instance " .. id)
+    assert(outfit.itemSet == nil or type(outfit.itemSet) == "number", "itemSet " .. id)
+    assert(not ns.L[("CATEGORY_" .. outfit.category):upper()]:find("^CATEGORY_"), "category label " .. id)
+    for _, key in ipairs(outfit.themes or {}) do
+      assert(themes[key], "unknown theme " .. key .. " in " .. id)
+    end
+    assert(#outfit.items > 0, "no items in " .. id)
+    local slots = {}
+    for _, item in ipairs(outfit.items) do
+      local where = id .. " item " .. tostring(item.id)
+      assert(type(item.id) == "number", "item id in " .. id)
+      assert(ns.Data.Slots.INFO[item.slot], "slot of " .. where)
+      assert(not slots[item.slot], "two items in slot " .. tostring(item.slot) .. " of " .. id)
+      slots[item.slot] = true
+      if item.source then
+        assert(kinds[item.source.kind], "source kind of " .. where)
+        for _, key in ipairs(item.source.instances or {}) do
+          assert(instances[key], "unknown instance " .. key .. " in " .. where)
+        end
+      end
+    end
+  end
+end)
+
+test("source helpers resolve instance keys", function()
+  local Source = ns.Data.Catalogue.Source
+  local boss = Source.boss("Baron Rivendare", "STRAT")
+  eq(boss.instance, "STRAT", "instance key")
+  eq(boss.zone, "Stratholme", "zone text from the instance")
+  local trash = Source.trash("STRAT", "LBRS")
+  eq(#trash.instances, 2, "every instance kept")
+  eq(trash.zone, "Stratholme, Lower Blackrock Spire", "zone text lists them all")
+  eq(Source.trash("NOPE").zone, "NOPE", "unknown key shows as itself")
+  eq(Source.vendor("Someone").zone, nil, "no place, no zone")
+end)
+
+test("query filters by category, armor, theme and place", function()
+  local all = #ns.Data.Outfits
+  eq(#ns.Outfits:Query("", { category = "dungeon" }), all, "every D1 set is a dungeon set")
+  eq(#ns.Outfits:Query("", { category = "raid" }), 0, "no raid sets yet")
+  eq(#ns.Outfits:Query("", { armor = "PLATE" }), 2, "valor and lightforge are plate")
+
+  local holy = ns.Outfits:Query("", { theme = "holy" })
+  eq(#holy, 2, "lightforge and devout are holy")
+  eq(holy[1].id, "d1-lightforge", "sorted by name")
+
+  eq(#ns.Outfits:Query("", { instance = "SCHOLO" }), all, "every set has the Gandling helm")
+  eq(#ns.Outfits:Query("", { instance = "LBRS", armor = "CLOTH" }), 3, "cloth bracers or belts in LBRS")
+  eq(#ns.Outfits:Query("", { instance = "HYJAL" }), 0, "nothing from Hyjal yet")
+  eq(#ns.Outfits:Query("", { category = "dungeon", theme = "knight", armor = "MAIL" }), 0, "filters combine")
+
+  eq(#ns.Outfits:Query("holy", {}), 2, "theme names are searchable")
+  eq(#ns.Outfits:Query("dungeon", {}), all, "category names are searchable")
+
+  local places = ns.Outfits:GetPlaces(ns.Outfits:Get("d1-valor"))
+  eq(table.concat(places, ","), "LBRS,SCHOLO,STRAT,UBRS", "valor's places, by name")
+end)
+
+test("outfit status comes from the outfit or its instance", function()
+  local Outfits = ns.Outfits
+  eq(Outfits:GetStatus(Outfits:Get("d1-valor")), "live", "no instance: live")
+  eq(Outfits:GetStatus({ instance = "HYJAL", items = {} }), "upcoming", "Hyjal opens 2026-12-09")
+  eq(Outfits:GetStatus({ instance = "MC", items = {} }), "unannounced", "Molten Core not announced")
+  eq(Outfits:GetStatus({ instance = "HYJAL", status = "live", items = {} }), "live", "outfit status wins")
+
+  local saved = Mock.today
+  Mock.today = os.time({ year = 2026, month = 12, day = 9, hour = 12 })
+  eq(Outfits:GetStatus({ instance = "HYJAL", items = {} }), "live", "open on the day")
+  Mock.today = saved
+
+  local custom = Outfits:SaveCustom("Status test", { HEAD = 16731 })
+  custom.status = "upcoming"
+  local ok, err = pcall(function()
+    local shown = Outfits:Query("status test", {})
+    eq(#shown, 1, "shown by default")
+    eq(#Outfits:Query("status test", { hideUnavailable = true }), 0, "hidden when unavailable")
+  end)
+  Outfits:DeleteCustom(custom.id)
+  assert(ok, err)
+end)
+
 test("collection status and missing filter", function()
   local valor = ns.Outfits:Get("d1-valor")
   for _, item in ipairs(valor.items) do Mock.collected[item.id] = true end
@@ -429,9 +548,66 @@ test("probe reports what the client lacks and saves it", function()
   eq(resultFor(results, "catalogue").ok, nil, "cross-check skipped without sets")
   eq(resultFor(results, "mapArt").ok, false, "no map art API in the mock")
   eq(resultFor(results, "journal").ok, false, "no encounter journal in the mock")
+  eq(resultFor(results, "instances").ok, false, "no journal instances")
+  eq(resultFor(results, "entrances").ok, false, "no entrances")
   eq(resultFor(results, "events").ok, true, "every event valid in the mock")
   eq(ns.db.diagnostics.probe.results, results, "results saved")
   eq(ns.db.diagnostics.sets, nil, "no sets saved")
+  eq(ns.db.diagnostics.instances, nil, "no instances saved")
+  eq(ns.db.diagnostics.entrances, nil, "no entrances saved")
+end)
+
+test("probe saves the journal's instances and entrances", function()
+  local tier
+  EJ_GetNumTiers = function() return 2 end
+  EJ_SelectTier = function(index) tier = index end
+  EJ_GetInstanceByIndex = function(index, isRaid)
+    local list = {
+      [1] = { dungeons = { { 1, "Hall of Thanes" }, { 2, "Scholomance" } }, raids = {} },
+      [2] = { dungeons = {}, raids = { { 3, "Hyjal Summit" } } },
+    }
+    local entry = list[tier][isRaid and "raids" or "dungeons"][index]
+    if entry then return entry[1], entry[2] end
+  end
+  -- Player on Elwynn (1429) under Eastern Kingdoms (1415) under Azeroth (947).
+  C_Map.GetMapInfo = function(mapID)
+    local parents = { [1429] = 1415, [1415] = 947, [947] = 0 }
+    return { mapID = mapID, parentMapID = parents[mapID] }
+  end
+  C_Map.GetMapChildrenInfo = function(mapID)
+    if mapID ~= 947 then return {} end
+    return {
+      { mapID = 1415, name = "Eastern Kingdoms", mapType = 2 },
+      { mapID = 1422, name = "Western Plaguelands", mapType = 3 },
+      { mapID = 1429, name = "Elwynn Forest", mapType = 3 },
+    }
+  end
+  C_EncounterJournal = {
+    GetDungeonEntrancesForMap = function(mapID)
+      if mapID == 1415 then error("continent maps are skipped") end
+      if mapID ~= 1422 then return {} end
+      return { { name = "Scholomance", journalInstanceID = 2, position = { x = 0.69, y = 0.73 } } }
+    end,
+  }
+
+  local ok, err = pcall(function()
+    local results = ns.Diagnostics:Probe()
+    eq(resultFor(results, "instances").ok, true, "instances found")
+    eq(resultFor(results, "entrances").ok, true, "entrances found")
+    local instances = ns.db.diagnostics.instances
+    eq(#instances, 3, "every tier, dungeons and raids")
+    eq(instances[3].name, "Hyjal Summit", "raid from tier 2")
+    eq(instances[3].raid, true, "raid flag")
+    local entrances = ns.db.diagnostics.entrances
+    eq(#entrances, 1, "one entrance")
+    eq(entrances[1].zone, "Western Plaguelands", "zone of the entrance")
+    eq(entrances[1].mapID, 1422, "map of the entrance")
+    eq(entrances[1].x, 0.69, "x")
+    eq(entrances[1].journalInstanceID, 2, "journal instance")
+  end)
+  EJ_GetNumTiers, EJ_SelectTier, EJ_GetInstanceByIndex, C_EncounterJournal = nil, nil, nil, nil
+  C_Map.GetMapInfo, C_Map.GetMapChildrenInfo = nil, nil
+  assert(ok, err)
 end)
 
 test("probe reads every transmog set and its items", function()
@@ -488,7 +664,7 @@ test("probe reads every transmog set and its items", function()
   assert(ok, err)
 end)
 
-test("validate flags missing items, wrong slots and missing appearances", function()
+test("validate flags missing items, wrong slots, appearances and item sets", function()
   local EQUIP_LOC = {
     HEAD = "INVTYPE_HEAD", SHOULDER = "INVTYPE_SHOULDER", BACK = "INVTYPE_CLOAK",
     CHEST = "INVTYPE_CHEST", SHIRT = "INVTYPE_BODY", TABARD = "INVTYPE_TABARD",
@@ -500,14 +676,23 @@ test("validate flags missing items, wrong slots and missing appearances", functi
   for _, outfit in ipairs(ns.Data.Outfits) do
     for _, item in ipairs(outfit.items) do
       Mock.equipLocs[item.id] = EQUIP_LOC[item.slot]
+      Mock.itemSets[item.id] = outfit.itemSet
       total = total + 1
     end
   end
 
+  local function validate()
+    local result
+    ns.Diagnostics:Validate(function(report) result = report end)
+    assert(result, "validate finished")
+    return result
+  end
+
   local ok, err = pcall(function()
-    local report = ns.Diagnostics:Validate()
+    local report = validate()
     eq(report.checked, total, "every built-in piece checked")
     eq(report.outfits, #ns.Data.Outfits, "every built-in outfit")
+    eq(report.unchecked, 0, "every piece loaded")
     eq(#report.problems, 0, "clean catalogue")
 
     Mock.unknownItems[16731] = true          -- valor helm
@@ -516,25 +701,116 @@ test("validate flags missing items, wrong slots and missing appearances", functi
       if itemID == 16730 then return nil end -- valor chest
       return 1, 2
     end
-    report = ns.Diagnostics:Validate()
-    eq(#report.problems, 3, "three problems")
+    Mock.itemSets[16735] = nil               -- valor bracers: in no set
+    Mock.itemSets[16737] = 999               -- valor gloves: another set
+    report = validate()
+    eq(#report.problems, 5, "five problems")
     eq(report.problems[1].itemID, 16731, "missing item first")
     eq(report.problems[1].problem, ns.L.VALIDATE_MISSING, "missing item")
     eq(report.problems[2].itemID, 16733, "wrong slot second")
     eq(report.problems[2].problem:find("Legs", 1, true) ~= nil, true, "says the real slot")
     eq(report.problems[3].itemID, 16730, "no appearance third")
+    eq(report.problems[4].itemID, 16735, "bracers not in the set")
+    eq(report.problems[4].problem:find(ns.L.VALIDATE_NO_SET, 1, true) ~= nil, true, "says no item set")
+    eq(report.problems[5].itemID, 16737, "gloves in another set")
+    eq(report.problems[5].problem:find("999", 1, true) ~= nil, true, "names the client's set")
     eq(ns.db.diagnostics.validate, report, "report saved")
 
     local printed = #Mock.printed
     SlashCmdList.MOGTRAIL("validate")
-    eq(#Mock.printed, printed + 5, "summary, three problems, saved note")
+    eq(#Mock.printed, printed + 8, "loading, summary, five problems, saved note")
     SlashCmdList.MOGTRAIL("probe")
     eq(Mock.printed[#Mock.printed]:find("SavedVariables", 1, true) ~= nil, true, "probe ends with the saved note")
   end)
   Mock.unknownItems[16731] = nil
   wipe(Mock.equipLocs)
+  wipe(Mock.itemSets)
   C_TransmogCollection.GetItemInfo = nil
   assert(ok, err)
+end)
+
+-- Leaves the instance, stands at (x, y) on Eastern Plaguelands and walks
+-- into `instance` `delay` seconds after the last position sample.
+local function walkIn(x, y, options)
+  options = options or {}
+  Mock.inInstance, Mock.zone = false, "Eastern Plaguelands"
+  Mock.FireEvent("PLAYER_ENTERING_WORLD", false, false)
+  Mock.position = { mapID = 1423, x = x, y = y }
+  Mock.clock = Mock.clock + 10
+  ns.Entrances:Sample()
+  Mock.clock = Mock.clock + (options.delay or 1)
+  Mock.inInstance, Mock.zone = true, options.instance or "Stratholme"
+  Mock.instanceType, Mock.instanceID = options.type, 329
+  Mock.FireEvent("PLAYER_ENTERING_WORLD", false, options.reload or false)
+  Mock.instanceType = nil
+end
+
+local function spotCount(instanceName)
+  local count = 0
+  for _ in pairs(ns.db.entrances[instanceName] or {}) do count = count + 1 end
+  return count
+end
+
+local function resetPlace()
+  Mock.inInstance, Mock.zone, Mock.instanceID = false, "Elwynn Forest", nil
+  Mock.position = { mapID = 1429, x = 0.42, y = 0.65 }
+end
+
+test("walking into a dungeon learns its entrance", function()
+  local Entrances = ns.Entrances
+  local ok, err = pcall(function()
+    walkIn(0.31, 0.15)
+    local spot = Entrances:Get("STRAT")
+    assert(spot, "entrance learned")
+    eq(spot.mapID, 1423, "map")
+    eq(spot.x, 0.31, "x")
+    eq(spot.zone, "Eastern Plaguelands", "zone")
+    eq(spot.count, 1, "count")
+    eq(spot.instanceID, 329, "instance id")
+    eq(Entrances:Get("Stratholme"), spot, "found by name too")
+
+    walkIn(0.312, 0.152) -- the same portal again
+    eq(spotCount("Stratholme"), 1, "same spot")
+    eq(spot.count, 2, "counted twice")
+    eq(math.abs(spot.x - 0.311) < 1e-9, true, "position averaged")
+
+    walkIn(0.80, 0.80) -- e.g. summoned in from elsewhere
+    eq(spotCount("Stratholme"), 2, "a second spot")
+    eq(Entrances:Get("STRAT"), spot, "the most-used spot wins")
+
+    walkIn(0.5, 0.5, { delay = 30 })
+    walkIn(0.6, 0.6, { reload = true })
+    eq(spotCount("Stratholme"), 2, "stale samples and reloads record nothing")
+    walkIn(0.7, 0.7, { instance = "Warsong Gulch", type = "pvp" })
+    eq(ns.db.entrances["Warsong Gulch"], nil, "battlegrounds are not recorded")
+
+    for i = 1, 5 do
+      walkIn(i / 10, 0.1, { instance = "Scholomance" })
+    end
+    eq(spotCount("Scholomance"), 4, "at most four spots")
+    eq(ns.db.entrances.Scholomance["1423:25:5"] ~= nil, true, "the newest spot is kept")
+  end)
+  resetPlace()
+  assert(ok, err)
+end)
+
+test("the Map button uses a learned entrance for dungeon drops", function()
+  local locatable = ns.Sources:GetLocatable(16725) -- lightforge boots, Balnazzar, Stratholme
+  assert(locatable, "located through the Stratholme entrance")
+  eq(locatable.entrance, "Stratholme", "entrance name")
+  eq(locatable.mapID, 1423, "entrance map")
+  eq(locatable.npc, "Balnazzar", "boss kept")
+  eq(ns.Sources:GetLocatable(16733), nil, "no Upper Blackrock Spire entrance learned")
+
+  local waypoints = #Mock.waypoints
+  ns.Waypoints:Navigate(locatable, "Lightforge Boots")
+  eq(#Mock.waypoints, waypoints + 1, "waypoint set")
+  eq(Mock.printed[#Mock.printed]:find("Stratholme entrance", 1, true) ~= nil, true, "says it is the entrance")
+
+  -- A learned in-instance source (no coords, zone = instance) works too.
+  ns.db.learned[20999] = { ["trash::Stratholme"] = { kind = "trash", zone = "Stratholme", learned = true, count = 1 } }
+  eq(ns.Sources:GetLocatable(20999).entrance, "Stratholme", "learned source inside the instance")
+  ns.db.learned[20999] = nil
 end)
 
 -- Runs last, once every file has loaded and the window and minimap button exist.

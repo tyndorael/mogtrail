@@ -4,10 +4,12 @@
 
     /mogtrail probe     which APIs exist (build, transmog collection and
                         sets, map art, encounter journal, events, tooltips).
-                        When the client has transmog sets, every set and
-                        its item IDs are saved too.
+                        Also saves what the client can tell us for the
+                        catalogue: transmog sets with item IDs, and the
+                        journal's instances and their entrances.
     /mogtrail validate  every catalogue item exists, sits in the slot we
-                        declared and has an appearance.
+                        declared, has an appearance and belongs to the
+                        outfit's item set.
 
   Results print to chat and are kept in MogtrailDB.diagnostics, which WoW
   writes to SavedVariables\Mogtrail.lua on /reload or logout, so they can be
@@ -113,6 +115,68 @@ local function setsContainingItem(itemID)
 end
 
 ---------------------------------------------------------------------------
+-- Encounter journal: instances and their entrances
+---------------------------------------------------------------------------
+
+local MAX_INSTANCES_PER_TIER = 100 -- guards the index loop on odd clients
+
+--- Every instance in the encounter journal, or nil without the API.
+function Diagnostics:ReadJournalInstances()
+  if not (EJ_GetNumTiers and EJ_SelectTier and EJ_GetInstanceByIndex) then return nil end
+  local result = {}
+  for tier = 1, try(EJ_GetNumTiers) or 0 do
+    try(EJ_SelectTier, tier)
+    for _, isRaid in ipairs({ false, true }) do
+      for index = 1, MAX_INSTANCES_PER_TIER do
+        local journalInstanceID, name = try(EJ_GetInstanceByIndex, index, isRaid)
+        if not journalInstanceID then break end
+        result[#result + 1] = { journalInstanceID = journalInstanceID, name = name, raid = isRaid, tier = tier }
+      end
+    end
+  end
+  return result
+end
+
+--- Top of the map tree the player is in (the world or cosmic map).
+local function rootMap()
+  local mapID = try(C_Map.GetBestMapForUnit, "player")
+  for _ = 1, 10 do
+    local info = mapID and try(C_Map.GetMapInfo, mapID)
+    if not (type(info) == "table" and info.parentMapID and info.parentMapID ~= 0) then break end
+    mapID = info.parentMapID
+  end
+  return mapID
+end
+
+local MAP_TYPE_ZONE = 3 -- Enum.UIMapType.Zone
+
+--- Every dungeon and raid entrance on every zone map, or nil without the API.
+--- Entries: { mapID, zone, name, journalInstanceID, x, y } (x, y in 0-1).
+function Diagnostics:ReadEntrances()
+  if not (C_EncounterJournal and C_EncounterJournal.GetDungeonEntrancesForMap
+      and C_Map and C_Map.GetMapChildrenInfo) then
+    return nil
+  end
+  local root = rootMap()
+  if not root then return nil end
+  local maps = try(C_Map.GetMapChildrenInfo, root, nil, true)
+  local result = {}
+  for _, map in ipairs(type(maps) == "table" and maps or {}) do
+    if map.mapType == nil or map.mapType == MAP_TYPE_ZONE then
+      local entrances = try(C_EncounterJournal.GetDungeonEntrancesForMap, map.mapID)
+      for _, entrance in ipairs(type(entrances) == "table" and entrances or {}) do
+        local position = entrance.position or {}
+        result[#result + 1] = {
+          mapID = map.mapID, zone = map.name, name = entrance.name,
+          journalInstanceID = entrance.journalInstanceID, x = position.x, y = position.y,
+        }
+      end
+    end
+  end
+  return result
+end
+
+---------------------------------------------------------------------------
 -- Probe
 ---------------------------------------------------------------------------
 
@@ -184,6 +248,24 @@ local function checkEncounterJournal()
   return true, table.concat(found, ", ")
 end
 
+local function checkJournalInstances(instances)
+  if not instances then return false, L.PROBE_MISSING end
+  return #instances > 0, L.PROBE_INSTANCES:format(#instances)
+end
+
+local function checkEntrances(entrances)
+  if not entrances then return false, L.PROBE_MISSING end
+  local zones = {}
+  local zoneCount = 0
+  for _, entrance in ipairs(entrances) do
+    if not zones[entrance.mapID] then
+      zones[entrance.mapID] = true
+      zoneCount = zoneCount + 1
+    end
+  end
+  return #entrances > 0, L.PROBE_ENTRANCES:format(#entrances, zoneCount)
+end
+
 local function checkEvents()
   if not (C_EventUtils and C_EventUtils.IsEventValid) then
     return nil, L.PROBE_EVENTS_UNCHECKED
@@ -204,10 +286,13 @@ local function checkTooltips()
 end
 
 --- Runs every check. Returns { { key, label, ok, detail } }, where ok is
---- true, false, or nil for "information only". Saves results and, when
---- the client has transmog sets, every set with its item IDs.
+--- true, false, or nil for "information only". Saves the results, every
+--- transmog set with its item IDs, and the encounter journal's instances
+--- and entrances (whichever the client has).
 function Diagnostics:Probe()
   local sets = self:ReadTransmogSets()
+  local instances = self:ReadJournalInstances()
+  local entrances = self:ReadEntrances()
   local checks = {
     { "build", L.PROBE_LABEL_BUILD, checkBuild },
     { "collection", L.PROBE_LABEL_COLLECTION, checkCollection },
@@ -215,6 +300,8 @@ function Diagnostics:Probe()
     { "catalogue", L.PROBE_LABEL_CATALOGUE, checkCatalogueInSets },
     { "mapArt", L.PROBE_LABEL_MAP, checkMapArt },
     { "journal", L.PROBE_LABEL_JOURNAL, checkEncounterJournal },
+    { "instances", L.PROBE_LABEL_INSTANCES, function() return checkJournalInstances(instances) end },
+    { "entrances", L.PROBE_LABEL_ENTRANCES, function() return checkEntrances(entrances) end },
     { "events", L.PROBE_LABEL_EVENTS, checkEvents },
     { "tooltips", L.PROBE_LABEL_TOOLTIPS, checkTooltips },
   }
@@ -227,6 +314,8 @@ function Diagnostics:Probe()
   local saved = ns.db.diagnostics
   saved.probe = { at = time(), results = results }
   saved.sets = sets
+  saved.instances = instances
+  saved.entrances = entrances
   return results
 end
 
@@ -234,7 +323,19 @@ end
 -- Validate
 ---------------------------------------------------------------------------
 
-local function checkItem(item)
+--- nil when the item is in `itemSet` (or not loaded yet: counted in
+--- report.unchecked), else the problem text.
+local function checkItemSet(item, itemSet, report)
+  if not Compat.GetItemInfo(item.id) then
+    report.unchecked = report.unchecked + 1
+    return nil
+  end
+  local setID = select(16, Compat.GetItemInfo(item.id))
+  if setID == itemSet then return nil end
+  return L.VALIDATE_ITEM_SET:format(itemSet, setID and tostring(setID) or L.VALIDATE_NO_SET)
+end
+
+local function checkItem(item, outfit, report)
   if not Compat.DoesItemExist(item.id) then return L.VALIDATE_MISSING end
   local _, _, _, equipLoc = Compat.GetItemInfoInstant(item.id)
   if not equipLoc then return L.VALIDATE_MISSING end
@@ -246,28 +347,42 @@ local function checkItem(item)
   if C_TransmogCollection and C_TransmogCollection.GetItemInfo and not Compat.GetItemAppearance(item.id) then
     return L.VALIDATE_NO_APPEARANCE
   end
+  if outfit.itemSet then
+    return checkItemSet(item, outfit.itemSet, report)
+  end
   return nil
 end
 
---- Checks every built-in catalogue item against the client. Returns
---- { checked, outfits, problems = { { outfit, itemID, slot, problem } } }.
-function Diagnostics:Validate()
-  local report = { checked = 0, outfits = 0, problems = {} }
+--- Checks every built-in catalogue item against the client, once their
+--- info has loaded (item sets need the full item info). Calls
+--- onDone(report): { checked, outfits, unchecked,
+--- problems = { { outfit, itemID, slot, problem } } }.
+function Diagnostics:Validate(onDone)
+  local itemIDs = {}
   for _, outfit in ipairs(ns.Data.Outfits) do
-    report.outfits = report.outfits + 1
     for _, item in ipairs(outfit.items) do
-      report.checked = report.checked + 1
-      local problem = checkItem(item)
-      if problem then
-        report.problems[#report.problems + 1] = {
-          outfit = outfit.id, itemID = item.id, slot = item.slot, problem = problem,
-        }
-      end
+      itemIDs[#itemIDs + 1] = item.id
     end
   end
-  report.at = time()
-  ns.db.diagnostics.validate = report
-  return report
+
+  ns.Items:Load(itemIDs, function()
+    local report = { checked = 0, outfits = 0, unchecked = 0, problems = {} }
+    for _, outfit in ipairs(ns.Data.Outfits) do
+      report.outfits = report.outfits + 1
+      for _, item in ipairs(outfit.items) do
+        report.checked = report.checked + 1
+        local problem = checkItem(item, outfit, report)
+        if problem then
+          report.problems[#report.problems + 1] = {
+            outfit = outfit.id, itemID = item.id, slot = item.slot, problem = problem,
+          }
+        end
+      end
+    end
+    report.at = time()
+    ns.db.diagnostics.validate = report
+    if onDone then onDone(report) end
+  end)
 end
 
 ---------------------------------------------------------------------------
@@ -288,8 +403,7 @@ function Diagnostics:PrintProbe()
   Util.Print(L.DIAGNOSTICS_SAVED)
 end
 
-function Diagnostics:PrintValidate()
-  local report = self:Validate()
+local function printValidateReport(report)
   local count = #report.problems
   Util.Print(L.VALIDATE_SUMMARY, report.checked, report.outfits, count)
   for index, problem in ipairs(report.problems) do
@@ -304,5 +418,13 @@ function Diagnostics:PrintValidate()
   if count == 0 then
     Util.Print("%s %s", statusText(true), L.VALIDATE_ALL_OK)
   end
+  if report.unchecked > 0 then
+    Util.Print("%s %s", statusText(nil), L.VALIDATE_UNCHECKED:format(report.unchecked))
+  end
   Util.Print(L.DIAGNOSTICS_SAVED)
+end
+
+function Diagnostics:PrintValidate()
+  Util.Print(L.VALIDATE_LOADING)
+  self:Validate(printValidateReport)
 end

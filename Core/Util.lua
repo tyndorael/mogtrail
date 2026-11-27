@@ -67,6 +67,11 @@ function Util.FormatMoney(copper)
   return ("%dg %ds %dc"):format(copper / 10000, (copper / 100) % 100, copper % 100)
 end
 
+--- Today's date as "YYYY-MM-DD", comparable as a string.
+function Util.Today()
+  return date("%Y-%m-%d")
+end
+
 function Util.PlayerClass()
   local _, classToken = UnitClass("player")
   return classToken

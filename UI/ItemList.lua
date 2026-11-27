@@ -84,7 +84,13 @@ local function createRow(row)
     local info = ns.Items:Get(parent.item.id)
     ns.Waypoints:Navigate(parent.locatable, info and info.name or "")
   end)
-  UI.SetTooltip(row.map, L.MAP, L.MAP_HINT)
+  UI.SetTooltip(row.map, L.MAP, function(self)
+    local locatable = self:GetParent().locatable
+    if locatable and locatable.entrance then
+      return L.MAP_HINT_ENTRANCE:format(locatable.entrance)
+    end
+    return L.MAP_HINT
+  end)
 
   row.source = UI.CreateText(row, "GameFontHighlightSmall")
   row.source:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 8, 0)

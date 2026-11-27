@@ -73,7 +73,7 @@ Put the printed number in the first line of `Mogtrail.toc` (`## Interface: <numb
 - **classic data** (grey): from the original 2004–2006 loot tables. Forever reworked several dungeons, so this may be wrong. Loot the item once and it becomes *seen*.
 - *Source unknown*: nobody has recorded it yet. Go get it and Mogtrail will remember where.
 
-Bosses inside dungeons have no world coordinates, so they show only the instance name and no Map button.
+Bosses inside dungeons have no world coordinates. Once you have walked into that dungeon, Mogtrail knows where its entrance is and the **Map** button points there instead.
 
 ### Slash commands
 
@@ -89,21 +89,28 @@ Bosses inside dungeons have no world coordinates, so they show only the instance
 
 ## Adding outfits
 
-Edit `Data/Outfits.lua`. The schema is documented at the top of the file:
+Outfits live in `Data/Sets/` (one file per kind: dungeons, raids...). The schema is documented in `Data/Catalogue.lua`; places are keys in `Data/Instances.lua` and themes are keys in `Data/Themes.lua`:
 
 ```lua
-{
-  id = "forever-skyseer",            -- stable, unique
-  name = "Shen'dorei Skyseer's Garb",
-  class = nil,                        -- nil = any class
-  tags = { "WoW Forever", "Ensemble" },
-  items = {
-    { id = 12345, slot = "HEAD", source = vendor("Some Vendor", "Shen'dralas") },
+Catalogue.Add {
+  {
+    id = "d1-valor",                   -- stable, unique
+    name = "Battlegear of Valor",
+    class = "WARRIOR",                 -- nil = any class
+    category = "dungeon",              -- dungeon, raid, pvp, crafted, world, holiday, look
+    armor = "PLATE",
+    itemSet = 189,                     -- wowhead.com/forever/item-set=189
+    themes = { "knight" },
+    tags = { "Dungeon Set 1", "Tier 0" },
+    items = {
+      { id = 16731, slot = "HEAD", source = boss("Darkmaster Gandling", "SCHOLO") },
+      { id = 16736, slot = "WAIST", source = trash("STRAT", "LBRS") },
+    },
   },
-},
+}
 ```
 
-Item IDs are the numbers in a Wowhead item URL, or you can get one in game with `/dump GetItemInfoInstant("[shift-click item]")`.
+Item IDs are the numbers in a Wowhead item URL, or you can get one in game with `/dump GetItemInfoInstant("[shift-click item]")`. Run `/mogtrail validate` in game after adding outfits: it reports IDs that don't exist, wrong slots and pieces outside the item set.
 
 ## Development
 
@@ -133,8 +140,8 @@ Core/
   Util.lua           pure helpers
   Commands.lua       slash commands
 Locales/enUS.lua     every user-facing string (copy to translate)
-Data/                slots, outfit catalogue (data only, no logic)
-Services/            game logic, no UI: Items, Collection, Outfits, Sources, Waypoints,
+Data/                slots, instances, themes, catalogue schema, Sets/ (outfits; data only)
+Services/            game logic, no UI: Items, Collection, Outfits, Sources, Entrances, Waypoints,
                      Diagnostics (/mogtrail probe and validate)
 UI/                  Widgets (design tokens), ScrollList, Preview, OutfitList, ItemList,
                      Options, MainFrame, MinimapButton, Tooltip
@@ -163,7 +170,7 @@ UX decisions:
 ## Known limitations
 
 - Not yet run in the live WoW Forever client. Check the interface number (see above) and report any Lua errors (`/console scriptErrors 1`).
-- The Dungeon Set 1 item IDs and sources are Classic-era data. If a row's name doesn't match the outfit, fix the ID in `Data/Outfits.lua`.
+- The Dungeon Set 1 item IDs and sources are Classic-era data. If a row's name doesn't match the outfit, fix the ID in `Data/Sets/Dungeons.lua`; `/mogtrail validate` lists wrong IDs.
 - WoW Forever's new zones and dungeons ship with no data. Mogtrail fills those in as you loot, vendor and quest.
 
 ## License

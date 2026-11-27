@@ -16,6 +16,7 @@ local ROTATE_SPEED = 0.012
 local ZOOM_STEP = 0.1
 local MAX_ZOOM = 0.9
 local DEFAULT_FACING = 0
+local MODEL_LOAD_FALLBACK = 0.5 -- seconds to wait for OnModelLoaded
 
 ---------------------------------------------------------------------------
 -- State
@@ -61,19 +62,59 @@ end
 ---------------------------------------------------------------------------
 -- Rendering
 ---------------------------------------------------------------------------
-function Preview:Render()
-  local model = self.model
-  if not (model and model:IsVisible()) then return end
+-- SetUnit loads the character model asynchronously, and TryOn calls made
+-- before it finishes are dropped. So the model is loaded only when the
+-- preview is shown, and the outfit is (re)applied once it reports
+-- OnModelLoaded. Later changes re-dress the loaded model in place.
 
-  model:SetUnit("player")
-  if ns.db.ui.undressed then
-    model:Undress()
+--- Undresses the loaded model, puts the player's gear back unless the
+--- preview is undressed, then tries on every previewed piece.
+function Preview:ApplyOutfit()
+  local model = self.model
+  model:Undress()
+  if not ns.db.ui.undressed then
+    model:Dress()
   end
   for _, itemID in pairs(self.slots) do
     model:TryOn("item:" .. itemID)
   end
   model:SetFacing(self.facing)
   model:SetPortraitZoom(self.zoom)
+end
+
+function Preview:OnModelLoaded()
+  self.modelReady = true
+  if self.model:IsVisible() then
+    self:ApplyOutfit()
+  end
+end
+
+function Preview:LoadModel()
+  self.modelReady = false
+  self.loadToken = (self.loadToken or 0) + 1
+  local token = self.loadToken
+  self.model:SetUnit("player")
+  if self.modelReady then return end -- OnModelLoaded fired synchronously
+
+  -- A cached model is usable at once, and some clients never fire
+  -- OnModelLoaded for it (or have no such script), so apply now and stop
+  -- waiting after a short delay.
+  self:ApplyOutfit()
+  C_Timer.After(MODEL_LOAD_FALLBACK, function()
+    if token == self.loadToken and not self.modelReady then
+      self:OnModelLoaded()
+    end
+  end)
+end
+
+function Preview:Render()
+  local model = self.model
+  if not (model and model:IsVisible()) then return end
+
+  -- While a load is in flight, OnModelLoaded applies the new state.
+  if self.modelReady then
+    self:ApplyOutfit()
+  end
   ns:Fire("PREVIEW_CHANGED")
 end
 
@@ -102,6 +143,9 @@ local function setupInteraction(preview, model)
   end)
   model:SetScript("OnHide", function()
     preview.dragX = nil
+    -- Reload on the next show: gear may change while the window is closed.
+    preview.modelReady = false
+    preview.loadToken = (preview.loadToken or 0) + 1
   end)
   model:SetScript("OnUpdate", function(self)
     if not preview.dragX then return end
@@ -115,8 +159,14 @@ local function setupInteraction(preview, model)
     self:SetPortraitZoom(preview.zoom)
   end)
   model:SetScript("OnShow", function()
-    preview:Render()
+    preview:LoadModel()
+    ns:Fire("PREVIEW_CHANGED")
   end)
+  if model:HasScript("OnModelLoaded") then
+    model:SetScript("OnModelLoaded", function()
+      preview:OnModelLoaded()
+    end)
+  end
 end
 
 function Preview:Create(parent)

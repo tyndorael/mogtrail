@@ -109,10 +109,38 @@ function FrameMethods:RegisterEvent(event)
 end
 function FrameMethods:GetItem() return nil, self._itemLink end
 
+-- DressUpModel: SetUnit loads asynchronously; TryOn before the load
+-- finishes is dropped, like in the client. Mock.FinishModelLoad() ends it.
+local ModelMethods = {}
+function ModelMethods:SetUnit(unit)
+  self._unit, self._loaded, self._worn = unit, false, {}
+  Mock.modelLoads = (Mock.modelLoads or 0) + 1
+end
+function ModelMethods:TryOn(link)
+  if self._loaded then self._worn[tonumber(link:match("item:(%d+)"))] = true end
+end
+function ModelMethods:Undress() self._worn, self._dressed = {}, false end
+function ModelMethods:Dress() self._dressed = true end
+function ModelMethods:HasScript(script) return script == "OnModelLoaded" end
+
+function Mock.FinishModelLoad(model, fireScript)
+  model._loaded = true
+  if fireScript ~= false then model:RunScript("OnModelLoaded") end
+end
+
+function Mock.Worn(model)
+  local count = 0
+  for _ in pairs(model._worn or {}) do count = count + 1 end
+  return count
+end
+
 function CreateFrame(kind, name, parent, _template)
   local frame = newFrame(kind, name, parent)
   frame._shown = not (kind == "Frame" and name ~= nil) -- named windows start hidden in practice
   if name then _G[name] = frame end
+  if kind == "DressUpModel" then
+    for method, fn in pairs(ModelMethods) do rawset(frame, method, fn) end
+  end
   return frame
 end
 
@@ -178,7 +206,19 @@ function Item:CreateFromItemID(id)
   return { ContinueOnItemLoad = function(_, callback) callback() end, id = id }
 end
 
-C_Timer = { After = function(_, fn) fn() end }
+-- Timers run at once unless a test sets Mock.deferTimers; then
+-- Mock.RunTimers() runs the queued ones.
+Mock.timers = {}
+C_Timer = {
+  After = function(_, fn)
+    if Mock.deferTimers then table.insert(Mock.timers, fn) else fn() end
+  end,
+}
+function Mock.RunTimers()
+  local queued = Mock.timers
+  Mock.timers = {}
+  for _, fn in ipairs(queued) do fn() end
+end
 C_TransmogCollection = {
   PlayerHasTransmogByItemInfo = function(link) return Mock.collected[idOf(link)] == true end,
 }

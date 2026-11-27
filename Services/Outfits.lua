@@ -14,7 +14,9 @@ local placesOf = {} -- [outfit] = { [instanceKey] = true }
 
 local function sourceText(source)
   if not source then return "" end
-  return (source.npc or "") .. " " .. (source.quest or "") .. " " .. (source.zone or "")
+  return table.concat({
+    source.npc or "", source.quest or "", source.profession or "", source.zone or "", source.note or "",
+  }, " ")
 end
 
 --- Every instance any piece of the outfit comes from.
@@ -142,12 +144,15 @@ function Outfits:GetStatus(outfit)
   return outfit.status or self:GetPlaceStatus(outfit.instance)
 end
 
---- Seed sources declared in the data files for an item.
+--- Seed sources declared in the data files for an item, each once even
+--- when several outfits share the piece.
 function Outfits:GetDeclaredSources(itemID)
-  local sources = {}
+  local sources, seen = {}, {}
   for _, outfit in ipairs(self:GetOutfitsForItem(itemID)) do
     for _, item in ipairs(outfit.items) do
-      if item.id == itemID and item.source then
+      local key = item.source and (item.source.kind .. "|" .. sourceText(item.source))
+      if item.id == itemID and key and not seen[key] then
+        seen[key] = true
         sources[#sources + 1] = item.source
       end
     end

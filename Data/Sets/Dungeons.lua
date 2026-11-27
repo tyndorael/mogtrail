@@ -264,3 +264,163 @@ Catalogue.Add {
        itemSet = 518, themes = { "fel", "undead" } },
      { 22074, 22073, 22075, 22071, 22077, 22070, 22072, 22076 }),
 }
+
+--[[
+  Classic dungeon sets that any class of the armor type can wear. Item
+  and item set IDs from Wowhead Classic set pages; bosses from
+  warcraft.wiki.gg. The four Scholomance sets drop from any of the six
+  bosses before Darkmaster Gandling, so their source names no boss. Some
+  Ironweave bosses are summoned through the Dungeon Set 2 quest chain.
+]]
+local SCHOLO_BOSS = boss(nil, "SCHOLO")
+
+Catalogue.Add {
+  {
+    id = "defias-leather",
+    name = "Defias Leather",
+    category = "dungeon",
+    armor = "LEATHER",
+    itemSet = 161,
+    themes = { "assassin" },
+    tags = { "The Deadmines" },
+    items = {
+      { id = 10399, slot = "CHEST", source = boss("Edwin VanCleef", "DM") },
+      { id = 10401, slot = "HANDS", source = trash("DM") },
+      { id = 10403, slot = "WAIST", source = boss("Captain Greenskin", "DM") },
+      { id = 10400, slot = "LEGS",  source = trash("DM") },
+      { id = 10402, slot = "FEET",  source = trash("DM") },
+    },
+  },
+  {
+    id = "embrace-viper",
+    name = "Embrace of the Viper",
+    category = "dungeon",
+    armor = "LEATHER",
+    itemSet = 162,
+    themes = { "nature" },
+    tags = { "Wailing Caverns" },
+    items = {
+      { id = 6473,  slot = "CHEST", source = boss("Lord Pythas", "WC") },
+      { id = 10413, slot = "HANDS", source = trash("WC") },
+      { id = 10412, slot = "WAIST", source = boss("Lady Anacondra", "WC") },
+      { id = 10410, slot = "LEGS",  source = boss("Lord Cobrahn", "WC") },
+      { id = 10411, slot = "FEET",  source = boss("Lord Serpentis", "WC") },
+    },
+  },
+  {
+    id = "scarlet-crusade",
+    name = "Chain of the Scarlet Crusade",
+    category = "dungeon",
+    armor = "MAIL",
+    itemSet = 163,
+    themes = { "knight", "holy" },
+    tags = { "Scarlet Monastery" },
+    items = {
+      { id = 10328, slot = "CHEST", source = trash("SM") },
+      { id = 10333, slot = "WRIST", source = trash("SM") },
+      { id = 10331, slot = "HANDS", source = trash("SM") },
+      { id = 10329, slot = "WAIST", source = trash("SM") },
+      { id = 10330, slot = "LEGS",  source = boss("Herod", "SM") },
+      { id = 10332, slot = "FEET",  source = trash("SM") },
+    },
+  },
+  {
+    id = "the-gladiator",
+    name = "The Gladiator",
+    category = "dungeon",
+    armor = "MAIL",
+    itemSet = 1,
+    themes = { "tribal" },
+    tags = { "Blackrock Depths" },
+    items = {
+      { id = 11729, slot = "HEAD",  source = boss("Hedrum the Creeper", "BRD") },
+      { id = 11726, slot = "CHEST", source = boss("Gorosh the Dervish", "BRD") },
+      { id = 11730, slot = "HANDS", source = boss("Eviscerator", "BRD") },
+      { id = 11728, slot = "LEGS",  source = boss("Ok'thor the Breaker", "BRD") },
+      { id = 11731, slot = "FEET",  source = boss("Anub'shiah", "BRD") },
+    },
+  },
+  {
+    id = "ironweave",
+    name = "Ironweave Battlesuit",
+    category = "dungeon",
+    armor = "CLOTH",
+    itemSet = 520,
+    themes = { "scholar" },
+    tags = { "Ironweave" },
+    items = {
+      { id = 22302, slot = "HEAD",     source = boss("Lord Valthalak", "UBRS") },
+      { id = 22305, slot = "SHOULDER", source = boss("Theldren", "BRD") },
+      { id = 22301, slot = "CHEST",    source = boss("Jarien and Sothos", "STRAT") },
+      { id = 22313, slot = "WRIST",    source = boss("Halycon", "LBRS") },
+      { id = 22304, slot = "HANDS",    source = boss("Isalien", "DIREMAUL") },
+      { id = 22306, slot = "WAIST",    source = boss("Mor Grayhoof", "UBRS") },
+      { id = 22303, slot = "LEGS",     source = boss("Kormok", "SCHOLO") },
+      { id = 22311, slot = "FEET",     source = boss("The Beast", "UBRS") },
+    },
+  },
+  {
+    id = "cadaverous-garb",
+    name = "Cadaverous Garb",
+    category = "dungeon",
+    armor = "LEATHER",
+    itemSet = 121,
+    themes = { "undead" },
+    tags = { "Scholomance" },
+    items = {
+      { id = 14637, slot = "CHEST", source = SCHOLO_BOSS },
+      { id = 14640, slot = "HANDS", source = SCHOLO_BOSS },
+      { id = 14636, slot = "WAIST", source = SCHOLO_BOSS },
+      { id = 14638, slot = "LEGS",  source = SCHOLO_BOSS },
+      { id = 14641, slot = "FEET",  source = SCHOLO_BOSS },
+    },
+  },
+  {
+    id = "necropile-raiment",
+    name = "Necropile Raiment",
+    category = "dungeon",
+    armor = "CLOTH",
+    itemSet = 122,
+    themes = { "undead" },
+    tags = { "Scholomance" },
+    items = {
+      { id = 14633, slot = "SHOULDER", source = SCHOLO_BOSS },
+      { id = 14626, slot = "CHEST",    source = SCHOLO_BOSS },
+      { id = 14629, slot = "WRIST",    source = SCHOLO_BOSS },
+      { id = 14632, slot = "LEGS",     source = SCHOLO_BOSS },
+      { id = 14631, slot = "FEET",     source = SCHOLO_BOSS },
+    },
+  },
+  {
+    id = "bloodmail-regalia",
+    name = "Bloodmail Regalia",
+    category = "dungeon",
+    armor = "MAIL",
+    itemSet = 123,
+    themes = { "undead" },
+    tags = { "Scholomance" },
+    items = {
+      { id = 14611, slot = "CHEST", source = SCHOLO_BOSS },
+      { id = 14615, slot = "HANDS", source = SCHOLO_BOSS },
+      { id = 14614, slot = "WAIST", source = SCHOLO_BOSS },
+      { id = 14612, slot = "LEGS",  source = SCHOLO_BOSS },
+      { id = 14616, slot = "FEET",  source = SCHOLO_BOSS },
+    },
+  },
+  {
+    id = "deathbone-guardian",
+    name = "Deathbone Guardian",
+    category = "dungeon",
+    armor = "PLATE",
+    itemSet = 124,
+    themes = { "undead", "knight" },
+    tags = { "Scholomance" },
+    items = {
+      { id = 14624, slot = "CHEST", source = SCHOLO_BOSS },
+      { id = 14622, slot = "HANDS", source = SCHOLO_BOSS },
+      { id = 14620, slot = "WAIST", source = SCHOLO_BOSS },
+      { id = 14623, slot = "LEGS",  source = SCHOLO_BOSS },
+      { id = 14621, slot = "FEET",  source = SCHOLO_BOSS },
+    },
+  },
+}

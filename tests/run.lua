@@ -90,11 +90,33 @@ local function inCategory(category)
 end
 local D1 = countOutfits(function(outfit) return outfit.tags[1] == "Dungeon Set 1" end)
 local HYJAL = countOutfits(function(outfit) return outfit.instance == "HYJAL" end)
+-- Outfits with a piece from instance `key`, optionally of one armor type.
+local function fromPlace(key, armor)
+  return countOutfits(function(outfit)
+    if armor and outfit.armor ~= armor then return false end
+    if outfit.instance == key then return true end
+    for _, item in ipairs(outfit.items) do
+      for _, where in ipairs(item.source and item.source.instances or {}) do
+        if where == key then return true end
+      end
+    end
+    return false
+  end)
+end
+-- Categories with at least one outfit: one header each in Sets.
+local function categoryCount()
+  local count = 0
+  for _, category in ipairs(ns.Data.Catalogue.CATEGORIES) do
+    if inCategory(category) > 0 then count = count + 1 end
+  end
+  return count
+end
 
 test("query filters by class and text", function()
   local mine = ns.Outfits:Query("", { myClass = true })
-  eq(#mine, countOutfits(function(outfit) return outfit.class == "WARRIOR" end), "warrior outfits")
-  for _, outfit in ipairs(mine) do eq(outfit.class, "WARRIOR", outfit.id) end
+  local wearable = countOutfits(function(outfit) return outfit.class == nil or outfit.class == "WARRIOR" end)
+  eq(#mine, wearable, "warrior and any-class outfits")
+  for _, outfit in ipairs(mine) do eq(outfit.class == nil or outfit.class == "WARRIOR", true, outfit.id) end
   eq(D1, 9, "one Dungeon Set 1 outfit per class")
 
   local all = ns.Outfits:Query("", {})
@@ -193,10 +215,10 @@ test("query filters by category, armor, theme and place", function()
   eq(#holy, withTheme("holy"), "holy sets")
   eq(holy[1].name < holy[2].name, true, "sorted by name")
 
-  eq(#ns.Outfits:Query("", { instance = "SCHOLO" }), D1, "every D1 set has the Gandling helm")
-  eq(#ns.Outfits:Query("", { instance = "LBRS", armor = "CLOTH" }), 3, "cloth bracers or belts in LBRS")
+  eq(#ns.Outfits:Query("", { instance = "SCHOLO" }), fromPlace("SCHOLO"), "outfits with a Scholomance piece")
+  eq(#ns.Outfits:Query("", { instance = "LBRS", armor = "CLOTH" }), fromPlace("LBRS", "CLOTH"), "cloth from LBRS")
   eq(#ns.Outfits:Query("", { instance = "HYJAL" }), HYJAL, "Hyjal Tier 1")
-  eq(#ns.Outfits:Query("", { category = "dungeon", theme = "knight", armor = "MAIL" }), 0, "filters combine")
+  eq(#ns.Outfits:Query("", { category = "raid", theme = "knight", armor = "MAIL" }), 0, "filters combine")
 
   eq(#ns.Outfits:Query("holy", {}), withTheme("holy"), "theme names are searchable")
   eq(#ns.Outfits:Query("dungeon", {}), inCategory("dungeon"), "category names are searchable")
@@ -210,9 +232,10 @@ test("theme and place counts, the mine filter and place status", function()
   local themes = Outfits:ThemeCounts({})
   eq(themes.holy, withTheme("holy"), "holy")
   eq(themes.knight, withTheme("knight"), "knight")
-  eq(themes.beach, nil, "no beach outfits yet")
+  eq(themes.beach, withTheme("beach"), "beach looks")
+  eq(themes.desert, nil, "no desert outfits yet")
   local places = Outfits:PlaceCounts({ armor = "CLOTH" })
-  eq(places.SCHOLO, 3, "cloth sets with a Scholomance piece")
+  eq(places.SCHOLO, fromPlace("SCHOLO", "CLOTH"), "cloth sets with a Scholomance piece")
   eq(places.HYJAL, 4, "cloth Tier 1: mage, warlock, two priest sets")
 
   eq(#Outfits:Query("", { mine = true }), 0, "nothing starred or saved")
@@ -278,6 +301,11 @@ test("raid and quest sets describe their sources and status", function()
   eq(ns.Sources:Describe(ns.Sources:Get(280455)[1]), "Boss drop · Hyjal Summit", "boss not known yet")
   eq(ns.Sources:Describe(ns.Sources:Get(21999)[1]), "Quest reward: Saving the Best for Last", "D2 helm quest")
   eq(ns.Outfits:Get("t1-justice-armor").tags[1], "Tier 1 (Holy)", "spec in the first tag")
+  eq(ns.Sources:Describe(ns.Sources:Get(12427)[1]), "Crafted (Blacksmithing)", "crafted set")
+  eq(ns.Sources:Describe(ns.Sources:Get(17723)[1]), "Crafted (Tailoring 190)", "crafted with skill")
+  eq(ns.Sources:Describe(ns.Sources:Get(21524)[1]), "World drop · Feast of Winter Veil", "world drop note")
+  eq(ns.Sources:Describe(ns.Sources:Get(14637)[1]), "Boss drop · Scholomance", "any Scholomance boss")
+  eq(#ns.Sources:Get(10045), 1, "a piece in three looks lists its source once")
 end)
 
 test("declared sources are labelled as classic data", function()
@@ -461,17 +489,17 @@ test("sets mode groups outfits by category and groups fold", function()
   eq(header.kind, "header", "group header first")
   eq(header.key, "sets:dungeon", "dungeon group")
   eq(header.count, inCategory("dungeon"), "count in the header")
-  eq(#list.entries, #ns.Data.Outfits + 2, "two headers and every set")
+  eq(#list.entries, #ns.Data.Outfits + categoryCount(), "a header per category and every set")
   eq(list.list.rows[1].heading:GetText(), "-  Dungeon", "header row text")
 
   list:Activate(header)
   eq(ns.db.ui.collapsed["sets:dungeon"], true, "fold saved")
-  eq(#list.entries, 2 + inCategory("raid"), "folded group shows only its header")
+  eq(#list.entries, #ns.Data.Outfits - inCategory("dungeon") + categoryCount(), "folded group shows only its header")
   eq(#list.results, #ns.Data.Outfits, "results still counted")
   eq(list.list.rows[1].heading:GetText(), "+  Dungeon", "folded marker")
   list:Activate(list.entries[1])
   eq(ns.db.ui.collapsed["sets:dungeon"], nil, "unfolded")
-  eq(#list.entries, #ns.Data.Outfits + 2, "sets back")
+  eq(#list.entries, #ns.Data.Outfits + categoryCount(), "sets back")
 end)
 
 test("the armor button cycles armor types; right-click resets", function()
@@ -503,7 +531,8 @@ test("themes mode lists theme tiles and opens one", function()
   eq(countKind(list, "header"), 3, "seasons, styles, elements")
   eq(list.count:GetText(), L.THEME_COUNT:format(#ns.Data.Themes), "theme count")
   eq(findEntry(list, "theme", "holy").count, withTheme("holy"), "holy count")
-  eq(findEntry(list, "theme", "beach").count, 0, "beach has none yet")
+  eq(findEntry(list, "theme", "beach").count, withTheme("beach"), "beach looks")
+  eq(findEntry(list, "theme", "desert").count, 0, "desert has none yet")
   eq(#list.results, 0, "no outfits at the root")
 
   list.query = "hol" -- Holy and Scholar
@@ -525,7 +554,7 @@ test("themes mode lists theme tiles and opens one", function()
   list:Activate(list.entries[1])
   eq(ns.db.ui.browse.theme, nil, "back to the themes")
 
-  list:Open("beach")
+  list:Open("desert")
   eq(list.empty:IsShown(), true, "empty theme")
   eq(list.empty.text:GetText(), L.EMPTY_THEME, "explains")
   list.emptyAction()
@@ -540,7 +569,7 @@ test("places mode lists instances and dims pieces from elsewhere", function()
   eq(countKind(list, "place"), total, "every instance listed")
   eq(list.entries[1].key, "places:dungeon", "dungeons first")
   eq(list.entries[2].key, "HALL_OF_THANES", "lowest level first, then by name")
-  eq(findEntry(list, "place", "STRAT").count, D1, "every D1 set has Rivendare's legs")
+  eq(findEntry(list, "place", "STRAT").count, fromPlace("STRAT"), "outfits with a Stratholme piece")
   eq(findEntry(list, "place", "HYJAL").count, HYJAL, "Hyjal Tier 1")
 
   ns.db.ui.filters.hideUnavailable = true
@@ -556,7 +585,7 @@ test("places mode lists instances and dims pieces from elsewhere", function()
 
   list:Open("STRAT")
   eq(list.query, "", "opening clears the search")
-  eq(#list.results, D1, "outfits with a Stratholme piece")
+  eq(#list.results, fromPlace("STRAT"), "outfits with a Stratholme piece")
   eq(ns.UI.ItemList.placeFocus, "STRAT", "pieces pane focuses the place")
   list:Select("d1-valor")
   local alphaBySlot = {}
@@ -892,6 +921,7 @@ test("validate flags missing items, wrong slots, appearances and item sets", fun
     for _, item in ipairs(outfit.items) do
       Mock.equipLocs[item.id] = EQUIP_LOC[item.slot]
       Mock.itemSets[item.id] = outfit.itemSet
+      Mock.itemNames[item.id] = item.name
       total = total + 1
     end
   end
@@ -920,8 +950,11 @@ test("validate flags missing items, wrong slots, appearances and item sets", fun
     Mock.itemSets[16735] = nil               -- valor bracers: in no set
     Mock.itemSets[16737] = 999               -- valor gloves: another set
     Mock.unknownItems[280455] = true         -- Hyjal helm: raid not open yet
+    Mock.itemNames[4332] = "Bright Blue Shirt" -- a look piece with the wrong name
     report = validate()
-    eq(#report.problems, 5, "five problems")
+    eq(#report.problems, 6, "six problems")
+    eq(report.problems[6].itemID, 4332, "wrong name reported")
+    eq(report.problems[6].problem:find("Bright Blue Shirt", 1, true) ~= nil, true, "says what the client calls it")
     eq(report.notReleased, 1, "the Hyjal helm is counted, not a problem")
     eq(report.problems[1].itemID, 16731, "missing item first")
     eq(report.problems[1].problem, ns.L.VALIDATE_MISSING, "missing item")
@@ -936,7 +969,7 @@ test("validate flags missing items, wrong slots, appearances and item sets", fun
 
     local printed = #Mock.printed
     SlashCmdList.MOGTRAIL("validate")
-    eq(#Mock.printed, printed + 9, "loading, summary, five problems, not released, saved note")
+    eq(#Mock.printed, printed + 10, "loading, summary, six problems, not released, saved note")
     SlashCmdList.MOGTRAIL("probe")
     eq(Mock.printed[#Mock.printed]:find("SavedVariables", 1, true) ~= nil, true, "probe ends with the saved note")
   end)
@@ -944,6 +977,7 @@ test("validate flags missing items, wrong slots, appearances and item sets", fun
   Mock.unknownItems[280455] = nil
   wipe(Mock.equipLocs)
   wipe(Mock.itemSets)
+  wipe(Mock.itemNames)
   C_TransmogCollection.GetItemInfo = nil
   assert(ok, err)
 end)

@@ -135,7 +135,7 @@ tests/               fake WoW API + smoke tests
 
 ### Design choices
 
-- **One global** (`Mogtrail`) plus the saved variable, slash, binding and popup names WoW requires. Everything else lives in the private addon namespace.
+- **One global** (`Mogtrail`) plus the saved variable, slash, binding, popup and frame names WoW requires (the main window and minimap button need frame names). Everything else lives in the private addon namespace.
 - **Services fire messages, the UI listens** (`OUTFIT_SELECTED`, `PREVIEW_CHANGED`, `SOURCES_CHANGED`, …), so logic never touches frames.
 - **Lazy UI**: the window is built the first time it opens.
 - **Defensive APIs**: unknown events are skipped (`C_EventUtils.IsEventValid`), and missing features such as collection tracking or map pins degrade with an explanation instead of an error.

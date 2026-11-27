@@ -27,7 +27,7 @@ A **World of Warcraft: Forever** addon for transmog hunters. Browse outfits, try
 - **Where to get it**: every piece shows its source (boss, trash, vendor and price, or quest) with zone and coordinates. A **Map** button sets a waypoint (TomTom arrow if you have it, otherwise the built-in map pin).
 - **Learns from play**: when you loot a creature or chest, open a vendor, or read a quest that offers transmog gear, Mogtrail records who and where. This is real WoW Forever data, and it replaces the shipped Classic tables.
 - **Collection tracking**: Collected, In your bags or Not collected, using Forever's account-wide transmog collection.
-- **Tooltips everywhere**: any item tooltip (bags, loot, chat links, AH) gets an "Mogtrail" block with sources and the outfits it belongs to.
+- **Tooltips everywhere**: any item tooltip (bags, loot, chat links, AH) gets a "Mogtrail" block with sources and the outfits it belongs to.
 - Favorites, an Esc-to-close window, a draggable minimap button, a key binding, and the AddOn compartment menu.
 
 ## Install
@@ -36,7 +36,7 @@ A **World of Warcraft: Forever** addon for transmog hunters. Browse outfits, try
 2. Put this repository there as a folder named **`Mogtrail`**. For development, use a symlink so edits apply on `/reload`:
 
    ```bash
-   ln -s "$HOME/Documents/development/outfity" "/Applications/World of Warcraft/_forever_/Interface/AddOns/Mogtrail"
+   ln -s "$HOME/Documents/development/mogtrail" "/Applications/World of Warcraft/_forever_/Interface/AddOns/Mogtrail"
    ```
 
    Adjust the right-hand path to the folder from step 1.
@@ -118,7 +118,7 @@ Releases: push a git tag and run the [BigWigs packager](https://github.com/BigWi
 ### Project layout
 
 ```
-Mogtrail.toc          load order + metadata
+Mogtrail.toc         load order + metadata
 Bindings.xml         key binding
 Core/
   Init.lua           namespace, modules, event + message bus, SavedVariables (with migrations)

@@ -1076,6 +1076,62 @@ test("the Map button uses a learned entrance for dungeon drops", function()
   ns.db.learned[20999] = nil
 end)
 
+test("the source map shows where a piece comes from", function()
+  local ItemList = ns.UI.ItemList
+  local map = ItemList.sourceMap
+  -- A 1002x668 zone in 256-pixel tiles: 4 columns, 3 rows.
+  C_Map.GetMapArtLayers = function()
+    return { { layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256 } }
+  end
+  C_Map.GetMapArtLayerTextures = function()
+    local tiles = {}
+    for index = 1, 12 do tiles[index] = 5000 + index end
+    return tiles
+  end
+
+  local ok, err = pcall(function()
+    ns.UI.OutfitList:Select("d1-valor")
+    eq(map:IsShown(), true, "shown for an outfit")
+    -- Valor's helm drops in Scholomance, whose entrance was learned above.
+    eq(map.entry.entrance, "Scholomance", "first piece with a position")
+    eq(map.entry.mapID, 1423, "entrance map")
+    eq(map.tileCount, 12, "every tile drawn")
+    eq(map.message:IsShown(), false, "no message")
+    -- The art area is 300x132 in the mock; the zone is fitted and centered.
+    local scale = math.min(300 / 1002, 132 / 668)
+    local offsetX = (300 - 1002 * scale) / 2
+    eq(math.abs(map.pinX - (offsetX + map.entry.x * 1002 * scale)) < 1e-6, true, "pin at the entrance")
+    eq(map.label:GetText():find("Scholomance entrance", 1, true) ~= nil, true, "label says what")
+
+    local legsRow
+    for _, row in ipairs(ItemList.list.rows) do
+      if row:IsShown() and row.item.slot == "LEGS" then legsRow = row end
+    end
+    legsRow:RunScript("OnEnter")
+    eq(map.entry.entrance, "Stratholme", "hovered piece: Rivendare's legs")
+    legsRow:RunScript("OnLeave")
+    eq(map.entry.entrance, "Scholomance", "back to the outfit's first piece")
+
+    local waypoints = #Mock.waypoints
+    map:RunScript("OnClick")
+    eq(#Mock.waypoints, waypoints + 1, "click sets a waypoint")
+    eq(Mock.waypoints[#Mock.waypoints].mapID, 1423, "on the entrance's map")
+
+    ItemList:ShowSource({ id = 16733, slot = "SHOULDER" }) -- Upper Blackrock Spire: no entrance known
+    eq(map.entry, nil, "no position")
+    eq(map.message:GetText(), ns.L.MAP_NO_POSITION, "says how to get one")
+    eq(map.tileCount, 0, "no tiles")
+  end)
+  C_Map.GetMapArtLayers, C_Map.GetMapArtLayerTextures = nil, nil
+  assert(ok, err)
+
+  ItemList:ShowSource(nil)
+  eq(map.message:GetText(), ns.L.MAP_NO_ART, "no map art: says so")
+  eq(map.entry ~= nil, true, "the line and the click stay")
+  ItemList:SetOutfit(nil)
+  eq(map:IsShown(), false, "hidden without an outfit")
+end)
+
 test("pieces of sets the catalogue lacks are learned as Discovered outfits", function()
   local ItemSets = ns.ItemSets
   -- A set the guides have not published: 9001, three items, two heads.

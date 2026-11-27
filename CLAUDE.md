@@ -61,7 +61,7 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
 | `Core/` | Init (namespace, modules, events, messages, saved vars), Compat, Util, Commands |
 | `Data/` | `Slots.lua` (slot keys, equipLoc map), `Instances.lua` (dungeons and raids by key), `Themes.lua` (theme registry), `Catalogue.lua` (schema, vocabulary, `Catalogue.Add`, source helpers), `Sets/*.lua` (outfits, data only) |
 | `Services/` | Items (async item cache), Collection, ItemSets (learned item sets), Outfits (catalogue, search, favorites, custom outfits), Sources (learned + declared sources), Entrances (learned dungeon entrances), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
-| `UI/` | Widgets (design tokens, factories), ScrollList (virtualized list), Preview, OutfitList, ItemList, Options, MainFrame, MinimapButton, Tooltip |
+| `UI/` | Widgets (design tokens, factories), ScrollList (virtualized list), Preview, OutfitList, ItemList, SourceMap, Options, MainFrame, MinimapButton, Tooltip |
 | `tests/` | `mock_wow.lua` (fake client), `run.lua` (smoke tests), `setup-lua51.sh` |
 
 ## Rules this project keeps
@@ -134,6 +134,14 @@ On Forever, `Dress()` reloads the model and fires `OnModelLoaded` before it
 returns (seen in game 2026-11-27: C stack overflow). `ApplyOutfit` sets
 `Preview.applying` so the nested `OnModelLoaded` only marks the model ready.
 `OnHide` invalidates the model so it reloads with current gear.
+
+**Source map** (`UI/SourceMap.lua`, in the pieces pane). Draws the first
+map art layer of a zone (`Compat.GetMapArt`: tiles in rows, fitted and
+centered) with a pin at `Sources:GetLocatable(item)`: a learned position
+or a learned dungeon entrance. It follows the hovered piece
+(`ItemList:ShowSource`), else the outfit's first piece with a position.
+Click: waypoint + `Compat.OpenWorldMap`. Says how to get a position when
+there is none, and keeps the line and click when the client has no art.
 
 **Learned item sets** (`Services/ItemSets.lua`). The client gives each
 item's set ID (`Compat.GetItemSetID`, GetItemInfo's 16th return). Pieces

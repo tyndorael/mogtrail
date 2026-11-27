@@ -122,6 +122,7 @@ number on line 1 of `Mogtrail.toc` (`## Interface: <number>`) and in
 | 8 | Encounter events | `/etrace`, then pull a boss | `ENCOUNTER_START`, `INSTANCE_ENCOUNTER_ENGAGE_UNIT`, `ENCOUNTER_END` appear |
 | 9 | Vendors | Open a vendor that sells armour; search Mogtrail for the item | Source with price; **Map** sets a waypoint (TomTom if installed) |
 | 9b | Entrances | Walk into a dungeon, leave, then pick an outfit with a piece from that dungeon | **Map** appears on its row and sets a waypoint to the entrance |
+| 9c | Source map | Pick an outfit with a known position; hover its pieces; click the map | The zone map with a pin under the pieces; it follows the hovered piece; a click sets a waypoint and opens the world map; a piece with no position says how to get one |
 | 10 | Quests | Open a quest offering armour | Source "Quest reward: <quest>" |
 | 10b | Learned sets | Hover or loot a piece of a set that is not in Mogtrail (e.g. from a new Forever dungeon) | **Sets** gets a **Discovered** group with that set and the piece; `/mogtrail probe` shows whether set names work |
 | 11 | Save look | Mix pieces, **Save look**, `/reload`, then **Delete** it | Outfit survives reload; delete asks first |

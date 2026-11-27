@@ -105,6 +105,9 @@ local function createRow(row)
   end)
   row:SetScript("OnEnter", showItemTooltip)
   row:SetScript("OnLeave", GameTooltip_Hide)
+  -- The map follows the hovered piece, then goes back to the outfit's.
+  row:HookScript("OnEnter", function(self) ItemList:ShowSource(self.item) end)
+  row:HookScript("OnLeave", function() ItemList:ShowSource(nil) end)
 end
 
 local function updateRow(row, item)
@@ -188,10 +191,16 @@ function ItemList:Create(parent)
     updateRow = updateRow,
   })
   list:SetPoint("TOPLEFT", 4, -50)
-  list:SetPoint("BOTTOMRIGHT", -4, 40)
+  list:SetPoint("BOTTOMRIGHT", -4, 40 + UI.SOURCE_MAP_HEIGHT + 6)
   self.list = list
 
   self.empty = UI.CreateEmptyState(list, L.EMPTY_SELECTION)
+
+  -- Where the hovered piece (or the outfit's first locatable piece) is.
+  local map = UI.CreateSourceMap(panel)
+  map:SetPoint("BOTTOMLEFT", 8, 40)
+  map:SetPoint("BOTTOMRIGHT", -8, 40)
+  self.sourceMap = map
 
   -- Footer actions, primary action first.
   local tryAll = UI.CreateButton(panel, L.TRY_ON_ALL, 96, function()
@@ -216,6 +225,7 @@ end
 
 function ItemList:SetOutfit(outfit)
   self.outfit = outfit
+  self.hoveredItem = nil
   self.items = {}
   if outfit then
     for _, item in ipairs(outfit.items) do
@@ -246,9 +256,26 @@ function ItemList:SetPlaceFocus(key)
   self:Refresh(true)
 end
 
+--- Shows `item`'s source on the map; nil shows the outfit's first piece
+--- with a known position (or says there is none).
+function ItemList:ShowSource(item)
+  local map = self.sourceMap
+  if not map then return end
+  map:SetShown(self.outfit ~= nil)
+  self.hoveredItem = item
+  if not item then
+    for _, piece in ipairs(self.items or {}) do
+      if ns.Sources:GetLocatable(piece.id) then item = piece break end
+    end
+  end
+  local info = item and ns.Items:Get(item.id)
+  map:SetEntry(item and ns.Sources:GetLocatable(item.id), info and info.name or nil)
+end
+
 function ItemList:Refresh(keepScroll)
   self.list:SetData(self.items, keepScroll)
   self.empty:SetShown(#self.items == 0)
+  self:ShowSource(self.hoveredItem)
 
   if not self.outfit then
     self.progressText:SetText("")

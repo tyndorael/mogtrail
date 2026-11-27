@@ -219,7 +219,7 @@ Winter Veil Cheer, Goldshire Farmhand). New source kinds: crafted
 piece names.
 
 **Batch 3 (branch `phase3-batch3`):** one outfit per armor type from the
-drops of six new dungeons (12 outfits, names checked by validate), and
+drops of six new dungeons (11 outfits, all confirmed by validate), and
 zones for the new dungeons. Ruins of Lordaeron, City of Dalaran and The
 Drowned City are still empty: their guides give too few pieces per armor
 type. Searches found no verifiable classic items for autumn, spooky or

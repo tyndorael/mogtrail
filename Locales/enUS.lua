@@ -66,7 +66,7 @@ L.SOURCE_CLASSIC_HINT = "From original Classic loot tables. WoW Forever may have
 
 -- Source descriptions
 L.SOURCE_BOSS = "Drops from %s"
-L.SOURCE_TRASH = "Trash drop (BoE)"
+L.SOURCE_TRASH = "Trash drop"
 L.SOURCE_VENDOR = "Sold by %s"
 L.SOURCE_QUEST = "Quest reward: %s"
 L.SOURCE_OBJECT = "Found in a container"

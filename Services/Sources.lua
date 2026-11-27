@@ -113,14 +113,69 @@ local function npcIDFromGUID(guid)
   return unitType, tonumber(id)
 end
 
---- Name of the unit with `guid` if we can see it (target or mouseover).
-local function nameForGUID(guid)
+--- Unit token for `guid` if we can see that unit (target or mouseover).
+local function unitForGUID(guid)
   for _, unit in ipairs({ "target", "mouseover", "npc" }) do
     if UnitGUID(unit) == guid then
-      return UnitName(unit)
+      return unit
     end
   end
   return nil
+end
+
+---------------------------------------------------------------------------
+-- Boss or trash?
+---------------------------------------------------------------------------
+-- Loot only tells us the corpse's GUID, so remember which creatures were
+-- bosses while they were alive: the boss1..bossN units of an encounter,
+-- and the names of encounters that ended in a kill.
+
+local MAX_BOSS_UNITS = 5
+local NAMED_CLASSIFICATIONS = { worldboss = true, rare = true, rareelite = true }
+
+local bossGUIDs = {} -- [guid] = name, or true when the name was not known
+local bossNames = {} -- [name] = true
+
+local function rememberBossUnits()
+  for index = 1, MAX_BOSS_UNITS do
+    local unit = "boss" .. index
+    local ok, guid = pcall(UnitGUID, unit)
+    if ok and guid then
+      local name = UnitName(unit)
+      bossGUIDs[guid] = name or true
+      if name then bossNames[name] = true end
+    end
+  end
+end
+
+local function onEncounterEnd(_, _, encounterName, _, _, success)
+  if encounterName and (success == 1 or success == true) then
+    bossNames[encounterName] = true
+  end
+end
+
+local function isDeclaredBoss(link, name)
+  local itemID = Util.ItemIDFromLink(link)
+  for _, source in ipairs(ns.Outfits:GetDeclaredSources(itemID)) do
+    if source.kind == "boss" and source.npc == name then return true end
+  end
+  return false
+end
+
+--- kind ("boss" or "trash") and name for a looted creature. Named rares
+--- count as "boss" too: they are a specific creature worth naming.
+local function classifyCreature(guid, link)
+  local known = bossGUIDs[guid]
+  if type(known) == "string" then return "boss", known end
+
+  local unit = unitForGUID(guid)
+  local name = unit and UnitName(unit)
+  if name and (known or bossNames[name] or isDeclaredBoss(link, name)
+      or NAMED_CLASSIFICATIONS[UnitClassification(unit)]) then
+    return "boss", name
+  end
+  if known then return "boss", nil end
+  return "trash", nil
 end
 
 local function evictOldest(entries)
@@ -189,12 +244,16 @@ local function onLootReady()
     if seenKey and not seenThisLoot[seenKey] then
       seenThisLoot[seenKey] = true
       local unitType, npcID = npcIDFromGUID(guid)
-      local kind = (unitType == "GameObject") and "object" or "boss"
-      if unitType == "Creature" or unitType == "Vehicle" or unitType == "GameObject" then
+      if unitType == "GameObject" then
+        Sources:Record(link, withLocation({ kind = "object", npcID = npcID }))
+      elseif unitType == "Creature" or unitType == "Vehicle" then
+        local kind, name = classifyCreature(guid, link)
+        -- Trash is one entry per zone (no npcID), so many different mobs
+        -- dropping the same item do not push the bosses out.
         Sources:Record(link, withLocation({
           kind = kind,
-          npcID = npcID,
-          npc = (kind == "boss") and nameForGUID(guid) or nil,
+          npcID = (kind == "boss") and npcID or nil,
+          npc = name,
         }))
       end
     end
@@ -233,6 +292,10 @@ end
 function Sources:OnEnable()
   ns:RegisterEvent("LOOT_READY", onLootReady)
   ns:RegisterEvent("LOOT_CLOSED", function() wipe(seenThisLoot) end)
+  ns:RegisterEvent("INSTANCE_ENCOUNTER_ENGAGE_UNIT", rememberBossUnits)
+  ns:RegisterEvent("ENCOUNTER_START", rememberBossUnits)
+  ns:RegisterEvent("ENCOUNTER_END", onEncounterEnd)
+  ns:RegisterEvent("PLAYER_ENTERING_WORLD", function() wipe(bossGUIDs) end)
   ns:RegisterEvent("MERCHANT_SHOW", onMerchantShow)
   ns:RegisterEvent("QUEST_DETAIL", onQuestShown)
   ns:RegisterEvent("QUEST_COMPLETE", onQuestShown)

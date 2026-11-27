@@ -112,6 +112,67 @@ test("looting records a learned source that wins over declared data", function()
   eq(sources[1].x, nil, "no coords inside instances")
 end)
 
+local function loot(itemID, guid)
+  Mock.loot = { { link = Mock.ItemLink(itemID), guid = guid } }
+  Mock.FireEvent("LOOT_READY")
+  Mock.FireEvent("LOOT_CLOSED")
+end
+
+local function learnedEntries(itemID)
+  local list = {}
+  for _, entry in pairs(ns.db.learned[itemID] or {}) do list[#list + 1] = entry end
+  return list
+end
+
+test("trash mobs are labelled trash and merge into one entry per zone", function()
+  Mock.inInstance, Mock.zone = true, "Stratholme"
+  local monk = "Creature-0-1-2-3-10398-00001"
+  Mock.units = { target = { guid = monk, name = "Thuzadin Shadowcaster" } }
+  loot(16736, monk)
+  loot(16736, "Creature-0-1-2-3-10399-00002") -- another mob, not targeted
+
+  local entries = learnedEntries(16736)
+  eq(#entries, 1, "one trash entry")
+  eq(entries[1].kind, "trash", "kind")
+  eq(entries[1].npc, nil, "no mob name")
+  eq(entries[1].count, 2, "both kills counted")
+  eq(ns.Sources:Describe(entries[1]), "Trash drop · Stratholme", "describe trash")
+end)
+
+test("encounter boss units are named even when not targeted", function()
+  local baron = "Creature-0-1-2-3-10440-00003"
+  Mock.units = { boss1 = { guid = baron, name = "Baron Rivendare" } }
+  Mock.FireEvent("INSTANCE_ENCOUNTER_ENGAGE_UNIT")
+  Mock.units = {} -- boss dead, nothing targeted while looting
+  loot(20010, baron)
+
+  local entries = learnedEntries(20010)
+  eq(entries[1].kind, "boss", "kind")
+  eq(entries[1].npc, "Baron Rivendare", "name from boss unit")
+  eq(entries[1].npcID, 10440, "npc id")
+end)
+
+test("a killed encounter's name marks the looted corpse as a boss", function()
+  Mock.FireEvent("ENCOUNTER_END", 1, "Ramstein the Gorger", 1, 5, 1)
+  local ramstein = "Creature-0-1-2-3-10439-00004"
+  Mock.units = { target = { guid = ramstein, name = "Ramstein the Gorger" } }
+  loot(20011, ramstein)
+  eq(learnedEntries(20011)[1].kind, "boss", "boss by encounter name")
+  eq(learnedEntries(20011)[1].npc, "Ramstein the Gorger", "name")
+end)
+
+test("named rares in the open world are recorded by name", function()
+  Mock.inInstance, Mock.zone = false, "Western Plaguelands"
+  local rare = "Creature-0-1-2-3-1847-00005"
+  Mock.units = { target = { guid = rare, name = "Foulmane", classification = "rare" } }
+  loot(20012, rare)
+  local entry = learnedEntries(20012)[1]
+  eq(entry.kind, "boss", "kind")
+  eq(entry.npc, "Foulmane", "rare name")
+  eq(entry.x, 0.42, "open-world coords")
+  Mock.units = {}
+end)
+
 test("rings and other non-transmog items are ignored", function()
   Mock.loot = { { link = Mock.ItemLink(99999), guid = "Creature-0-1-2-3-99-1" } }
   Mock.FireEvent("LOOT_READY")

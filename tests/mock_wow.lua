@@ -208,6 +208,7 @@ function UnitClass() return "Warrior", "WARRIOR" end
 Mock.units = {}
 function UnitGUID(unit) return Mock.units[unit] and Mock.units[unit].guid end
 function UnitName(unit) return Mock.units[unit] and Mock.units[unit].name end
+function UnitClassification(unit) return Mock.units[unit] and (Mock.units[unit].classification or "normal") end
 Mock.zone, Mock.inInstance = "Elwynn Forest", false
 function GetRealZoneText() return Mock.zone end
 function IsInInstance() return Mock.inInstance end

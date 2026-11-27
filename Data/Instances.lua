@@ -18,9 +18,12 @@
   ----------
   Level ranges and zones come from fan sites (woweternity.com,
   mmonster.co); they disagree by a level or two. Zones are left out where
-  no source says where the entrance is. `/mogtrail probe` saves the
-  encounter journal's instances and entrances, which will replace these
-  guesses and add map coordinates.
+  no source says where the entrance is. Zones of the new dungeons are from
+  mmonster.co guides (2026-11-27): Hall of Thanes under the High Seat in
+  Ironforge, Dalaran by Lordamere Lake, The Drowned City on Gillijim's Isle,
+  Krol'dok in Riverglades, Blackmaw Hold under Darkwhisper Gorge.
+  Forever's encounter journal is empty, so map coordinates are learned in
+  game instead (Services/Entrances.lua).
 ]]
 local _, ns = ...
 
@@ -47,15 +50,15 @@ ns.Data.Instances = {
   STRAT    = { name = "Stratholme", kind = "dungeon", size = 5, levels = "58-60", zone = "Eastern Plaguelands", origin = "classic" },
 
   -- Dungeons new in Forever
-  HALL_OF_THANES   = { name = "Hall of Thanes", kind = "dungeon", size = 5, levels = "13-18", origin = "forever" },
+  HALL_OF_THANES   = { name = "Hall of Thanes", kind = "dungeon", size = 5, levels = "13-18", zone = "Ironforge", origin = "forever" },
   RUINS_LORDAERON  = { name = "Ruins of Lordaeron", kind = "dungeon", size = 5, levels = "15-20", zone = "Tirisfal Glades", origin = "forever" },
   EXCAVATION_SITE  = { name = "Excavation Site: Wetlands", kind = "dungeon", size = 5, levels = "24-29", zone = "Wetlands", origin = "forever" },
-  DALARAN          = { name = "City of Dalaran", kind = "dungeon", size = 5, levels = "28-33", origin = "forever" },
-  DROWNED_CITY     = { name = "The Drowned City", kind = "dungeon", size = 5, levels = "35-40", origin = "forever" },
-  KROLDOK          = { name = "Krol'dok Stronghold", kind = "dungeon", size = 5, levels = "40-45", origin = "forever" },
+  DALARAN          = { name = "City of Dalaran", kind = "dungeon", size = 5, levels = "28-33", zone = "Alterac Mountains", origin = "forever" },
+  DROWNED_CITY     = { name = "The Drowned City", kind = "dungeon", size = 5, levels = "35-40", zone = "Stranglethorn Vale", origin = "forever" },
+  KROLDOK          = { name = "Krol'dok Stronghold", kind = "dungeon", size = 5, levels = "40-45", zone = "Riverglades", origin = "forever" },
   ALCAZ_PRISON     = { name = "Alcaz Prison", kind = "dungeon", size = 5, levels = "48-53", zone = "Dustwallow Marsh", origin = "forever" },
-  BLACKMAW_HOLD    = { name = "Blackmaw Hold", kind = "dungeon", size = 5, levels = "55-60", origin = "forever" },
-  SHAPERS_TERRACE  = { name = "Shaper's Terrace", kind = "dungeon", size = 5, levels = "58-60", origin = "forever" },
+  BLACKMAW_HOLD    = { name = "Blackmaw Hold", kind = "dungeon", size = 5, levels = "55-60", zone = "Azshara", origin = "forever" },
+  SHAPERS_TERRACE  = { name = "Shaper's Terrace", kind = "dungeon", size = 5, levels = "58-60", zone = "Un'Goro Crater", origin = "forever" },
 
   -- Raids: Forever's first tier
   UBRS         = { name = "Upper Blackrock Spire", kind = "raid", size = 10, levels = "58-60", zone = "Blackrock Mountain", origin = "classic" },

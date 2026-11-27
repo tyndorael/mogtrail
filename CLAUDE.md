@@ -103,7 +103,7 @@ catalogue resolves. The mock fixes "today" at 2026-11-27 (`Mock.today`).
 sets (built-ins grouped by category), themes (tiles, then one theme's
 outfits), places (instances by kind and level, then outfits with a piece
 there), pieces (slot tiles, then every unique piece for that slot from
-`Outfits:Pieces`; click toggles it on the preview, hover feeds the source
+`Outfits:Pieces`; the preview goes solo (`Preview:SetSolo`: own gear off) and a click shows that piece alone, or adds it with Mix & match; hover feeds the source
 map), mine (favorites and saved looks). The list holds entries of kinds
 header / outfit / theme / place / slot / piece / back on fixed 44 px rows;
 `self.results` is only the outfits, `self.pieces` the pieces. Folded groups

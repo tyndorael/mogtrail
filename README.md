@@ -57,7 +57,7 @@ Put the printed number in the first line of `Mogtrail.toc` (`## Interface: <numb
 | You want to… | Do this |
 |---|---|
 | Open Mogtrail | Click the minimap button, type `/mogtrail` (or `/mtrail`), or bind a key in *Options › Key Bindings › AddOns* |
-| Browse | Pick a tab: **Sets** (grouped by dungeon, raid...; click a group title to fold it), **Themes** (beach, winter, knight...), **Places** (every dungeon and raid; open one to see what drops there), **Pieces** (pick a slot to see every known piece for it, click pieces to try them on one by one) or **Mine** (favorites and saved looks) |
+| Browse | Pick a tab: **Sets** (grouped by dungeon, raid...; click a group title to fold it), **Themes** (beach, winter, knight...), **Places** (every dungeon and raid; open one to see what drops there), **Pieces** (pick a slot to see every known piece for it; your own gear comes off and a click shows that piece alone, or adds it to the others with **Mix & match**) or **Mine** (favorites and saved looks) |
 | Find an outfit | Type in the search box. Untick **My class** to see every class; tick **Available now** to hide raids that are not open; click **Armor** to pick cloth, leather, mail or plate |
 | See it on you | Click an outfit; it is tried on automatically. Click **Try on all** to reset it |
 | Try one piece | Click the piece's row or its checkbox |

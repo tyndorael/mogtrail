@@ -535,7 +535,12 @@ end
 
 function OutfitList:SetMode(modeKey)
   if not MODE_BY_KEY[modeKey] then return end
+  local entering = modeKey == "pieces" and ns.db.ui.browse.mode ~= "pieces"
   ns.db.ui.browse.mode = modeKey
+  -- Pieces starts from a bare character (Mix & match keeps what is on).
+  if entering and not ns.db.ui.mixMode and UI.Preview.model then
+    UI.Preview:SetOutfit({})
+  end
   clearSearch(self)
   self:SyncControls()
   self:Refresh()
@@ -578,16 +583,19 @@ function OutfitList:CycleArmor(reset)
   self:Refresh()
 end
 
---- Pieces view click: Shift links the piece, Ctrl opens the dressing room,
---- otherwise it goes on the preview (or comes off if already on).
+--- Pieces view click: Shift links the piece, Ctrl opens the dressing room.
+--- Otherwise the undressed preview shows just this piece, or adds it to
+--- the others with Mix & match; clicking a piece that is on takes it off.
 function OutfitList:TogglePiece(piece)
   local link = ns.Items:GetLink(piece.id)
   if (IsShiftKeyDown() or IsControlKeyDown()) and HandleModifiedItemClick(link) then return end
   local preview = UI.Preview
   if preview:Has(piece.slot, piece.id) then
     preview:RemoveItem(piece.slot)
-  else
+  elseif ns.db.ui.mixMode then
     preview:SetItem(piece.slot, piece.id)
+  else
+    preview:SetOutfit({ piece })
   end
 end
 
@@ -736,6 +744,10 @@ function OutfitList:Refresh(keepScroll)
   -- The pieces pane dims pieces that do not come from the opened place.
   if UI.ItemList.frame then
     UI.ItemList:SetPlaceFocus(browse.mode == "places" and browse.place or nil)
+  end
+  -- In Pieces the character shows only the previewed pieces, no own gear.
+  if UI.Preview.model then
+    UI.Preview:SetSolo(browse.mode == "pieces")
   end
 end
 

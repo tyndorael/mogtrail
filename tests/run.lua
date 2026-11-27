@@ -656,8 +656,12 @@ end)
 test("pieces mode lists slots and tries pieces on one by one", function()
   local list = ns.UI.OutfitList
   local L = ns.L
+  local preview = ns.UI.Preview
   list:SetMode("pieces")
   eq(list.tabs.pieces._highlightLocked, true, "pieces tab highlighted")
+  eq(preview:IsEmpty(), true, "starts from a bare character")
+  eq(preview.model._dressed, false, "the player's own gear is off")
+  eq(preview.undressButton:IsEnabled(), false, "the undress toggle waits")
   eq(countKind(list, "slot"), #ns.Data.Slots.ORDER, "a tile per slot")
   eq(list.search.hint:GetText(), L.SEARCH_SLOTS, "searching slots")
   local chest = findEntry(list, "slot", "CHEST")
@@ -671,14 +675,25 @@ test("pieces mode lists slots and tries pieces on one by one", function()
 
   local entry = list.entries[2]
   local piece = entry.piece
-  local preview = ns.UI.Preview
-  preview:RemoveItem("CHEST")
   list:Activate(entry)
   eq(preview:Has("CHEST", piece.id), true, "click tries it on")
   eq(list.list.rows[2].selected:IsShown(), true, "row shows it is on")
   list:Activate(entry)
   eq(preview:Has("CHEST", piece.id), false, "click again takes it off")
   eq(list.list.rows[2].selected:IsShown(), false, "row shows it is off")
+
+  preview:SetItem("HEAD", 16731)
+  list:Activate(entry)
+  eq(preview:Has("CHEST", piece.id), true, "the clicked piece is on")
+  eq(preview:Has("HEAD", 16731), false, "alone: everything else comes off")
+  eq(preview.model._dressed, false, "still no own gear")
+
+  ns.db.ui.mixMode = true
+  preview:SetItem("HEAD", 16731)
+  list:Activate(list.entries[3])
+  eq(preview:Has("CHEST", list.entries[3].piece.id), true, "another chest replaces the first")
+  eq(preview:Has("HEAD", 16731), true, "with Mix & match the other pieces stay")
+  ns.db.ui.mixMode = false
 
   list.list.rows[2]:RunScript("OnEnter")
   eq(ns.UI.ItemList.hoveredItem, piece, "the source map follows the hovered piece")
@@ -688,6 +703,8 @@ test("pieces mode lists slots and tries pieces on one by one", function()
   list:Activate(list.entries[1])
   eq(ns.db.ui.browse.slot, nil, "back to the slots")
   list:SetMode("sets")
+  eq(preview.model._dressed, true, "own gear back outside Pieces")
+  eq(preview.undressButton:IsEnabled(), true, "undress toggle back")
 end)
 
 test("mix & match keeps pieces from the previous outfit", function()

@@ -9,6 +9,9 @@ local MinimapButton = ns:NewModule("MinimapButton")
 UI.MinimapButton = MinimapButton
 
 local ICON = "Interface\\Icons\\INV_Chest_Cloth_17"
+local BORDER = "Interface\\Minimap\\MiniMap-TrackingBorder"
+local BACKGROUND = "Interface\\Minimap\\UI-Minimap-Background"
+local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local EDGE_OFFSET = 10
 
 local function updatePosition(button)
@@ -36,16 +39,41 @@ local function createButton()
   button:RegisterForDrag("LeftButton")
   button:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 
-  local icon = button:CreateTexture(nil, "BACKGROUND")
-  icon:SetSize(20, 20)
-  icon:SetPoint("CENTER", 0, 1)
+  -- Same layout as the usual minimap buttons: a dark disc, the icon on top,
+  -- and the gold ring over both. The icon is square, so it is masked round
+  -- where the client allows it; otherwise its corners show past the ring.
+  local modern = ns.Compat.HasAddonCompartment()
+
+  local background = button:CreateTexture(nil, "BACKGROUND")
+  background:SetTexture(BACKGROUND)
+  local icon = button:CreateTexture(nil, "ARTWORK")
   icon:SetTexture(ICON)
-  icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
+  if modern then
+    background:SetSize(24, 24)
+    background:SetPoint("CENTER")
+    icon:SetSize(18, 18)
+    icon:SetPoint("CENTER")
+  else
+    background:SetSize(20, 20)
+    background:SetPoint("TOPLEFT", 7, -5)
+    icon:SetSize(17, 17)
+    icon:SetPoint("TOPLEFT", 7, -6)
+  end
+
+  if button.CreateMaskTexture and icon.AddMaskTexture then
+    local mask = button:CreateMaskTexture()
+    mask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints(icon)
+    icon:AddMaskTexture(mask)
+    button.iconMask = mask
+  end
 
   local border = button:CreateTexture(nil, "OVERLAY")
-  border:SetSize(53, 53)
+  border:SetSize(modern and 50 or 53, modern and 50 or 53)
   border:SetPoint("TOPLEFT")
-  border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+  border:SetTexture(BORDER)
+  button.icon, button.background, button.border = icon, background, border
 
   button:SetScript("OnClick", function() ns.UI.MainFrame:Toggle() end)
   button:SetScript("OnDragStart", function(self)

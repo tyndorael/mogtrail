@@ -36,7 +36,7 @@ read_globals = {
   -- Functions
   "date", "EJ_GetInstanceByIndex", "EJ_GetInstanceInfo", "EJ_GetNumTiers", "EJ_SelectTier",
   "GetAddOnMetadata", "GetContainerItemID", "GetContainerNumSlots", "GetInstanceInfo", "GetInventoryItemID",
-  "GetItemSetInfo", "GetLocale", "GetTime", "GetBuildInfo", "GetCoinTextureString", "GetCursorPosition",
+  "GetInventorySlotInfo", "GetItemSetInfo", "GetLocale", "GetTime", "GetBuildInfo", "GetCoinTextureString", "GetCursorPosition",
   "GetItemCount", "GetItemInfo", "GetItemInfoInstant", "GetLootSlotLink",
   "GetLootSourceInfo", "GetMerchantItemInfo", "GetMerchantItemLink",
   "GetMerchantNumItems", "GetNumLootItems", "GetNumQuestChoices",

@@ -261,7 +261,7 @@ end
 function ItemList:ShowSource(item)
   local map = self.sourceMap
   if not map then return end
-  map:SetShown(self.outfit ~= nil)
+  map:SetShown(self.outfit ~= nil or item ~= nil) -- item: hovered here or in Pieces
   self.hoveredItem = item
   if not item then
     for _, piece in ipairs(self.items or {}) do

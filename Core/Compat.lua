@@ -97,6 +97,16 @@ function Compat.GetMapArt(mapID)
   return layer, textures
 end
 
+--- Empty-slot icon of the character sheet for a slot name ("ChestSlot"),
+--- or the question mark when the client cannot say.
+function Compat.GetSlotTexture(slotName)
+  if slotName and GetInventorySlotInfo then
+    local ok, _, texture = pcall(GetInventorySlotInfo, slotName)
+    if ok and texture then return texture end
+  end
+  return 134400
+end
+
 --- Opens the world map at `mapID`. Returns false when there is none.
 function Compat.OpenWorldMap(mapID)
   if not WorldMapFrame then return false end

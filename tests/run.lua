@@ -286,6 +286,37 @@ test("collection status and missing filter", function()
   eq(#missing, #ns.Data.Outfits - 1, "complete outfits hidden by missing filter")
 end)
 
+test("pieces: every known piece for one slot, once each", function()
+  local chests = {}
+  for _, outfit in ipairs(ns.Data.Outfits) do
+    for _, item in ipairs(outfit.items) do
+      if item.slot == "CHEST" then chests[item.id] = true end
+    end
+  end
+  local expected, collected = 0, 0
+  for itemID in pairs(chests) do
+    expected = expected + 1
+    if Mock.collected[itemID] then collected = collected + 1 end
+  end
+
+  local pieces = ns.Outfits:Pieces("", { slot = "CHEST" })
+  eq(#pieces, expected, "every chest once")
+  for _, piece in ipairs(pieces) do eq(piece.slot, "CHEST", "slot of " .. piece.id) end
+  eq(ns.Outfits:PieceCounts({}).CHEST, expected, "count per slot")
+
+  local cloth = ns.Outfits:Pieces("", { slot = "CHEST", armor = "CLOTH" })
+  eq(#cloth > 0 and #cloth < expected, true, "armor filter narrows")
+  for _, piece in ipairs(cloth) do eq(piece.armor, "CLOTH", "cloth " .. piece.id) end
+
+  eq(collected > 0, true, "the valor chest was marked collected earlier")
+  eq(#ns.Outfits:Pieces("", { slot = "CHEST", missing = true }), expected - collected, "missing: per piece")
+
+  local valor = ns.Outfits:Pieces("valor", { slot = "CHEST" })
+  eq(#valor, 1, "outfit names are searchable")
+  eq(valor[1].id, 16730, "the valor breastplate")
+  eq(#ns.Outfits:Pieces("item 16730", { slot = "CHEST" }), 1, "item names are searchable")
+end)
+
 test("favorites sort first", function()
   ns.Outfits:ToggleFavorite("d1-dreadmist")
   local all = ns.Outfits:Query("", {})
@@ -471,7 +502,8 @@ end)
 
 local function findEntry(list, kind, key)
   for index, entry in ipairs(list.entries) do
-    local entryKey = entry.key or (entry.theme and entry.theme.key) or (entry.outfit and entry.outfit.id)
+    local entryKey = entry.key or entry.slot or (entry.theme and entry.theme.key)
+      or (entry.outfit and entry.outfit.id) or (entry.piece and entry.piece.id)
     if entry.kind == kind and entryKey == key then return entry, index end
   end
   return nil
@@ -618,6 +650,43 @@ test("mine mode shows favorites and explains when empty", function()
   eq(#list.results, 1, "the favorite")
   eq(list.empty:IsShown(), false, "no empty state")
   ns.Outfits:ToggleFavorite("d1-devout")
+  list:SetMode("sets")
+end)
+
+test("pieces mode lists slots and tries pieces on one by one", function()
+  local list = ns.UI.OutfitList
+  local L = ns.L
+  list:SetMode("pieces")
+  eq(list.tabs.pieces._highlightLocked, true, "pieces tab highlighted")
+  eq(countKind(list, "slot"), #ns.Data.Slots.ORDER, "a tile per slot")
+  eq(list.search.hint:GetText(), L.SEARCH_SLOTS, "searching slots")
+  local chest = findEntry(list, "slot", "CHEST")
+  eq(chest.count, ns.Outfits:PieceCounts(list:QueryFilters()).CHEST, "chest count")
+
+  list:Activate(chest)
+  eq(ns.db.ui.browse.slot, "CHEST", "slot opened")
+  eq(list.entries[1].kind, "back", "back row first")
+  eq(#list.pieces, chest.count, "every chest listed")
+  eq(list.search.hint:GetText(), L.SEARCH_PIECES, "searching pieces now")
+
+  local entry = list.entries[2]
+  local piece = entry.piece
+  local preview = ns.UI.Preview
+  preview:RemoveItem("CHEST")
+  list:Activate(entry)
+  eq(preview:Has("CHEST", piece.id), true, "click tries it on")
+  eq(list.list.rows[2].selected:IsShown(), true, "row shows it is on")
+  list:Activate(entry)
+  eq(preview:Has("CHEST", piece.id), false, "click again takes it off")
+  eq(list.list.rows[2].selected:IsShown(), false, "row shows it is off")
+
+  list.list.rows[2]:RunScript("OnEnter")
+  eq(ns.UI.ItemList.hoveredItem, piece, "the source map follows the hovered piece")
+  list.list.rows[2]:RunScript("OnLeave")
+  eq(ns.UI.ItemList.hoveredItem, nil, "and lets go")
+
+  list:Activate(list.entries[1])
+  eq(ns.db.ui.browse.slot, nil, "back to the slots")
   list:SetMode("sets")
 end)
 

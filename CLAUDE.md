@@ -99,13 +99,17 @@ filters by category, armor, theme, instance (any piece from there) and
 later than `Util.Today()`) or unannounced. A test checks every key in the
 catalogue resolves. The mock fixes "today" at 2026-11-27 (`Mock.today`).
 
-**Browse UI** (`UI/OutfitList.lua`). Four modes in `db.ui.browse.mode`:
+**Browse UI** (`UI/OutfitList.lua`). Five modes in `db.ui.browse.mode`:
 sets (built-ins grouped by category), themes (tiles, then one theme's
 outfits), places (instances by kind and level, then outfits with a piece
-there), mine (favorites and saved looks). The list holds entries of kinds
-header / outfit / theme / place / back on fixed 44 px rows; `self.results`
-is only the outfits. Folded groups are `db.ui.collapsed[key]`; the opened
-theme/place is `browse.theme` / `browse.place`. Filters: my class, missing,
+there), pieces (slot tiles, then every unique piece for that slot from
+`Outfits:Pieces`; click toggles it on the preview, hover feeds the source
+map), mine (favorites and saved looks). The list holds entries of kinds
+header / outfit / theme / place / slot / piece / back on fixed 44 px rows;
+`self.results` is only the outfits, `self.pieces` the pieces. Folded groups
+are `db.ui.collapsed[key]`; the opened theme/place/slot is `browse.theme` /
+`browse.place` / `browse.slot`. In pieces the `missing` filter applies per
+piece, not per outfit. Filters: my class, missing,
 available now (`hideUnavailable`), armor (cycle button, right-click resets).
 In places mode `ItemList:SetPlaceFocus` dims pieces not from that place
 (`Sources:ComesFrom`). Saving a look switches to Mine (`Reveal`).

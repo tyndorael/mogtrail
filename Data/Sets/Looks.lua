@@ -3,9 +3,10 @@
   theme. Schema: Data/Catalogue.lua.
 
   Every item is a classic item whose ID, name and slot were read on
-  warcraft.wiki.gg (2026-11-27). The wiki rarely says whether an item
-  existed in patch 1.12, so `name` is kept on each piece: /mogtrail
-  validate reports any piece the client lacks or names differently.
+  warcraft.wiki.gg, and `name` is kept on each piece so /mogtrail validate
+  reports any piece the client lacks or names differently. All pieces were
+  confirmed in the Forever client on 2026-11-27 (the sash's name is the
+  client's spelling).
 ]]
 local _, ns = ...
 
@@ -42,7 +43,7 @@ Catalogue.Add {
     items = {
       { id = 12185, slot = "HEAD",  name = "Bloodsail Admiral's Hat", source = quest("Avast Ye, Admiral!") },
       { id = 6796,  slot = "SHIRT", name = "Red Swashbuckler's Shirt", source = crafted("Tailoring", 175) },
-      { id = 3344,  slot = "WAIST", name = "Captain Sanders' Sash",
+      { id = 3344,  slot = "WAIST", name = "Captain Sander's Sash",
         source = quest("Captain Sanders' Hidden Treasure") },
       { id = 14171, slot = "LEGS",  name = "Buccaneer's Pants", source = world() },
       { id = 14174, slot = "FEET",  name = "Buccaneer's Boots", source = world() },

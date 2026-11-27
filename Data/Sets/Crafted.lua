@@ -57,6 +57,8 @@ Catalogue.Add {
   }),
   craftedSet({ id = "black-dragon-mail", name = "Black Dragon Mail", armor = "MAIL", itemSet = 489,
                themes = { "fire" }, tags = { "Leatherworking" } }, LEATHERWORKING, {
-    { 15051, "SHOULDER" }, { 15050, "CHEST" }, { 15052, "LEGS" }, { 16984, "FEET" },
+    -- Black Dragonscale Boots (16984) look the part but are not in this
+    -- item set in the client (checked in game 2026-11-27).
+    { 15051, "SHOULDER" }, { 15050, "CHEST" }, { 15052, "LEGS" },
   }),
 }

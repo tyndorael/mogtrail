@@ -100,6 +100,7 @@ local function wireMessages()
 
   ns:On("PREVIEW_CHANGED", function()
     UI.ItemList:Refresh(true)
+    UI.OutfitList:OnPreviewChanged()
   end)
 
   local function refreshAll()

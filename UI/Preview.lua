@@ -59,6 +59,16 @@ function Preview:IsEmpty()
   return next(self.slots) == nil
 end
 
+--- Solo: the player's own gear stays off, whatever the Undress toggle
+--- says, so the previewed pieces are seen alone (the Pieces view).
+function Preview:SetSolo(solo)
+  solo = solo and true or false
+  if self.solo == solo then return end
+  self.solo = solo
+  if self.RefreshUndressButton then self.RefreshUndressButton() end
+  self:Render()
+end
+
 ---------------------------------------------------------------------------
 -- Rendering
 ---------------------------------------------------------------------------
@@ -70,7 +80,7 @@ end
 local function applyOutfit(self)
   local model = self.model
   model:Undress()
-  if not ns.db.ui.undressed then
+  if not (ns.db.ui.undressed or self.solo) then
     model:Dress()
   end
   for _, itemID in pairs(self.slots) do
@@ -210,14 +220,20 @@ function Preview:Create(parent)
   undress:SetPoint("LEFT", reset, "RIGHT", 6, 0)
   local function refreshUndressLabel()
     undress:SetText(ns.db.ui.undressed and L.MY_GEAR or L.UNDRESS)
+    -- In solo (Pieces) the gear is off anyway, so the toggle waits.
+    undress:SetEnabled(not self.solo)
   end
+  self.RefreshUndressButton = refreshUndressLabel
   undress:SetScript("OnClick", function()
     ns.db.ui.undressed = not ns.db.ui.undressed
     refreshUndressLabel()
     self:Render()
   end)
-  UI.SetTooltip(undress, function() return undress:GetText() end, L.UNDRESS_HINT)
+  UI.SetTooltip(undress, function() return undress:GetText() end, function()
+    return self.solo and L.UNDRESS_SOLO_HINT or L.UNDRESS_HINT
+  end)
   refreshUndressLabel()
+  self.undressButton = undress
 
   local mix = UI.CreateCheckbox(panel, L.MIX_MODE, function(checked)
     ns.db.ui.mixMode = checked

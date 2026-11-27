@@ -39,10 +39,18 @@ local BACKDROP_TEMPLATE = BackdropTemplateMixin and "BackdropTemplate" or nil
 
 --- Attaches a tooltip. `title`/`body` may be strings or functions(frame)
 --- returning strings, so the text can follow state (e.g. favorite on/off).
+--- Text from a string, or from a function(frame) that may return nil.
+--- (Not `f and f(frame) or f`: that hands back the function when it
+--- returns nil, and GameTooltip:SetText errors on a function.)
+local function resolveText(value, frame)
+  if type(value) == "function" then return value(frame) end
+  return value
+end
+
 function UI.SetTooltip(frame, title, body, anchor)
   frame:HookScript("OnEnter", function(self)
-    local titleText = type(title) == "function" and title(self) or title
-    local bodyText = type(body) == "function" and body(self) or body
+    local titleText = resolveText(title, self)
+    local bodyText = resolveText(body, self)
     if not titleText then return end
     GameTooltip:SetOwner(self, anchor or "ANCHOR_RIGHT")
     GameTooltip:SetText(titleText, 1, 1, 1)

@@ -29,7 +29,7 @@ read_globals = {
 
   -- Frames, mixins and widgets
   "AddonCompartmentFrame", "BackdropTemplateMixin", "CreateFrame", "DEFAULT_CHAT_FRAME", "GameTooltip",
-  "GameTooltip_Hide", "Item", "ItemRefTooltip", "Minimap", "Mixin",
+  "GameTooltip_Hide", "Item", "ItemRefTooltip", "Minimap", "Mixin", "OpenWorldMap", "ShowUIPanel", "WorldMapFrame",
   "TooltipDataProcessor", "UIParent", "UiMapPoint", "Enum",
   "StaticPopup_Show", "HandleModifiedItemClick", "PlaySound", "SOUNDKIT",
 

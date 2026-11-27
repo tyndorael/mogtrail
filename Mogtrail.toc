@@ -41,6 +41,7 @@ UI\Widgets.lua
 UI\ScrollList.lua
 UI\Preview.lua
 UI\OutfitList.lua
+UI\SourceMap.lua
 UI\ItemList.lua
 UI\Options.lua
 UI\MainFrame.lua

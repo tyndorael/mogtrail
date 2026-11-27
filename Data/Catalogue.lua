@@ -43,7 +43,7 @@ ns.Data.Catalogue = Catalogue
 ns.Data.Outfits = {}
 
 -- Display order.
-Catalogue.CATEGORIES = { "dungeon", "raid", "pvp", "crafted", "world", "holiday", "look" }
+Catalogue.CATEGORIES = { "dungeon", "raid", "pvp", "crafted", "world", "holiday", "look", "discovered" }
 Catalogue.ARMOR = { "CLOTH", "LEATHER", "MAIL", "PLATE" }
 Catalogue.STATUSES = { "live", "upcoming", "unannounced" }
 Catalogue.SOURCE_KINDS = { "boss", "trash", "vendor", "quest", "crafted", "object", "world" }

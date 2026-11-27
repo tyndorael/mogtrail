@@ -66,6 +66,7 @@ Put the printed number in the first line of `Mogtrail.toc` (`## Interface: <numb
 | Combine outfits | Tick **Mix & match**, click several outfits or pieces, then **Save look** |
 | Link / dress-up a piece | Shift-click a row to link it in chat; Ctrl-click it to open the Blizzard dressing room |
 | Mark a favorite | Click the ★ on an outfit row (favorites are listed first, and under **Mine**) |
+| Find sets nobody has published | Just play: when you hover, loot, carry, wear or see at a vendor a piece of a set Mogtrail does not know, it adds the set under **Sets › Discovered** with the pieces seen so far |
 | Close | Esc |
 
 ### Source labels
@@ -81,9 +82,9 @@ Bosses inside dungeons have no world coordinates. Once you have walked into that
 ```
 /mogtrail           open or close the window
 /mogtrail minimap   show or hide the minimap button
-/mogtrail learn     turn source learning on or off
+/mogtrail learn     turn source and set learning on or off
 /mogtrail tooltip   turn tooltip source lines on or off
-/mogtrail forget    forget every learned source (asks first)
+/mogtrail forget    forget every learned source and set (asks first)
 /mogtrail probe     check what this game client supports
 /mogtrail validate  check the outfit catalogue against the game's items
 ```
@@ -111,7 +112,7 @@ Catalogue.Add {
 }
 ```
 
-Item IDs are the numbers in a Wowhead item URL, or you can get one in game with `/dump GetItemInfoInstant("[shift-click item]")`. Run `/mogtrail validate` in game after adding outfits: it reports IDs that don't exist, wrong slots and pieces outside the item set.
+Item IDs are the numbers in a Wowhead item URL, or you can get one in game with `/dump C_Item.GetItemInfoInstant("[shift-click item]")`. Run `/mogtrail validate` in game after adding outfits: it reports IDs that don't exist, wrong slots and pieces outside the item set.
 
 ## Development
 
@@ -142,7 +143,7 @@ Core/
   Commands.lua       slash commands
 Locales/enUS.lua     every user-facing string (copy to translate)
 Data/                slots, instances, themes, catalogue schema, Sets/ (outfits; data only)
-Services/            game logic, no UI: Items, Collection, Outfits, Sources, Entrances, Waypoints,
+Services/            game logic, no UI: Items, Collection, ItemSets, Outfits, Sources, Entrances, Waypoints,
                      Diagnostics (/mogtrail probe and validate)
 UI/                  Widgets (design tokens), ScrollList, Preview, OutfitList, ItemList,
                      Options, MainFrame, MinimapButton, Tooltip

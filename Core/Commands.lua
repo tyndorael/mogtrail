@@ -38,6 +38,7 @@ StaticPopupDialogs.MOGTRAIL_FORGET_SOURCES = {
   button2 = CANCEL,
   OnAccept = function()
     ns.Sources:ForgetAll()
+    ns.ItemSets:ForgetAll()
     Util.Print(L.LEARNED_RESET)
   end,
   timeout = 0,

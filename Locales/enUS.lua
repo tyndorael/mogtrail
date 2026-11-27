@@ -67,6 +67,9 @@ L.CATEGORY_CRAFTED = "Crafted"
 L.CATEGORY_WORLD = "World"
 L.CATEGORY_HOLIDAY = "Holiday"
 L.CATEGORY_LOOK = "Look"
+L.CATEGORY_DISCOVERED = "Discovered"
+L.DISCOVERED_TAG = "Seen in game"
+L.UNKNOWN_SET = "Item set %d"
 L.ARMOR_CLOTH = "Cloth"
 L.ARMOR_LEATHER = "Leather"
 L.ARMOR_MAIL = "Mail"
@@ -179,8 +182,8 @@ L.OPTIONS = "Options"
 
 -- Options
 L.OPT_MINIMAP = "Show minimap button"
-L.OPT_LEARN = "Learn item sources while I play"
-L.OPT_LEARN_HINT = "Remember which creature, vendor or quest gave each transmog item, and where."
+L.OPT_LEARN = "Learn item sources and sets while I play"
+L.OPT_LEARN_HINT = "Remember which creature, vendor or quest gave each transmog item, and where, and which sets the items you see belong to."
 L.OPT_TOOLTIP = "Show sources in item tooltips"
 L.OPT_AUTO_TRY = "Try on outfits when selected"
 
@@ -189,8 +192,8 @@ L.MINIMAP_LEFT = "Left-click: open Mogtrail"
 L.MINIMAP_DRAG = "Drag: move this button"
 L.WAYPOINT_SET = "Waypoint set: %s (%s)"
 L.WAYPOINT_FALLBACK = "%s is at %s in %s. Install TomTom for arrow navigation."
-L.LEARNED_RESET = "Forgot all learned item sources."
-L.FORGET_PROMPT = "Forget every item source Mogtrail has learned?\nThis cannot be undone."
+L.LEARNED_RESET = "Forgot all learned item sources and sets."
+L.FORGET_PROMPT = "Forget every item source and set Mogtrail has learned?\nThis cannot be undone."
 L.SETTING_ON = "%s: on"
 L.SETTING_OFF = "%s: off"
 
@@ -205,7 +208,10 @@ L.PROBE_LABEL_BUILD = "Client build"
 L.PROBE_LABEL_COLLECTION = "Transmog collection"
 L.PROBE_LABEL_SETS = "Transmog sets"
 L.PROBE_LABEL_CATALOGUE = "Catalogue in client sets"
-L.PROBE_LABEL_MAP = "Map art (for the source map)"
+L.PROBE_LABEL_SET_NAMES = "Item set names"
+L.PROBE_SET_NAMES = "item set 189 is \"%s\""
+L.PROBE_SET_NAMES_NONE = "no name for item set 189: learned sets show as \"Item set <number>\""
+L.PROBE_LABEL_MAP ="Map art (for the source map)"
 L.PROBE_LABEL_JOURNAL = "Encounter journal"
 L.PROBE_LABEL_INSTANCES = "Journal instances"
 L.PROBE_LABEL_ENTRANCES = "Dungeon entrances"
@@ -236,7 +242,8 @@ L.VALIDATE_NOT_RELEASED = "%d pieces from raids not open yet are not in the game
 L.VALIDATE_UNCHECKED ="%d pieces had not loaded, so their item set was not checked. Run it again."
 L.VALIDATE_ITEM_SET = "catalogue says item set %d, client says %s"
 L.VALIDATE_NO_SET = "no item set"
-L.VALIDATE_NAME = "catalogue says \"%s\", client says \"%s\""
+L.VALIDATE_ARMOR = "catalogue says %s, client says %s"
+L.VALIDATE_NAME ="catalogue says \"%s\", client says \"%s\""
 L.VALIDATE_MORE = "...and %d more."
 L.VALIDATE_MISSING = "not in this client"
 L.VALIDATE_SLOT = "client says it is a %s piece"
@@ -247,7 +254,7 @@ L.HELP = {
   "/mogtrail minimap - show or hide the minimap button",
   "/mogtrail learn - turn source learning on or off",
   "/mogtrail tooltip - turn tooltip source lines on or off",
-  "/mogtrail forget - forget every learned item source",
+  "/mogtrail forget - forget every learned item source and set",
   "/mogtrail probe - check what this game client supports",
   "/mogtrail validate - check the outfit catalogue against the game's items",
 }

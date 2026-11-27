@@ -24,7 +24,7 @@ read_globals = {
   "strsplit", "tinsert", "wipe", "time", "geterrorhandler",
 
   -- C_ namespaces
-  "C_AddOns", "C_EncounterJournal", "C_EventUtils", "C_Item", "C_Map", "C_SuperTrack",
+  "C_AddOns", "C_Container", "C_EncounterJournal", "C_EventUtils", "C_Item", "C_Map", "C_SuperTrack",
   "C_Timer", "C_TransmogCollection", "C_TransmogSets",
 
   -- Frames, mixins and widgets
@@ -35,7 +35,8 @@ read_globals = {
 
   -- Functions
   "date", "EJ_GetInstanceByIndex", "EJ_GetInstanceInfo", "EJ_GetNumTiers", "EJ_SelectTier",
-  "GetAddOnMetadata", "GetInstanceInfo", "GetLocale", "GetTime", "GetBuildInfo", "GetCoinTextureString", "GetCursorPosition",
+  "GetAddOnMetadata", "GetContainerItemID", "GetContainerNumSlots", "GetInstanceInfo", "GetInventoryItemID",
+  "GetItemSetInfo", "GetLocale", "GetTime", "GetBuildInfo", "GetCoinTextureString", "GetCursorPosition",
   "GetItemCount", "GetItemInfo", "GetItemInfoInstant", "GetLootSlotLink",
   "GetLootSourceInfo", "GetMerchantItemInfo", "GetMerchantItemLink",
   "GetMerchantNumItems", "GetNumLootItems", "GetNumQuestChoices",

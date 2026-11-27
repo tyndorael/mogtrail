@@ -8,8 +8,9 @@
                         catalogue: transmog sets with item IDs, and the
                         journal's instances and their entrances.
     /mogtrail validate  every catalogue item exists, sits in the slot we
-                        declared, has an appearance and belongs to the
-                        outfit's item set.
+                        declared, has an appearance, matches the outfit's
+                        armor type (cloaks excepted) and item set, and has
+                        the name the data gives, when it gives one.
 
   Results print to chat and are kept in MogtrailDB.diagnostics, which WoW
   writes to SavedVariables\Mogtrail.lua on /reload or logout, so they can be
@@ -225,6 +226,13 @@ local function checkCatalogueInSets()
   return true, L.PROBE_CROSS:format(item.id, table.concat(names, ", "))
 end
 
+--- Can the client name an item set? Uses Battlegear of Valor (189).
+local function checkSetNames()
+  local name = Compat.GetItemSetName(189)
+  if not name then return false, L.PROBE_SET_NAMES_NONE end
+  return true, L.PROBE_SET_NAMES:format(name)
+end
+
 local function checkMapArt()
   if not (C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayerTextures) then
     return false, L.PROBE_MISSING
@@ -298,6 +306,7 @@ function Diagnostics:Probe()
     { "collection", L.PROBE_LABEL_COLLECTION, checkCollection },
     { "sets", L.PROBE_LABEL_SETS, function() return checkSets(sets) end },
     { "catalogue", L.PROBE_LABEL_CATALOGUE, checkCatalogueInSets },
+    { "setNames", L.PROBE_LABEL_SET_NAMES, checkSetNames },
     { "mapArt", L.PROBE_LABEL_MAP, checkMapArt },
     { "journal", L.PROBE_LABEL_JOURNAL, checkEncounterJournal },
     { "instances", L.PROBE_LABEL_INSTANCES, function() return checkJournalInstances(instances) end },
@@ -346,6 +355,11 @@ local function checkItem(item, outfit, report)
   end
   if C_TransmogCollection and C_TransmogCollection.GetItemInfo and not Compat.GetItemAppearance(item.id) then
     return L.VALIDATE_NO_APPEARANCE
+  end
+  -- Cloaks count as cloth for every class, and shirts have no armor type.
+  local armor = outfit.armor and item.slot ~= "BACK" and Compat.GetArmorType(item.id)
+  if armor and armor ~= outfit.armor then
+    return L.VALIDATE_ARMOR:format(L["ARMOR_" .. outfit.armor], L["ARMOR_" .. armor])
   end
   -- Names in the data are English, so only English clients can compare.
   local clientName = item.name and GetLocale():sub(1, 2) == "en" and Compat.GetItemInfo(item.id)

@@ -60,7 +60,7 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
 |---|---|
 | `Core/` | Init (namespace, modules, events, messages, saved vars), Compat, Util, Commands |
 | `Data/` | `Slots.lua` (slot keys, equipLoc map), `Instances.lua` (dungeons and raids by key), `Themes.lua` (theme registry), `Catalogue.lua` (schema, vocabulary, `Catalogue.Add`, source helpers), `Sets/*.lua` (outfits, data only) |
-| `Services/` | Items (async item cache), Collection, Outfits (catalogue, search, favorites, custom outfits), Sources (learned + declared sources), Entrances (learned dungeon entrances), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
+| `Services/` | Items (async item cache), Collection, ItemSets (learned item sets), Outfits (catalogue, search, favorites, custom outfits), Sources (learned + declared sources), Entrances (learned dungeon entrances), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
 | `UI/` | Widgets (design tokens, factories), ScrollList (virtualized list), Preview, OutfitList, ItemList, Options, MainFrame, MinimapButton, Tooltip |
 | `tests/` | `mock_wow.lua` (fake client), `run.lua` (smoke tests), `setup-lua51.sh` |
 
@@ -79,7 +79,8 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
   every empty state says what to do next; delete and forget ask first; Shift-click
   links, Ctrl-click opens the dressing room; Esc closes.
 - **Data vs logic:** `Data/` holds data only. Item IDs come from Wowhead URLs
-  or `/dump GetItemInfoInstant("[item]")` in game.
+  or `/dump C_Item.GetItemInfoInstant("[item]")` in game (Forever has no
+  global `GetItemInfo`/`GetItemInfoInstant`; only `C_Item`, which Compat uses).
 - New behaviour gets a smoke test. The mock accepts any widget method
   silently, so assert on state, not on "it didn't crash".
 
@@ -134,6 +135,18 @@ returns (seen in game 2026-11-27: C stack overflow). `ApplyOutfit` sets
 `Preview.applying` so the nested `OnModelLoaded` only marks the model ready.
 `OnHide` invalidates the model so it reloads with current gear.
 
+**Learned item sets** (`Services/ItemSets.lua`). The client gives each
+item's set ID (`Compat.GetItemSetID`, GetItemInfo's 16th return). Pieces
+seen in tooltips, loot, bags, worn gear and vendors whose set is not in
+the catalogue are stored in `MogtrailDB.learnedSets[setID]` (name from
+`Compat.GetItemSetName`, armor from the item's subclass, one item per
+slot, first wins). `Outfits:All()` appends them as `category = "discovered"`
+outfits with id `set-<setID>`; `Outfits:Rebuild()` refreshes the indexes.
+Follows the "learn sources" option; `/mogtrail forget` clears them too.
+ItemSets loads before Outfits so its outfits exist when indexes build.
+Confirmed in game 2026-11-27: the client names sets (set 189 "Battlegear of
+Valor") and learned set 2135 "Krol'dok Battlegear" (plate) from a helmet link.
+
 **Entrances** (`Services/Entrances.lua`). Forever's encounter journal is
 empty, so entrances are learned: outdoors, the player's position is sampled
 every second (`C_Timer.NewTicker`); on `PLAYER_ENTERING_WORLD` into a
@@ -157,7 +170,8 @@ which client APIs exist (build vs `EXPECTED_INTERFACE`, transmog collection
 and sets, map art, encounter journal, events, tooltip path) and, when
 `C_TransmogSets` works, saves every set with its item IDs.
 `/mogtrail validate` checks each built-in catalogue item exists, matches its
-declared slot and has an appearance. Both save to `MogtrailDB.diagnostics`
+declared slot, has an appearance, matches the outfit's armor type (not for
+cloaks) and item set, and has its declared English name. Both save to `MogtrailDB.diagnostics`
 (`probe`, `sets`, `validate`), so the user can send the SavedVariables file
 instead of screenshots. This module may read `C_*` namespaces directly;
 feature code still goes through Compat. `docs/PLAN.md` is the roadmap these
@@ -177,7 +191,7 @@ custom outfits, collection tracking, source learning, waypoints, tooltips,
 minimap button, options, key binding, slash commands (`/mogtrail`, `/mtrail`).
 Catalogue: Dungeon Set 1 (9 sets) and Dungeon Set 2 (9, quest upgrades) in `Data/Sets/Dungeons.lua`; Hyjal Tier 1 (14 sets, no druid yet, bosses unknown until the raid opens 2026-12-09) in `Data/Sets/Raids.lua`. Validate (2026-11-27): all 144 D1 and D2 pieces match IDs, slots and item sets; all 84 Hyjal pieces are not in the client yet (raid opens 2026-12-09; Wowhead item pages 404 too), so validate counts them as `notReleased` and the pieces pane says "Not in the game yet". Re-run validate after the raid opens.
 Batch 2 (validated in game 2026-11-27: every piece exists; Black Dragonscale Boots dropped as not in their item set; the sash name fixed to the client spelling): 9 classic dungeon sets for any class of an armor type (Deadmines, Wailing Caverns, Scarlet Monastery, BRD, Ironweave, four Scholomance sets), 8 classic crafted sets in `Data/Sets/Crafted.lua`, and 5 suggested looks in `Data/Sets/Looks.lua` (beach, pirate, noble, Winter Veil, commoner). Look pieces carry `name`; validate compares it with the client's name on English clients. Themes with no outfit yet: autumn, spooky, desert.
-Batch 3 (validated in game 2026-11-27, no problems): `Data/Sets/ForeverDungeons.lua` groups each new Forever dungeon's drops into one outfit per armor type (Hall of Thanes, Excavation Site, Krol'dok, Alcaz Prison, Blackmaw Hold, Shaper's Terrace;  11 outfits, every piece named for validate). No full set from the new dungeons is published yet. No verified classic items found for autumn, spooky or desert looks.
+Batch 3 (validated in game 2026-11-27, no problems): `Data/Sets/ForeverDungeons.lua` groups each new Forever dungeon's drops into one outfit per armor type (Hall of Thanes, Excavation Site, Krol'dok, Blackmaw Hold, Shaper's Terrace; 10 outfits, every piece named for validate). The guides listed some plate as mail; validate's armor check found 9 such pieces and the outfits were regrouped by the client's armor types (Alcaz Prison has no outfit with 3 pieces of one type). No full set from the new dungeons is published yet. No verified classic items found for autumn, spooky or desert looks.
 
 **First live run (2026-11-27, `/mogtrail probe` + `validate`)** on client
 1.60.1 build 71139:
@@ -220,6 +234,8 @@ Smaller known issues, not fixed:
 ## Debugging in game
 
 - `/console scriptErrors 1` shows Lua errors (off by default).
+- `/reload` reloads changed files, but a file newly added to `Mogtrail.toc`
+  loads only after a game restart.
 - `/reload` reloads the addon after edits; `/etrace` shows events as they fire;
   `/fstack` names the frame under the mouse; `/dump <expr>` prints a value.
 - Saved data: `<WoW>\_forever_\WTF\Account\<ACCOUNT>\SavedVariables\Mogtrail.lua`,

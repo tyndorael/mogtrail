@@ -56,4 +56,4 @@ read_globals = {
 -- Long user-facing sentences are clearer unwrapped.
 files["Locales/"] = { max_line_length = false }
 -- The test harness defines a fake WoW API.
-files["tests/"] = { std = "+lua54", globals = { "_G" }, allow_defined_top = true, ignore = { "11.", "12.", "21." } }
+files["tests/"] = { std = "lua51", globals = { "_G" }, allow_defined_top = true, ignore = { "11.", "12.", "21." } }

@@ -106,12 +106,13 @@ Item IDs are the numbers in a Wowhead item URL, or you can get one in game with 
 ## Development
 
 ```bash
-brew install luacheck   # once
-luacheck .              # lint (WoW globals are declared in .luacheckrc)
-lua tests/run.lua       # smoke tests against a fake WoW API
+brew install luacheck               # once
+sh tests/setup-lua51.sh             # once: builds Lua 5.1, the Lua WoW runs, into tests/.lua51/
+luacheck .                          # lint (WoW globals are declared in .luacheckrc)
+tests/.lua51/bin/lua tests/run.lua  # smoke tests against a fake WoW API
 ```
 
-`tests/mock_wow.lua` is a small fake client. It loads the real files in `.toc` order, fires `ADDON_LOADED` and `PLAYER_LOGIN`, and then drives the services and the UI: search, filters, looting, vendors, waypoints, tooltips, saving and deleting outfits, and slash commands. It catches load-order mistakes, nil access and logic bugs. It does **not** replace testing in the real client.
+`tests/mock_wow.lua` is a small fake client. It loads the real files in `.toc` order, fires `ADDON_LOADED` and `PLAYER_LOGIN`, and then drives the services and the UI: search, filters, looting, vendors, waypoints, tooltips, saving and deleting outfits, and slash commands. It catches load-order mistakes, nil access and logic bugs. The tests refuse to run on Lua newer than 5.1, because newer versions behave differently from the game (no `unpack` or `math.atan2`, stricter number formatting). It does **not** replace testing in the real client.
 
 Releases: push a git tag and run the [BigWigs packager](https://github.com/BigWigsMods/packager). `.pkgmeta` leaves the tests and tooling out of the zip.
 
@@ -130,7 +131,7 @@ Data/                slots, outfit catalogue (data only, no logic)
 Services/            game logic, no UI: Items, Collection, Outfits, Sources, Waypoints
 UI/                  Widgets (design tokens), ScrollList, Preview, OutfitList, ItemList,
                      Options, MainFrame, MinimapButton, Tooltip
-tests/               fake WoW API + smoke tests
+tests/               fake WoW API, smoke tests, Lua 5.1 build script
 ```
 
 ### Design choices

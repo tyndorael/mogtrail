@@ -1,11 +1,22 @@
 --[[
   Mogtrail smoke tests. Run from the repository root:
 
-      lua tests/run.lua
+      tests/.lua51/bin/lua tests/run.lua
+
+  They need Lua 5.1, like the game; build it once with tests/setup-lua51.sh.
 
   Loads the real addon files against tests/mock_wow.lua, then drives the
   services and UI the way a player would.
 ]]
+-- WoW runs Lua 5.1. Newer Lua hides real bugs (it lacks unpack and
+-- math.atan2, and formats numbers differently), so refuse to run on it.
+if _VERSION ~= "Lua 5.1" then
+  io.stderr:write(("These tests must run on Lua 5.1, the version WoW uses (this is %s).\n"):format(_VERSION)
+    .. "Build it once:  sh tests/setup-lua51.sh\n"
+    .. "Then run:       tests/.lua51/bin/lua tests/run.lua\n")
+  os.exit(1)
+end
+
 package.path = "./tests/?.lua;" .. package.path
 local Mock = require("mock_wow")
 
@@ -356,6 +367,15 @@ test("slash commands", function()
   SlashCmdList.MOGTRAIL("nonsense") -- prints help, must not error
   SlashCmdList.MOGTRAIL("")
   eq(MogtrailMainFrame:IsShown(), false, "empty command toggles window")
+end)
+
+test("dragging the minimap button moves it around the minimap", function()
+  local button = MogtrailMinimapButton
+  button:RunScript("OnDragStart")
+  button:RunScript("OnUpdate") -- cursor at 0,0; minimap centre at 100,100
+  button:RunScript("OnDragStop")
+  eq(ns.db.settings.minimapAngle, 225, "angle toward the bottom-left")
+  eq(button:GetScript("OnUpdate"), nil, "drag stopped")
 end)
 
 -- Runs last, once every file has loaded and the window and minimap button exist.

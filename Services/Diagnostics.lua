@@ -1,0 +1,308 @@
+--[[
+  Mogtrail - in-game checks of what the WoW Forever client offers, and of
+  the shipped catalogue against the client's item data.
+
+    /mogtrail probe     which APIs exist (build, transmog collection and
+                        sets, map art, encounter journal, events, tooltips).
+                        When the client has transmog sets, every set and
+                        its item IDs are saved too.
+    /mogtrail validate  every catalogue item exists, sits in the slot we
+                        declared and has an appearance.
+
+  Results print to chat and are kept in MogtrailDB.diagnostics, which WoW
+  writes to SavedVariables\Mogtrail.lua on /reload or logout, so they can be
+  read outside the game.
+
+  Probing which APIs exist is this module's job, so it reads C_* namespaces
+  directly; feature code still goes through Core/Compat.lua.
+]]
+local _, ns = ...
+
+local L, Util, Compat = ns.L, ns.Util, ns.Compat
+
+local Diagnostics = ns:NewModule("Diagnostics")
+
+-- Keep in step with "## Interface:" in Mogtrail.toc (a test checks it).
+Diagnostics.EXPECTED_INTERFACE = 16001
+
+-- Events the addon relies on; RegisterEvent drops unknown ones silently.
+Diagnostics.EVENTS = {
+  "TRANSMOG_COLLECTION_UPDATED", "TRANSMOG_COLLECTION_SOURCE_ADDED",
+  "ENCOUNTER_START", "ENCOUNTER_END", "INSTANCE_ENCOUNTER_ENGAGE_UNIT",
+  "LOOT_READY", "MERCHANT_SHOW", "QUEST_DETAIL", "QUEST_COMPLETE",
+}
+
+local MAX_PROBLEMS_IN_CHAT = 15
+
+local ICON_YES = "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t"
+local ICON_NO = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:0|t"
+local ICON_INFO = "|TInterface\\RaidFrame\\ReadyCheck-Waiting:0|t"
+
+local function pack(...) return { n = select("#", ...), ... } end
+
+--- Calls fn(...) and returns its results, or nil if it errors.
+local function try(fn, ...)
+  if type(fn) ~= "function" then return nil end
+  local results = pack(pcall(fn, ...))
+  if not results[1] then return nil end
+  return unpack(results, 2, results.n)
+end
+
+---------------------------------------------------------------------------
+-- Transmog sets
+---------------------------------------------------------------------------
+
+local function itemIDForSource(sourceID)
+  if not (C_TransmogCollection and sourceID) then return nil end
+  local info = try(C_TransmogCollection.GetSourceInfo, sourceID)
+  return type(info) == "table" and info.itemID or nil
+end
+
+--- Item IDs in a transmog set, using whichever API this client has.
+local function setItemIDs(setID)
+  local sourceIDs = try(C_TransmogSets.GetAllSourceIDs, setID)
+  if type(sourceIDs) ~= "table" then
+    sourceIDs = {}
+    local primary = try(C_TransmogSets.GetSetPrimaryAppearances, setID)
+    for _, entry in ipairs(type(primary) == "table" and primary or {}) do
+      -- Despite the name, appearanceID here is a source ID.
+      sourceIDs[#sourceIDs + 1] = entry.appearanceID
+    end
+  end
+  local itemIDs = {}
+  for _, sourceID in ipairs(sourceIDs) do
+    local itemID = itemIDForSource(sourceID)
+    if itemID then itemIDs[#itemIDs + 1] = itemID end
+  end
+  return itemIDs
+end
+
+local SET_FIELDS = {
+  "name", "label", "description", "classMask", "expansionID",
+  "requiredFaction", "hiddenUntilCollected", "validForCharacter",
+}
+
+--- Every transmog set the client knows, with item IDs, or nil.
+function Diagnostics:ReadTransmogSets()
+  if not Compat.HasTransmogSets() then return nil end
+  local sets = try(C_TransmogSets.GetAllSets)
+  if type(sets) ~= "table" then return nil end
+  local result = {}
+  for _, set in ipairs(sets) do
+    local entry = { setID = set.setID, items = setItemIDs(set.setID) }
+    for _, field in ipairs(SET_FIELDS) do
+      entry[field] = set[field]
+    end
+    result[#result + 1] = entry
+  end
+  return result
+end
+
+--- Names of the client's transmog sets that contain `itemID`.
+local function setsContainingItem(itemID)
+  local _, sourceID = Compat.GetItemAppearance(itemID)
+  if not (sourceID and C_TransmogSets) then return nil end
+  local setIDs = try(C_TransmogSets.GetSetsContainingSourceID, sourceID)
+  if type(setIDs) ~= "table" then return nil end
+  local names = {}
+  for _, setID in ipairs(setIDs) do
+    local info = try(C_TransmogSets.GetSetInfo, setID)
+    names[#names + 1] = type(info) == "table" and info.name or ("#" .. tostring(setID))
+  end
+  return names
+end
+
+---------------------------------------------------------------------------
+-- Probe
+---------------------------------------------------------------------------
+
+local function checkBuild()
+  local version, build, _, interface = try(GetBuildInfo)
+  if not version then return false, L.PROBE_UNKNOWN end
+  local detail = L.PROBE_BUILD:format(version, tostring(build), tostring(interface))
+  if interface ~= Diagnostics.EXPECTED_INTERFACE then
+    return false, detail .. " " .. L.PROBE_BUILD_MISMATCH:format(Diagnostics.EXPECTED_INTERFACE)
+  end
+  return true, detail
+end
+
+local function checkCollection()
+  if not Compat.HasTransmogCollection() then return false, L.PROBE_MISSING end
+  local functions = {}
+  for _, name in ipairs({ "PlayerHasTransmogByItemInfo", "PlayerHasTransmog", "GetItemInfo", "GetSourceInfo" }) do
+    if C_TransmogCollection[name] then functions[#functions + 1] = name end
+  end
+  return true, table.concat(functions, ", ")
+end
+
+local function checkSets(sets)
+  if not Compat.HasTransmogSets() then return false, L.PROBE_MISSING end
+  if not sets then return false, L.PROBE_SETS_FAILED end
+  local withItems = 0
+  for _, set in ipairs(sets) do
+    if #set.items > 0 then withItems = withItems + 1 end
+  end
+  local detail = L.PROBE_SETS:format(#sets, withItems)
+  if sets[1] then
+    detail = detail .. " " .. L.PROBE_SETS_SAMPLE:format(tostring(sets[1].name), #sets[1].items)
+  end
+  return #sets > 0 and withItems > 0, detail
+end
+
+--- Is the first catalogue item in one of the client's sets?
+local function checkCatalogueInSets()
+  local outfit = ns.Data.Outfits[1]
+  local item = outfit and outfit.items[1]
+  if not item then return nil, L.PROBE_UNKNOWN end
+  if not Compat.HasTransmogSets() then return nil, L.PROBE_CROSS_SKIPPED end
+  local names = setsContainingItem(item.id)
+  if not names then return false, L.PROBE_CROSS_UNKNOWN:format(item.id) end
+  if #names == 0 then return false, L.PROBE_CROSS_NONE:format(item.id, outfit.name) end
+  return true, L.PROBE_CROSS:format(item.id, table.concat(names, ", "))
+end
+
+local function checkMapArt()
+  if not (C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayerTextures) then
+    return false, L.PROBE_MISSING
+  end
+  local mapID = try(C_Map.GetBestMapForUnit, "player")
+  if not mapID then return nil, L.PROBE_MAP_NOWHERE end
+  local info = try(C_Map.GetMapInfo, mapID)
+  local name = type(info) == "table" and info.name or "?"
+  local layers = try(C_Map.GetMapArtLayers, mapID)
+  local textures = try(C_Map.GetMapArtLayerTextures, mapID, 1)
+  local layerCount = type(layers) == "table" and #layers or 0
+  local textureCount = type(textures) == "table" and #textures or 0
+  return textureCount > 0, L.PROBE_MAP:format(name, mapID, layerCount, textureCount)
+end
+
+local function checkEncounterJournal()
+  local found = {}
+  if C_EncounterJournal then found[#found + 1] = "C_EncounterJournal" end
+  if EJ_GetInstanceInfo then found[#found + 1] = "EJ_GetInstanceInfo" end
+  if #found == 0 then return false, L.PROBE_MISSING end
+  return true, table.concat(found, ", ")
+end
+
+local function checkEvents()
+  if not (C_EventUtils and C_EventUtils.IsEventValid) then
+    return nil, L.PROBE_EVENTS_UNCHECKED
+  end
+  local missing = {}
+  for _, event in ipairs(Diagnostics.EVENTS) do
+    if not C_EventUtils.IsEventValid(event) then missing[#missing + 1] = event end
+  end
+  if #missing == 0 then return true, L.PROBE_EVENTS_ALL:format(#Diagnostics.EVENTS) end
+  return false, L.PROBE_EVENTS_MISSING:format(table.concat(missing, ", "))
+end
+
+local function checkTooltips()
+  if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
+    return true, L.PROBE_TOOLTIP_MODERN
+  end
+  return true, L.PROBE_TOOLTIP_LEGACY
+end
+
+--- Runs every check. Returns { { key, label, ok, detail } }, where ok is
+--- true, false, or nil for "information only". Saves results and, when
+--- the client has transmog sets, every set with its item IDs.
+function Diagnostics:Probe()
+  local sets = self:ReadTransmogSets()
+  local checks = {
+    { "build", L.PROBE_LABEL_BUILD, checkBuild },
+    { "collection", L.PROBE_LABEL_COLLECTION, checkCollection },
+    { "sets", L.PROBE_LABEL_SETS, function() return checkSets(sets) end },
+    { "catalogue", L.PROBE_LABEL_CATALOGUE, checkCatalogueInSets },
+    { "mapArt", L.PROBE_LABEL_MAP, checkMapArt },
+    { "journal", L.PROBE_LABEL_JOURNAL, checkEncounterJournal },
+    { "events", L.PROBE_LABEL_EVENTS, checkEvents },
+    { "tooltips", L.PROBE_LABEL_TOOLTIPS, checkTooltips },
+  }
+  local results = {}
+  for _, check in ipairs(checks) do
+    local ok, detail = check[3]()
+    results[#results + 1] = { key = check[1], label = check[2], ok = ok, detail = detail }
+  end
+
+  local saved = ns.db.diagnostics
+  saved.probe = { at = time(), results = results }
+  saved.sets = sets
+  return results
+end
+
+---------------------------------------------------------------------------
+-- Validate
+---------------------------------------------------------------------------
+
+local function checkItem(item)
+  if not Compat.DoesItemExist(item.id) then return L.VALIDATE_MISSING end
+  local _, _, _, equipLoc = Compat.GetItemInfoInstant(item.id)
+  if not equipLoc then return L.VALIDATE_MISSING end
+  local slot = ns.Data.Slots.FromEquipLoc(equipLoc)
+  if slot ~= item.slot then
+    local actual = slot and ns.Data.Slots.Label(slot) or equipLoc
+    return L.VALIDATE_SLOT:format(actual)
+  end
+  if C_TransmogCollection and C_TransmogCollection.GetItemInfo and not Compat.GetItemAppearance(item.id) then
+    return L.VALIDATE_NO_APPEARANCE
+  end
+  return nil
+end
+
+--- Checks every built-in catalogue item against the client. Returns
+--- { checked, outfits, problems = { { outfit, itemID, slot, problem } } }.
+function Diagnostics:Validate()
+  local report = { checked = 0, outfits = 0, problems = {} }
+  for _, outfit in ipairs(ns.Data.Outfits) do
+    report.outfits = report.outfits + 1
+    for _, item in ipairs(outfit.items) do
+      report.checked = report.checked + 1
+      local problem = checkItem(item)
+      if problem then
+        report.problems[#report.problems + 1] = {
+          outfit = outfit.id, itemID = item.id, slot = item.slot, problem = problem,
+        }
+      end
+    end
+  end
+  report.at = time()
+  ns.db.diagnostics.validate = report
+  return report
+end
+
+---------------------------------------------------------------------------
+-- Chat output (slash commands)
+---------------------------------------------------------------------------
+
+local function statusText(ok)
+  if ok == true then return ICON_YES .. " " .. Util.Colorize(L.PROBE_YES, "ff40c040") end
+  if ok == false then return ICON_NO .. " " .. Util.Colorize(L.PROBE_NO, "ffe05050") end
+  return ICON_INFO .. " " .. Util.Colorize(L.PROBE_INFO, "ffc0c0c0")
+end
+
+function Diagnostics:PrintProbe()
+  Util.Print(L.PROBE_HEADER)
+  for _, result in ipairs(self:Probe()) do
+    Util.Print("%s %s: %s", statusText(result.ok), result.label, result.detail or "")
+  end
+  Util.Print(L.DIAGNOSTICS_SAVED)
+end
+
+function Diagnostics:PrintValidate()
+  local report = self:Validate()
+  local count = #report.problems
+  Util.Print(L.VALIDATE_SUMMARY, report.checked, report.outfits, count)
+  for index, problem in ipairs(report.problems) do
+    if index > MAX_PROBLEMS_IN_CHAT then
+      Util.Print(L.VALIDATE_MORE, count - MAX_PROBLEMS_IN_CHAT)
+      break
+    end
+    local outfit = ns.Outfits:Get(problem.outfit)
+    Util.Print("%s %s · %s · %d: %s", statusText(false), outfit and outfit.name or problem.outfit,
+      ns.Data.Slots.Label(problem.slot), problem.itemID, problem.problem)
+  end
+  if count == 0 then
+    Util.Print("%s %s", statusText(true), L.VALIDATE_ALL_OK)
+  end
+  Util.Print(L.DIAGNOSTICS_SAVED)
+end

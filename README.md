@@ -83,6 +83,8 @@ Bosses inside dungeons have no world coordinates, so they show only the instance
 /mogtrail learn     turn source learning on or off
 /mogtrail tooltip   turn tooltip source lines on or off
 /mogtrail forget    forget every learned source (asks first)
+/mogtrail probe     check what this game client supports
+/mogtrail validate  check the outfit catalogue against the game's items
 ```
 
 ## Adding outfits
@@ -132,7 +134,8 @@ Core/
   Commands.lua       slash commands
 Locales/enUS.lua     every user-facing string (copy to translate)
 Data/                slots, outfit catalogue (data only, no logic)
-Services/            game logic, no UI: Items, Collection, Outfits, Sources, Waypoints
+Services/            game logic, no UI: Items, Collection, Outfits, Sources, Waypoints,
+                     Diagnostics (/mogtrail probe and validate)
 UI/                  Widgets (design tokens), ScrollList, Preview, OutfitList, ItemList,
                      Options, MainFrame, MinimapButton, Tooltip
 tests/               fake WoW API, smoke tests, Lua 5.1 build script

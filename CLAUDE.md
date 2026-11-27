@@ -60,7 +60,7 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
 |---|---|
 | `Core/` | Init (namespace, modules, events, messages, saved vars), Compat, Util, Commands |
 | `Data/` | `Slots.lua` (slot keys, equipLoc map), `Outfits.lua` (catalogue, data only) |
-| `Services/` | Items (async item cache), Collection, Outfits (catalogue, search, favorites, custom outfits), Sources (learned + declared sources), Waypoints (TomTom > map pin > chat) |
+| `Services/` | Items (async item cache), Collection, Outfits (catalogue, search, favorites, custom outfits), Sources (learned + declared sources), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
 | `UI/` | Widgets (design tokens, factories), ScrollList (virtualized list), Preview, OutfitList, ItemList, Options, MainFrame, MinimapButton, Tooltip |
 | `tests/` | `mock_wow.lua` (fake client), `run.lua` (smoke tests), `setup-lua51.sh` |
 
@@ -119,6 +119,17 @@ says tracking is unavailable.
 **Tooltips** use `TooltipDataProcessor.AddTooltipPostCall` when available,
 else hook `OnTooltipSetItem` on GameTooltip and ItemRefTooltip.
 
+**Diagnostics** (`Services/Diagnostics.lua`). `/mogtrail probe` reports
+which client APIs exist (build vs `EXPECTED_INTERFACE`, transmog collection
+and sets, map art, encounter journal, events, tooltip path) and, when
+`C_TransmogSets` works, saves every set with its item IDs.
+`/mogtrail validate` checks each built-in catalogue item exists, matches its
+declared slot and has an appearance. Both save to `MogtrailDB.diagnostics`
+(`probe`, `sets`, `validate`), so the user can send the SavedVariables file
+instead of screenshots. This module may read `C_*` namespaces directly;
+feature code still goes through Compat. `docs/PLAN.md` is the roadmap these
+results feed (catalogue, themes, browse modes, source map).
+
 ## Status (2026-11-27)
 
 Version `0.1.0`, all work on `main`, pushed to the private GitHub repo
@@ -133,7 +144,8 @@ custom outfits, collection tracking, source learning, waypoints, tooltips,
 minimap button, options, key binding, slash commands (`/mogtrail`, `/mtrail`).
 Catalogue: the 9 Dungeon Set 1 (Tier 0) sets, one per class.
 
-**Never run in the live client.** Unverified assumptions, most important first:
+**Never run in the live client.** `/mogtrail probe` answers items 1 and 2
+below, and part of 4 (do the events exist) and 5 (which hook path). Unverified assumptions, most important first:
 1. **Interface number:** `## Interface: 16001`, copied from the Forever
    addons installed on the user's client (CanIMogIt, NaowhForever,
    `Questie_Forever.toc`). Not yet confirmed with `GetBuildInfo()`.

@@ -40,6 +40,20 @@ function Compat.HasTransmogCollection()
       or C_TransmogCollection.PlayerHasTransmog ~= nil)
 end
 
+--- True when the client has the transmog sets API (wardrobe Sets tab).
+function Compat.HasTransmogSets()
+  return C_TransmogSets ~= nil and C_TransmogSets.GetAllSets ~= nil
+end
+
+--- appearanceID, sourceID for an item, or nil when the item has no
+--- appearance in this client or the client cannot say.
+function Compat.GetItemAppearance(itemID)
+  if not (C_TransmogCollection and C_TransmogCollection.GetItemInfo) then return nil end
+  local ok, appearanceID, sourceID = pcall(C_TransmogCollection.GetItemInfo, itemID)
+  if not ok then return nil end
+  return appearanceID, sourceID
+end
+
 --- Player's map position as mapID, x, y (0-1). nil inside instances.
 function Compat.GetPlayerMapPosition()
   if not (C_Map and C_Map.GetBestMapForUnit) then return nil end

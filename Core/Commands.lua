@@ -24,6 +24,8 @@ local COMMANDS = {
   forget = function()
     StaticPopup_Show("MOGTRAIL_FORGET_SOURCES")
   end,
+  probe = function() ns.Diagnostics:PrintProbe() end,
+  validate = function() ns.Diagnostics:PrintValidate() end,
   help = function()
     for _, line in ipairs(L.HELP) do Util.Print(line) end
   end,

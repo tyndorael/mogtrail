@@ -114,12 +114,53 @@ L.LEARNED_RESET = "Forgot all learned item sources."
 L.FORGET_PROMPT = "Forget every item source Mogtrail has learned?\nThis cannot be undone."
 L.SETTING_ON = "%s: on"
 L.SETTING_OFF = "%s: off"
+
+-- Diagnostics (/mogtrail probe, /mogtrail validate)
+L.PROBE_HEADER = "What this client supports:"
+L.PROBE_YES = "yes"
+L.PROBE_NO = "no"
+L.PROBE_INFO = "info"
+L.PROBE_UNKNOWN = "could not tell"
+L.PROBE_MISSING = "not in this client"
+L.PROBE_LABEL_BUILD = "Client build"
+L.PROBE_LABEL_COLLECTION = "Transmog collection"
+L.PROBE_LABEL_SETS = "Transmog sets"
+L.PROBE_LABEL_CATALOGUE = "Catalogue in client sets"
+L.PROBE_LABEL_MAP = "Map art (for the source map)"
+L.PROBE_LABEL_JOURNAL = "Encounter journal"
+L.PROBE_LABEL_EVENTS = "Events"
+L.PROBE_LABEL_TOOLTIPS = "Tooltips"
+L.PROBE_BUILD = "%s, build %s, interface %s."
+L.PROBE_BUILD_MISMATCH = "Mogtrail.toc says %d: update it to match."
+L.PROBE_SETS = "%d sets, %d with items."
+L.PROBE_SETS_FAILED = "the API is there but returned nothing"
+L.PROBE_SETS_SAMPLE = "First: %s (%d items)."
+L.PROBE_CROSS = "item %d is in: %s"
+L.PROBE_CROSS_NONE = "item %d (%s) is in no client set"
+L.PROBE_CROSS_UNKNOWN = "could not look up item %d"
+L.PROBE_CROSS_SKIPPED = "skipped: no transmog sets in this client"
+L.PROBE_MAP = "%s (map %d): %d layers, %d tiles."
+L.PROBE_MAP_NOWHERE = "could not tell which map you are on"
+L.PROBE_EVENTS_ALL = "all %d events Mogtrail uses exist"
+L.PROBE_EVENTS_MISSING = "missing: %s"
+L.PROBE_EVENTS_UNCHECKED = "this client cannot check event names"
+L.PROBE_TOOLTIP_MODERN = "TooltipDataProcessor post-calls"
+L.PROBE_TOOLTIP_LEGACY = "OnTooltipSetItem hooks"
+L.VALIDATE_SUMMARY = "Checked %d pieces in %d outfits: %d problems."
+L.VALIDATE_ALL_OK = "Every piece exists and is in the slot the catalogue says."
+L.VALIDATE_MORE = "...and %d more."
+L.VALIDATE_MISSING = "not in this client"
+L.VALIDATE_SLOT = "client says it is a %s piece"
+L.VALIDATE_NO_APPEARANCE = "has no transmog appearance in this client"
+L.DIAGNOSTICS_SAVED = "Saved to SavedVariables\\Mogtrail.lua on /reload or logout."
 L.HELP = {
   "/mogtrail - open or close the window",
   "/mogtrail minimap - show or hide the minimap button",
   "/mogtrail learn - turn source learning on or off",
   "/mogtrail tooltip - turn tooltip source lines on or off",
   "/mogtrail forget - forget every learned item source",
+  "/mogtrail probe - check what this game client supports",
+  "/mogtrail validate - check the outfit catalogue against the game's items",
 }
 
 -- Key bindings (Esc > Options > Key Bindings > AddOns)

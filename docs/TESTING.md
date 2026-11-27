@@ -77,16 +77,31 @@ while testing:
 /console scriptErrors 1
 ```
 
-### 1. Interface number
-
-The `.toc` lists `16001`, copied from other Forever addons. Confirm it:
+### 1. Probe the client (do this first)
 
 ```
-/dump (select(4, GetBuildInfo()))
+/mogtrail probe
+/mogtrail validate
+/reload
 ```
 
-If the number is different, put it on line 1 of `Mogtrail.toc`
-(`## Interface: <number>`), then restart the game.
+`probe` prints, with a yes/no for each line, what this client supports:
+the build and interface number, the transmog collection and sets APIs, map
+art for the source map, the encounter journal, the events Mogtrail uses and
+which tooltip hook runs. When the client has transmog sets, it also saves
+every set and its item IDs.
+
+`validate` checks every catalogue piece: it exists, sits in the slot the
+catalogue says, and has an appearance.
+
+`/reload` writes both reports to
+`_forever_\WTF\Account\<ACCOUNT>\SavedVariables\Mogtrail.lua` (under
+`diagnostics`). Send that file back: it settles the open questions in
+`CLAUDE.md` and gives the set data for the catalogue.
+
+If the build line says the interface number differs, put the client's
+number on line 1 of `Mogtrail.toc` (`## Interface: <number>`) and in
+`Diagnostics.EXPECTED_INTERFACE`, then restart the game.
 
 ### 2. Checks, most important first
 
@@ -104,7 +119,7 @@ If the number is different, put it on line 1 of `Mogtrail.toc`
 | 10 | Quests | Open a quest offering armour | Source "Quest reward: <quest>" |
 | 11 | Save look | Mix pieces, **Save look**, `/reload`, then **Delete** it | Outfit survives reload; delete asks first |
 | 12 | Minimap | Drag the button; `/reload` | Position remembered |
-| 13 | Commands | `/mtrail`, `/mogtrail minimap`, `/mogtrail learn`, `/mogtrail tooltip`, `/mogtrail forget` | Each does what `/mogtrail help` says |
+| 13 | Commands | `/mtrail`, `/mogtrail minimap`, `/mogtrail learn`, `/mogtrail tooltip`, `/mogtrail forget`, `/mogtrail probe`, `/mogtrail validate` | Each does what `/mogtrail help` says |
 | 14 | Key binding | Esc → Options → Key Bindings → AddOns → Mogtrail | Binding toggles the window |
 | 15 | Data | Open each class set | Item names match the set; fix wrong IDs in `Data/Outfits.lua` |
 
@@ -114,7 +129,8 @@ If the number is different, put it on line 1 of `Mogtrail.toc`
 - The saved data, if the problem is about sources or saved outfits:
   `_forever_\WTF\Account\<ACCOUNT>\SavedVariables\Mogtrail.lua`
   (written when you log out or `/reload`).
-- Results of checks 1, 2 and 8: they decide which fallbacks are in use.
+- The `diagnostics` part of that file (from step 1), and results of checks
+  2 and 8: they decide which fallbacks are in use.
 
 ## Useful in-game tools
 

@@ -187,8 +187,11 @@ local function idOf(item)
   return tonumber(tostring(item):match("item:(%d+)"))
 end
 
+Mock.equipLocs = {} -- [itemID] = "INVTYPE_..." overrides the default below
+
 local SLOT_BY_RANGE = { "INVTYPE_HEAD", "INVTYPE_CHEST", "INVTYPE_LEGS" }
 local function equipLocOf(itemID)
+  if Mock.equipLocs[itemID] then return Mock.equipLocs[itemID] end
   if itemID == 99999 then return "INVTYPE_FINGER" end -- a ring: no appearance
   return SLOT_BY_RANGE[(itemID % 3) + 1]
 end
@@ -251,6 +254,7 @@ TooltipDataProcessor = {
 }
 Enum = { TooltipDataType = { Item = 0 } }
 
+function GetBuildInfo() return "1.16.0", "60000", "Nov 1 2026", 16001 end
 function UnitClass() return "Warrior", "WARRIOR" end
 Mock.units = {}
 function UnitGUID(unit) return Mock.units[unit] and Mock.units[unit].guid end

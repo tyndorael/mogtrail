@@ -25,6 +25,7 @@ Services\Collection.lua
 Services\Outfits.lua
 Services\Sources.lua
 Services\Waypoints.lua
+Services\Diagnostics.lua
 
 # User interface
 UI\Widgets.lua

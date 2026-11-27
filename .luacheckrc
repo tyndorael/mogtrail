@@ -39,7 +39,7 @@ read_globals = {
   "GetLootSourceInfo", "GetMerchantItemInfo", "GetMerchantItemLink",
   "GetMerchantNumItems", "GetNumLootItems", "GetNumQuestChoices",
   "GetNumQuestRewards", "GetQuestItemLink", "GetRealZoneText", "GetTitleText",
-  "IsAddOnLoaded", "IsControlKeyDown", "IsInInstance", "IsShiftKeyDown",
+  "IsAddOnLoaded", "IsControlKeyDown", "IsInInstance", "IsShiftKeyDown", "UnitClassification",
   "UnitClass", "UnitGUID", "UnitName",
 
   -- Constants and global strings

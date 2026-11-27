@@ -1,5 +1,5 @@
 # BigWigs packager (CurseForge / Wago / WoWInterface releases)
-package-as: Outfity
+package-as: Mogtrail
 
 ignore:
   - tests

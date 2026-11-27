@@ -1,5 +1,5 @@
 --[[
-  Outfity - item info cache.
+  Mogtrail - item info cache.
 
   Item names and links arrive from the server asynchronously. Icons and
   equip slots are available instantly. This service hides that difference:

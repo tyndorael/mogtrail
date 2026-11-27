@@ -1,5 +1,5 @@
 --[[
-  Outfity - shared widget factory and design tokens.
+  Mogtrail - shared widget factory and design tokens.
 
   Every pane builds its controls from here so spacing, colours and
   tooltip behaviour stay consistent across the window.

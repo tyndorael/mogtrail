@@ -1,5 +1,5 @@
 --[[
-  Outfity - built-in outfit catalogue.
+  Mogtrail - built-in outfit catalogue.
 
   Schema
   ------

@@ -1,9 +1,9 @@
 --[[
-  Outfity - English strings (base locale).
+  Mogtrail - English strings (base locale).
 
   To translate: copy this file to e.g. Locales/esES.lua, wrap the body in
   `if GetLocale() ~= "esES" then return end`, override keys, and list the
-  file after this one in Outfity.toc. Missing keys fall back to English.
+  file after this one in Mogtrail.toc. Missing keys fall back to English.
 ]]
 local _, ns = ...
 
@@ -13,7 +13,7 @@ local L = setmetatable({}, {
 ns.L = L
 
 -- Window
-L.TITLE = "Outfity"
+L.TITLE = "Mogtrail"
 L.SUBTITLE = "Transmog outfits for WoW Forever"
 L.OUTFITS = "Outfits"
 L.PIECES = "Pieces"
@@ -58,9 +58,9 @@ L.HINT_SHIFT = "Shift-click: link in chat"
 L.HINT_CTRL = "Ctrl-click: open in dressing room"
 L.MAP = "Map"
 L.MAP_HINT = "Set a map waypoint to where you got this item."
-L.NO_SOURCE = "Source unknown. Loot it once and Outfity will remember where."
+L.NO_SOURCE = "Source unknown. Loot it once and Mogtrail will remember where."
 L.SOURCE_SEEN = "seen"
-L.SOURCE_SEEN_HINT = "Recorded by Outfity when you looted, bought or were offered this item."
+L.SOURCE_SEEN_HINT = "Recorded by Mogtrail when you looted, bought or were offered this item."
 L.SOURCE_CLASSIC = "classic data"
 L.SOURCE_CLASSIC_HINT = "From original Classic loot tables. WoW Forever may have changed it; loot the item once to confirm."
 
@@ -90,7 +90,7 @@ L.TRY_ON_ALL_HINT = "Put every piece of this outfit on the preview."
 L.SAVE_LOOK = "Save look"
 L.SAVE_LOOK_HINT = "Save what the preview is wearing as one of your own outfits."
 L.SAVE_PROMPT = "Name your outfit:"
-L.SAVE_EMPTY = "The preview is not wearing any Outfity pieces yet."
+L.SAVE_EMPTY = "The preview is not wearing any Mogtrail pieces yet."
 L.SAVED = "Saved outfit \"%s\"."
 L.DELETE = "Delete"
 L.DELETE_HINT = "Delete this outfit. This cannot be undone."
@@ -106,22 +106,22 @@ L.OPT_TOOLTIP = "Show sources in item tooltips"
 L.OPT_AUTO_TRY = "Try on outfits when selected"
 
 -- Minimap / chat
-L.MINIMAP_LEFT = "Left-click: open Outfity"
+L.MINIMAP_LEFT = "Left-click: open Mogtrail"
 L.MINIMAP_DRAG = "Drag: move this button"
 L.WAYPOINT_SET = "Waypoint set: %s (%s)"
 L.WAYPOINT_FALLBACK = "%s is at %s in %s. Install TomTom for arrow navigation."
 L.LEARNED_RESET = "Forgot all learned item sources."
-L.FORGET_PROMPT = "Forget every item source Outfity has learned?\nThis cannot be undone."
+L.FORGET_PROMPT = "Forget every item source Mogtrail has learned?\nThis cannot be undone."
 L.SETTING_ON = "%s: on"
 L.SETTING_OFF = "%s: off"
 L.HELP = {
-  "/outfity - open or close the window",
-  "/outfity minimap - show or hide the minimap button",
-  "/outfity learn - turn source learning on or off",
-  "/outfity tooltip - turn tooltip source lines on or off",
-  "/outfity forget - forget every learned item source",
+  "/mogtrail - open or close the window",
+  "/mogtrail minimap - show or hide the minimap button",
+  "/mogtrail learn - turn source learning on or off",
+  "/mogtrail tooltip - turn tooltip source lines on or off",
+  "/mogtrail forget - forget every learned item source",
 }
 
 -- Key bindings (Esc > Options > Key Bindings > AddOns)
-BINDING_HEADER_OUTFITY = "Outfity"
-BINDING_NAME_OUTFITY_TOGGLE = "Open or close Outfity"
+BINDING_HEADER_MOGTRAIL = "Mogtrail"
+BINDING_NAME_MOGTRAIL_TOGGLE = "Open or close Mogtrail"

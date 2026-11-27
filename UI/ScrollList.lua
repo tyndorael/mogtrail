@@ -1,5 +1,5 @@
 --[[
-  Outfity - minimal virtualized list.
+  Mogtrail - minimal virtualized list.
 
   Only enough row frames to fill the visible height are created; scrolling
   re-binds data to the same rows. Self-contained so it works on every

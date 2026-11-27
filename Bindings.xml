@@ -1,5 +1,5 @@
 <Bindings>
-  <Binding name="OUTFITY_TOGGLE" header="OUTFITY" category="ADDONS">
-    Outfity.Toggle()
+  <Binding name="MOGTRAIL_TOGGLE" header="MOGTRAIL" category="ADDONS">
+    Mogtrail.Toggle()
   </Binding>
 </Bindings>

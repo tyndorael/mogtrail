@@ -1,5 +1,5 @@
 --[[
-  Outfity - API compatibility layer.
+  Mogtrail - API compatibility layer.
 
   WoW Forever runs on a modern Classic client, but Blizzard has been moving
   global functions into C_* namespaces. Resolve each API once here so the

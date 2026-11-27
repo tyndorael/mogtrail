@@ -1,5 +1,5 @@
 --[[
-  Outfity - 3D character preview.
+  Mogtrail - 3D character preview.
 
   Holds the "what is the preview wearing" state ({ [slot] = itemID }) and
   re-renders the DressUpModel from it, so the model is always a pure

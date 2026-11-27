@@ -1,5 +1,5 @@
 --[[
-  Outfity - draggable minimap button (no library dependencies).
+  Mogtrail - draggable minimap button (no library dependencies).
 ]]
 local _, ns = ...
 
@@ -28,7 +28,7 @@ local function onDragUpdate(button)
 end
 
 local function createButton()
-  local button = CreateFrame("Button", "OutfityMinimapButton", Minimap)
+  local button = CreateFrame("Button", "MogtrailMinimapButton", Minimap)
   button:SetSize(31, 31)
   button:SetFrameStrata("MEDIUM")
   button:SetFrameLevel(8)

@@ -1,5 +1,5 @@
 --[[
-  Outfity - "do I already have this look?"
+  Mogtrail - "do I already have this look?"
 
   Uses WoW Forever's account-wide transmog collection when the client
   exposes it, and falls back to "is it in my bags or bank".

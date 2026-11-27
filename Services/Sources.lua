@@ -1,5 +1,5 @@
 --[[
-  Outfity - where does an item come from?
+  Mogtrail - where does an item come from?
 
   Two kinds of source entries are merged:
     * learned  - recorded in game when you loot, browse a vendor or view a

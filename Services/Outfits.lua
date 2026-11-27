@@ -271,6 +271,68 @@ function Outfits:PlaceCounts(filters)
 end
 
 ---------------------------------------------------------------------------
+-- Pieces: one slot across every outfit
+---------------------------------------------------------------------------
+
+--- Unique pieces (by item ID) for `slot` (nil: every slot) from outfits
+--- passing `filters`. The `missing` filter applies to each piece rather
+--- than to the whole outfit. Entries: { id, slot, outfit, armor }.
+local function collectPieces(slot, filters)
+  local outfitFilters = {}
+  for key, value in pairs(filters) do outfitFilters[key] = value end
+  outfitFilters.missing = nil
+  local onlyMissing = filters.missing and ns.Collection:IsTrackingSupported()
+
+  local pieces, seen = {}, {}
+  for _, outfit in ipairs(Outfits:Query("", outfitFilters)) do
+    for _, item in ipairs(outfit.items) do
+      if (slot == nil or item.slot == slot) and not seen[item.id] then
+        seen[item.id] = true
+        if not onlyMissing or ns.Collection:GetStatus(item.id) ~= ns.Collection.COLLECTED then
+          pieces[#pieces + 1] = { id = item.id, slot = item.slot, outfit = outfit, armor = outfit.armor }
+        end
+      end
+    end
+  end
+  return pieces
+end
+
+local function pieceName(piece)
+  local info = ns.Items:Get(piece.id)
+  return info and info.name or nil
+end
+
+--- Pieces for `filters.slot` matching `query` (the piece's name, or its
+--- outfit's name, bosses and zones), sorted by name once names are known.
+function Outfits:Pieces(query, filters)
+  local needle = Util.Normalize(query)
+  local results = {}
+  for _, piece in ipairs(collectPieces(filters.slot, filters)) do
+    local name = pieceName(piece)
+    if needle == "" or Util.Matches(name, needle)
+        or (searchText[piece.outfit] and searchText[piece.outfit]:find(needle, 1, true)) then
+      results[#results + 1] = piece
+    end
+  end
+  table.sort(results, function(a, b)
+    local nameA, nameB = pieceName(a), pieceName(b)
+    if nameA and nameB and nameA ~= nameB then return nameA < nameB end
+    if (nameA ~= nil) ~= (nameB ~= nil) then return nameA ~= nil end
+    return a.id < b.id
+  end)
+  return results
+end
+
+--- Number of unique pieces per slot from outfits passing `filters`.
+function Outfits:PieceCounts(filters)
+  local counts = {}
+  for _, piece in ipairs(collectPieces(nil, filters)) do
+    counts[piece.slot] = (counts[piece.slot] or 0) + 1
+  end
+  return counts
+end
+
+---------------------------------------------------------------------------
 -- Favorites
 ---------------------------------------------------------------------------
 

@@ -116,6 +116,7 @@ number on line 1 of `Mogtrail.toc` (`## Interface: <number>`) and in
 | 3 | Preview | Click several outfits quickly; close and reopen the window | Pieces always appear on your character, no flicker, nothing missing after reopening |
 | 4 | Undress / Mix & match | Toggle **Undress**; tick **Mix & match** and click two outfits | Undress removes your gear; mix keeps pieces from both |
 | 4b | Browse tabs | Click **Sets**, **Themes**, **Places**, **Mine**; fold a group; open a theme and a place, then go back; cycle **Armor**, right-click it | Tabs highlight; theme and place rows show counts; in a place, pieces from elsewhere are dimmed; empty views say what to do |
+| 4c | Pieces | **Pieces** › Chest; click two chests, then tick **Mix & match** and click a helm and a chest; leave Pieces | Your own gear comes off on entering; each click shows that piece alone; with Mix & match pieces add up; **Undress** is greyed out here; leaving Pieces puts your gear back |
 | 5 | Tooltips | Hover armour in your bags and in chat links | One "Mogtrail" block, not two |
 | 6 | Trash loot | In a dungeon, loot armour from a normal mob | Row shows "Trash drop · <zone>" with a green "seen" |
 | 7 | Boss loot | Kill a boss and loot armour **without targeting the corpse** | "Drops from <boss name>" |

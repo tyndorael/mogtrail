@@ -13,21 +13,22 @@ Slots.ORDER = {
 }
 
 -- inventorySlot matches GetInventorySlotInfo / model slot IDs.
+-- slotName is the GetInventorySlotInfo name (for the empty-slot icon).
 Slots.INFO = {
-  HEAD     = { inventorySlot = 1,  label = HEADSLOT or "Head" },
-  SHOULDER = { inventorySlot = 3,  label = SHOULDERSLOT or "Shoulder" },
-  SHIRT    = { inventorySlot = 4,  label = SHIRTSLOT or "Shirt" },
-  CHEST    = { inventorySlot = 5,  label = CHESTSLOT or "Chest" },
-  WAIST    = { inventorySlot = 6,  label = WAISTSLOT or "Waist" },
-  LEGS     = { inventorySlot = 7,  label = LEGSSLOT or "Legs" },
-  FEET     = { inventorySlot = 8,  label = FEETSLOT or "Feet" },
-  WRIST    = { inventorySlot = 9,  label = WRISTSLOT or "Wrist" },
-  HANDS    = { inventorySlot = 10, label = HANDSSLOT or "Hands" },
-  BACK     = { inventorySlot = 15, label = BACKSLOT or "Back" },
-  MAINHAND = { inventorySlot = 16, label = MAINHANDSLOT or "Main Hand" },
-  OFFHAND  = { inventorySlot = 17, label = SECONDARYHANDSLOT or "Off Hand" },
-  RANGED   = { inventorySlot = 18, label = RANGEDSLOT or "Ranged" },
-  TABARD   = { inventorySlot = 19, label = TABARDSLOT or "Tabard" },
+  HEAD     = { inventorySlot = 1,  slotName = "HeadSlot", label = HEADSLOT or "Head" },
+  SHOULDER = { inventorySlot = 3,  slotName = "ShoulderSlot", label = SHOULDERSLOT or "Shoulder" },
+  SHIRT    = { inventorySlot = 4,  slotName = "ShirtSlot", label = SHIRTSLOT or "Shirt" },
+  CHEST    = { inventorySlot = 5,  slotName = "ChestSlot", label = CHESTSLOT or "Chest" },
+  WAIST    = { inventorySlot = 6,  slotName = "WaistSlot", label = WAISTSLOT or "Waist" },
+  LEGS     = { inventorySlot = 7,  slotName = "LegsSlot", label = LEGSSLOT or "Legs" },
+  FEET     = { inventorySlot = 8,  slotName = "FeetSlot", label = FEETSLOT or "Feet" },
+  WRIST    = { inventorySlot = 9,  slotName = "WristSlot", label = WRISTSLOT or "Wrist" },
+  HANDS    = { inventorySlot = 10, slotName = "HandsSlot", label = HANDSSLOT or "Hands" },
+  BACK     = { inventorySlot = 15, slotName = "BackSlot", label = BACKSLOT or "Back" },
+  MAINHAND = { inventorySlot = 16, slotName = "MainHandSlot", label = MAINHANDSLOT or "Main Hand" },
+  OFFHAND  = { inventorySlot = 17, slotName = "SecondaryHandSlot", label = SECONDARYHANDSLOT or "Off Hand" },
+  RANGED   = { inventorySlot = 18, slotName = "RangedSlot", label = RANGEDSLOT or "Ranged" },
+  TABARD   = { inventorySlot = 19, slotName = "TabardSlot", label = TABARDSLOT or "Tabard" },
 }
 
 local EQUIP_LOC_TO_SLOT = {

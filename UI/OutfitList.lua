@@ -6,10 +6,15 @@
     themes  theme tiles; opening one lists its outfits
     places  dungeons and raids; opening one lists the outfits with a piece
             from there, and the pieces pane dims the other pieces
+    pieces  equipment slots; opening one lists every known piece for that
+            slot across all outfits. Click tries a piece on (again: takes
+            it off), so a look can be built slot by slot; hover shows its
+            tooltip and puts it on the source map
     mine    favorites and saved outfits
 
-  The list shows entries of several kinds: header, outfit, theme, place and
-  back. `self.results` holds only the outfits shown, for selection.
+  The list shows entries of several kinds: header, outfit, theme, place,
+  slot, piece and back. `self.results` holds only the outfits shown, for
+  selection; `self.pieces` the pieces shown.
 ]]
 local _, ns = ...
 
@@ -20,12 +25,13 @@ local OutfitList = {}
 UI.OutfitList = OutfitList
 
 local ROW_HEIGHT = 44
-local TAB_WIDTH, TAB_GAP = 65, 3
+local TAB_WIDTH, TAB_GAP = 52, 3
 
 local MODES = {
   { key = "sets", label = L.MODE_SETS, hint = L.MODE_SETS_HINT, search = L.SEARCH_PLACEHOLDER },
   { key = "themes", label = L.MODE_THEMES, hint = L.MODE_THEMES_HINT, search = L.SEARCH_THEMES },
   { key = "places", label = L.MODE_PLACES, hint = L.MODE_PLACES_HINT, search = L.SEARCH_PLACES },
+  { key = "pieces", label = L.MODE_PIECES, hint = L.MODE_PIECES_HINT, search = L.SEARCH_SLOTS },
   { key = "mine", label = L.MODE_MINE, hint = L.MODE_MINE_HINT, search = L.SEARCH_PLACEHOLDER },
 }
 local MODE_BY_KEY = {}
@@ -178,6 +184,61 @@ local function createRow(row)
   row:SetScript("OnClick", function(self)
     OutfitList:Activate(self.entry)
   end)
+
+  -- Piece rows: the item's tooltip, and its source on the map.
+  row:HookScript("OnEnter", function(self)
+    if not (self.entry and self.entry.kind == "piece") then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetHyperlink(ns.Items:GetLink(self.entry.piece.id))
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(L.HINT_PIECE_CLICK, 0.6, 0.6, 0.65)
+    GameTooltip:AddLine(L.HINT_SHIFT, 0.6, 0.6, 0.65)
+    GameTooltip:AddLine(L.HINT_CTRL, 0.6, 0.6, 0.65)
+    GameTooltip:Show()
+    UI.ItemList:ShowSource(self.entry.piece)
+  end)
+  row:HookScript("OnLeave", function(self)
+    if not (self.entry and self.entry.kind == "piece") then return end
+    GameTooltip_Hide()
+    UI.ItemList:ShowSource(nil)
+  end)
+end
+
+local PIECE_STATUS = {
+  [ns.Collection.COLLECTED] = { icon = UI.ICONS.collected, text = L.STATUS_COLLECTED, color = UI.COLORS.success },
+  [ns.Collection.OWNED] = { icon = UI.ICONS.owned, text = L.STATUS_OWNED, color = UI.COLORS.warning },
+  [ns.Collection.MISSING] = { icon = UI.ICONS.missing, text = L.STATUS_MISSING, color = UI.COLORS.muted },
+}
+
+--- "Mail · Drops from Baron Rivendare · Stratholme"
+local function pieceSubtitle(piece)
+  local parts = {}
+  if piece.armor then parts[#parts + 1] = L["ARMOR_" .. piece.armor] end
+  local best = ns.Sources:Get(piece.id)[1]
+  parts[#parts + 1] = best and ns.Sources:Describe(best) or L.SOURCE_UNKNOWN_SHORT
+  return table.concat(parts, " · ")
+end
+
+local function updatePieceRow(row, piece)
+  local info = ns.Items:Get(piece.id)
+  row.icon:SetTexture((info and info.icon) or ns.Items:GetInstant(piece.id))
+  if info then
+    local r, g, b = ns.Compat.GetQualityColor(info.quality)
+    row.name:SetText(info.name)
+    row.name:SetTextColor(r, g, b)
+  else
+    row.name:SetText(info == false and L.UNKNOWN_ITEM:format(piece.id) or L.LOADING)
+    row.name:SetTextColor(unpack(UI.COLORS.muted))
+  end
+  row.name:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+  row.sub:SetText(pieceSubtitle(piece))
+
+  local style = PIECE_STATUS[ns.Collection:GetStatus(piece.id)]
+  if style then
+    row.progress:SetText(("|T%s:0|t %s"):format(style.icon, style.text))
+    row.progress:SetTextColor(unpack(style.color))
+  end
+  UI.SetRowSelected(row, ns.UI.Preview:Has(piece.slot, piece.id))
 end
 
 --- Shows the widgets one kind of row uses and resets per-row state.
@@ -248,6 +309,15 @@ local function updateRow(row, entry)
     local hasEntrance = ns.Entrances:Get(entry.key) ~= nil
     row.map:SetShown(hasEntrance)
     row.name:SetPoint("RIGHT", hasEntrance and row.map or row, hasEntrance and "LEFT" or "RIGHT", -4, 0)
+  elseif entry.kind == "slot" then
+    local slotInfo = ns.Data.Slots.INFO[entry.slot]
+    row.icon:SetTexture(ns.Compat.GetSlotTexture(slotInfo and slotInfo.slotName))
+    row.icon:SetDesaturated(entry.count == 0)
+    row.name:SetText(ns.Data.Slots.Label(entry.slot))
+    row.sub:SetText(entry.count == 0 and L.NO_PIECES_YET or L.PIECES_COUNT:format(entry.count))
+    if entry.count == 0 then row.name:SetTextColor(unpack(UI.COLORS.muted)) end
+  elseif entry.kind == "piece" then
+    updatePieceRow(row, entry.piece)
   elseif entry.kind == "back" then
     row.icon:SetTexture(ICON_BACK)
     row.name:SetText(entry.label)
@@ -315,6 +385,19 @@ local function buildThemes(needle, filters)
     end
   end
   return entries, shown
+end
+
+--- Slot tiles matching `needle`, in character-sheet order. Returns
+--- entries, tile count.
+local function buildSlots(needle, filters)
+  local counts = ns.Outfits:PieceCounts(filters)
+  local entries = {}
+  for _, slot in ipairs(ns.Data.Slots.ORDER) do
+    if needle == "" or Util.Matches(ns.Data.Slots.Label(slot), needle) then
+      entries[#entries + 1] = { kind = "slot", slot = slot, count = counts[slot] or 0 }
+    end
+  end
+  return entries, #entries
 end
 
 --- Place tiles matching `needle`, grouped by kind and sorted by level.
@@ -437,7 +520,9 @@ function OutfitList:SyncControls()
   end
   local mode = MODE_BY_KEY[browse.mode]
   local inRoot = (browse.mode == "themes" and not browse.theme) or (browse.mode == "places" and not browse.place)
-  self.search.hint:SetText(inRoot and mode.search or L.SEARCH_PLACEHOLDER)
+    or (browse.mode == "pieces" and not browse.slot)
+  local inside = browse.mode == "pieces" and L.SEARCH_PIECES or L.SEARCH_PLACEHOLDER
+  self.search.hint:SetText(inRoot and mode.search or inside)
 
   local armor = ns.db.ui.filters.armor
   self.armorButton:SetText(L.FILTER_ARMOR:format(armor and L["ARMOR_" .. armor] or L.ARMOR_ANY))
@@ -450,7 +535,12 @@ end
 
 function OutfitList:SetMode(modeKey)
   if not MODE_BY_KEY[modeKey] then return end
+  local entering = modeKey == "pieces" and ns.db.ui.browse.mode ~= "pieces"
   ns.db.ui.browse.mode = modeKey
+  -- Pieces starts from a bare character (Mix & match keeps what is on).
+  if entering and not ns.db.ui.mixMode and UI.Preview.model then
+    UI.Preview:SetOutfit({})
+  end
   clearSearch(self)
   self:SyncControls()
   self:Refresh()
@@ -463,6 +553,8 @@ function OutfitList:Open(key)
     browse.theme = key
   elseif browse.mode == "places" then
     browse.place = key
+  elseif browse.mode == "pieces" then
+    browse.slot = key
   end
   clearSearch(self)
   self:SyncControls()
@@ -491,6 +583,27 @@ function OutfitList:CycleArmor(reset)
   self:Refresh()
 end
 
+--- Pieces view click: Shift links the piece, Ctrl opens the dressing room.
+--- Otherwise the undressed preview shows just this piece, or adds it to
+--- the others with Mix & match; clicking a piece that is on takes it off.
+function OutfitList:TogglePiece(piece)
+  local link = ns.Items:GetLink(piece.id)
+  if (IsShiftKeyDown() or IsControlKeyDown()) and HandleModifiedItemClick(link) then return end
+  local preview = UI.Preview
+  if preview:Has(piece.slot, piece.id) then
+    preview:RemoveItem(piece.slot)
+  elseif ns.db.ui.mixMode then
+    preview:SetItem(piece.slot, piece.id)
+  else
+    preview:SetOutfit({ piece })
+  end
+end
+
+--- The preview changed: repaint which pieces are on.
+function OutfitList:OnPreviewChanged()
+  if ns.db.ui.browse.mode == "pieces" and self.list then self.list:Render() end
+end
+
 --- Handles a click on any list entry.
 function OutfitList:Activate(entry)
   if not entry then return end
@@ -500,6 +613,10 @@ function OutfitList:Activate(entry)
     self:Select(entry.outfit.id)
   elseif entry.kind == "theme" then
     self:Open(entry.theme.key)
+  elseif entry.kind == "slot" then
+    self:Open(entry.slot)
+  elseif entry.kind == "piece" then
+    self:TogglePiece(entry.piece)
   elseif entry.kind == "place" then
     self:Open(entry.key)
   elseif entry.kind == "back" then
@@ -534,6 +651,8 @@ function OutfitList:QueryFilters()
     filters.theme = browse.theme
   elseif browse.mode == "places" then
     filters.instance = browse.place
+  elseif browse.mode == "pieces" then
+    filters.slot = browse.slot
   end
   return filters
 end
@@ -553,7 +672,8 @@ function OutfitList:Refresh(keepScroll)
   local filters = self:QueryFilters()
   local needle = Util.Normalize(self.query)
   local entries, label
-  local results = {} -- stays empty at the theme and place roots
+  local results = {} -- outfits; stays empty at the roots and in pieces
+  local pieces = {}
   local clear = function() self:ClearFilters() end
 
   if browse.mode == "themes" and not browse.theme then
@@ -569,6 +689,24 @@ function OutfitList:Refresh(keepScroll)
     entries, shown = buildPlaces(needle, filters)
     label = L.PLACE_COUNT:format(shown)
     self:SetEmpty(shown == 0, L.EMPTY_PLACES_SEARCH, L.EMPTY_RESULTS_ACTION, clear)
+  elseif browse.mode == "pieces" and not browse.slot then
+    local shown
+    entries, shown = buildSlots(needle, filters)
+    label = L.SLOT_COUNT:format(shown)
+    self:SetEmpty(shown == 0, L.EMPTY_SLOTS_SEARCH, L.CLEAR_SEARCH, function()
+      clearSearch(self)
+      self:Refresh()
+    end)
+  elseif browse.mode == "pieces" then
+    pieces = ns.Outfits:Pieces(self.query, filters)
+    local title = ns.Data.Slots.Label(browse.slot) .. " · " .. L.PIECES_COUNT:format(#pieces)
+    entries = { { kind = "back", label = L.BACK_TO_SLOTS, title = title } }
+    for _, piece in ipairs(pieces) do
+      entries[#entries + 1] = { kind = "piece", piece = piece }
+    end
+    label = L.PIECES_COUNT:format(#pieces)
+    self:SetEmpty(#pieces == 0, L.EMPTY_SLOT, L.EMPTY_RESULTS_ACTION, clear)
+    self:LoadPieceNames(pieces)
   else
     results = ns.Outfits:Query(self.query, filters)
     if browse.mode == "sets" then
@@ -599,7 +737,7 @@ function OutfitList:Refresh(keepScroll)
     label = #results == 1 and L.OUTFIT_COUNT_ONE or L.OUTFIT_COUNT:format(#results)
   end
 
-  self.entries, self.results = entries, results
+  self.entries, self.results, self.pieces = entries, results, pieces
   self.list:SetData(entries, keepScroll)
   self.count:SetText(label)
 
@@ -607,6 +745,24 @@ function OutfitList:Refresh(keepScroll)
   if UI.ItemList.frame then
     UI.ItemList:SetPlaceFocus(browse.mode == "places" and browse.place or nil)
   end
+  -- In Pieces the character shows only the previewed pieces, no own gear.
+  if UI.Preview.model then
+    UI.Preview:SetSolo(browse.mode == "pieces")
+  end
+end
+
+--- Piece names arrive asynchronously; once they do, list (and sort) again.
+function OutfitList:LoadPieceNames(pieces)
+  local missing = {}
+  for _, piece in ipairs(pieces) do
+    if ns.Items:Get(piece.id) == nil then missing[#missing + 1] = piece.id end
+  end
+  if #missing == 0 then return end
+  local slot = ns.db.ui.browse.slot
+  ns.Items:Load(missing, function()
+    local browse = ns.db.ui.browse
+    if browse.mode == "pieces" and browse.slot == slot then self:Refresh(true) end
+  end)
 end
 
 function OutfitList:Select(outfitID)

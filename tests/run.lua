@@ -1298,6 +1298,124 @@ test("pieces of sets the catalogue lacks are learned as Discovered outfits", fun
   assert(ok, err)
 end)
 
+local L = ns.L
+
+test("the window remembers where it was moved, its size and scale", function()
+  local frame, options = MogtrailMainFrame, ns.UI.Options
+  local window = ns.db.ui.window
+  rawset(frame, "GetPoint", function() return "TOPLEFT", UIParent, "BOTTOMLEFT", 40, 700 end)
+  frame:SetSize(1100, 650)
+  frame:RunScript("OnDragStop")
+  eq(window.point, "TOPLEFT", "point saved")
+  eq(window.relativePoint, "BOTTOMLEFT", "relative point saved")
+  eq(window.x, 40, "x saved")
+  eq(window.y, 700, "y saved")
+  eq(window.width, 1100, "width saved on move")
+
+  frame:SetSize(1200, 700)
+  frame.resizeGrip:RunScript("OnMouseDown", "LeftButton")
+  frame.resizeGrip:RunScript("OnMouseUp", "LeftButton")
+  eq(window.width, 1200, "width saved on resize")
+  eq(window.height, 700, "height saved on resize")
+
+  local function percent() return math.floor(frame:GetScale() * 100 + 0.5) end
+  options:Toggle()
+  eq(options.scaleValue:GetText(), "100%", "scale shown")
+  options.scaleUp:RunScript("OnClick")
+  eq(percent(), 105, "one step bigger")
+  eq(options.scaleValue:GetText(), "105%", "label follows")
+  for _ = 1, 20 do options.scaleUp:RunScript("OnClick") end
+  eq(percent(), 130, "capped at 130%")
+  for _ = 1, 30 do options.scaleDown:RunScript("OnClick") end
+  eq(percent(), 70, "floored at 70%")
+
+  options.resetWindow:RunScript("OnClick")
+  eq(next(window), nil, "saved geometry forgotten")
+  eq(percent(), 100, "default scale")
+  eq(frame:GetWidth(), 980, "default width")
+  eq(options.scaleValue:GetText(), "100%", "label reset")
+  options:Toggle()
+  rawset(frame, "GetPoint", nil)
+end)
+
+test("hovering an outfit lists every piece and whether it is collected", function()
+  local valor = ns.Outfits:Get("d1-valor") -- every piece collected earlier
+  local row = ns.UI.OutfitList.list.rows[1]
+  local saved = row.entry
+  row.entry = { kind = "outfit", outfit = valor }
+  GameTooltip._lines = {}
+  row:RunScript("OnEnter")
+  eq(GameTooltip:GetText(), valor.name, "outfit name as title")
+  local pieces, collected = 0, 0
+  for _, line in ipairs(GameTooltip._lines) do
+    if line:find("\t", 1, true) then
+      pieces = pieces + 1
+      if line:find(ns.UI.ICONS.collected .. ":0|t", 1, true) then collected = collected + 1 end
+    end
+  end
+  eq(pieces, #valor.items, "a line per piece, with its status")
+  eq(collected, #valor.items, "collected pieces marked")
+  local progress = false
+  for _, line in ipairs(GameTooltip._lines) do
+    if line == L.PROGRESS_LONG:format(#valor.items, #valor.items) then progress = true end
+  end
+  eq(progress, true, "progress line")
+  row:RunScript("OnLeave")
+  row.entry = saved
+  ns.UI.OutfitList.list:Render()
+end)
+
+test("the count says how many outfits the filters hide; a click clears them", function()
+  local list = ns.UI.OutfitList
+  list:SetMode("sets")
+  list:ClearFilters()
+  eq(list.countButton.hidden, 0, "nothing hidden")
+  eq(list.count:GetText(), L.OUTFIT_COUNT:format(#list.results), "plain count")
+
+  list.search:SetText("e")
+  list.search:RunScript("OnTextChanged", true)
+  local found = #list.results
+  local myClass = list.filterChecks.myClass
+  myClass:SetChecked(true)
+  myClass:RunScript("OnClick")
+  local hidden = found - #list.results
+  assert(hidden > 0, "my class should hide some sets")
+  eq(list.countButton.hidden, hidden, "hidden counted within the search")
+  eq(list.count:GetText(), L.COUNT_HIDDEN:format(L.OUTFIT_COUNT:format(#list.results), hidden), "label says so")
+
+  list.countButton:RunScript("OnEnter")
+  eq(GameTooltip:GetText(), L.HIDDEN_TITLE:format(hidden), "tooltip names the hidden count")
+  eq(list:ActiveFiltersText():find(L.FILTER_MY_CLASS, 1, true) ~= nil, true, "and the filter that is on")
+  list.countButton:RunScript("OnLeave")
+
+  list.countButton:RunScript("OnClick")
+  eq(ns.db.ui.filters.myClass, false, "filters off")
+  eq(myClass:GetChecked(), false, "checkbox follows")
+  eq(list.search:GetText(), "e", "search kept")
+  eq(#list.results, found, "every match back")
+  eq(list.countButton.hidden, 0, "nothing hidden now")
+  list:ClearFilters()
+end)
+
+test("rotate buttons turn the model a step, and keep turning while held", function()
+  local preview = ns.UI.Preview
+  preview:ResetView()
+  preview.rotateRight:RunScript("OnMouseDown", "LeftButton")
+  local stepped = preview.facing
+  eq(stepped > 0, true, "a click turns one step")
+  preview.model:RunScript("OnUpdate", 0.5)
+  eq(preview.facing > stepped, true, "holding keeps turning")
+  eq(preview.model._facing, preview.facing, "the model follows")
+  preview.rotateRight:RunScript("OnMouseUp", "LeftButton")
+  local stopped = preview.facing
+  preview.model:RunScript("OnUpdate", 0.5)
+  eq(preview.facing, stopped, "letting go stops")
+  preview.rotateLeft:RunScript("OnMouseDown", "LeftButton")
+  preview.rotateLeft:RunScript("OnMouseUp", "LeftButton")
+  eq(preview.facing < stopped, true, "left turns back")
+  preview:ResetView()
+end)
+
 -- Runs last, once every file has loaded and the window and minimap button exist.
 test("only declared globals are created", function()
   local declared = {

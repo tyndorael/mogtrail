@@ -76,6 +76,9 @@ function FrameMethods:GetWidth() return self._width > 0 and self._width or 300 e
 function FrameMethods:GetHeight() return self._height > 0 and self._height or 400 end
 function FrameMethods:GetCenter() return 100, 100 end
 function FrameMethods:GetEffectiveScale() return 1 end
+function FrameMethods:SetScale(scale) self._scale = scale end
+function FrameMethods:GetScale() return self._scale or 1 end
+function FrameMethods:SetFacing(facing) self._facing = facing end
 function FrameMethods:GetName() return self._name end
 function FrameMethods:GetParent() return self._parent end
 function FrameMethods:SetText(text) self._text = text or "" end
@@ -162,6 +165,7 @@ function DEFAULT_CHAT_FRAME:AddMessage(text) table.insert(Mock.printed, text) en
 GameTooltip = newFrame("GameTooltip", "GameTooltip")
 GameTooltip._lines = {}
 function GameTooltip:AddLine(text) table.insert(self._lines, text) end
+function GameTooltip:AddDoubleLine(left, right) table.insert(self._lines, left .. "\t" .. right) end
 ItemRefTooltip = newFrame("GameTooltip", "ItemRefTooltip")
 function GameTooltip_Hide() GameTooltip:Hide() end
 UISpecialFrames = {}

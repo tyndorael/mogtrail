@@ -317,3 +317,28 @@ Phases 2, 3 and 4 can run in parallel once Phase 1 lands.
 2. Is the theme list above right? Add or drop any?
 3. Mini map inside the window (Phase 4 as written), or just a "Show on
    world map" button to start?
+
+## UX references (2026-11-28)
+
+Looked at the transmog addons players already know, and at published
+Claude skills for game and WoW UI (none is WoW-specific and worth
+installing: FenUI's skill is about its own widget library, the game UX
+skills are generic). Done from this pass: a window that remembers where
+and how big it is (and a scale), an outfit tooltip with every piece and
+its status, a count that says how many results the filters hide (click
+clears them), and rotate buttons.
+
+Ideas not done yet, from the same addons:
+
+- **Right-click menu on rows** (MogIt, BetterWardrobe): try on, add to the
+  preview, favorite, link, delete. Needs `MenuUtil` on Forever; check
+  with `/mogtrail probe` first.
+- **Hide an outfit or piece** with right-click, reversible from a
+  "show hidden" toggle (BetterWardrobe).
+- **Sort** outfits by name, completion or level (BetterWardrobe sorts by
+  name, source, colour, item level...).
+- **Set progress on items in bags, vendors and loot** (Can I Mog It's
+  overlays): an icon on item buttons, not only tooltip lines.
+- **Right-click a slot on the preview to clear it**, and an
+  "incomplete sets: at most N missing" filter (BetterWardrobe).
+- **Share a look as a chat link** (MogIt).

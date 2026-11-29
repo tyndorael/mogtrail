@@ -137,6 +137,8 @@ local DEFAULTS = {
     collapsed = {},             -- [groupKey] = true for folded list groups
     mixMode = false,
     undressed = false,
+    -- point, relativePoint, x, y, width, height, scale; unset = default.
+    window = {},
   },
   favorites = {},      -- [outfitID] = true
   customOutfits = {},  -- array of { id, name, items = { { id, slot } } }

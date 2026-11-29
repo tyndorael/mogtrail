@@ -113,6 +113,17 @@ piece, not per outfit. Filters: my class, missing,
 available now (`hideUnavailable`), armor (cycle button, right-click resets).
 In places mode `ItemList:SetPlaceFocus` dims pieces not from that place
 (`Sources:ComesFrom`). Saving a look switches to Mine (`Reveal`).
+The count top right adds "· N hidden" in lists (not tiles): the same query
+without class/missing/availability/armor (`withoutFilters`) minus the
+shown ones; clicking it is `ClearFilters(true)` (keeps the search).
+Hovering an outfit row lists every piece with slot and status
+(`showOutfitTooltip`; repaints once when names load).
+
+**Window** (`UI/MainFrame.lua`). Position, size and scale live in
+`db.ui.window` (empty = 980×600, centered, 100%), saved on drag stop and
+resize-grip release; min 960×520 (narrower squeezes the preview toolbar),
+scale 70-130% in 5% steps from Options, which also has Reset window.
+Resize bounds go through `Compat.SetResizeBounds`.
 
 **Sources** (`Services/Sources.lua`). Two kinds are merged; learned ones sort first.
 - *Declared:* shipped in `Data/Sets/*.lua` from the original Classic loot
@@ -140,6 +151,9 @@ On Forever, `Dress()` reloads the model and fires `OnModelLoaded` before it
 returns (seen in game 2026-11-27: C stack overflow). `ApplyOutfit` sets
 `Preview.applying` so the nested `OnModelLoaded` only marks the model ready.
 `OnHide` invalidates the model so it reloads with current gear.
+Rotate buttons (toolbar right) turn `SPIN_STEP` on press and keep turning
+while held (`Preview.spin`, read in the model's `OnUpdate`); left is
+negative facing, as in Blizzard's `Model_RotateLeft` (not yet seen in game).
 
 **Source map** (`UI/SourceMap.lua`, in the pieces pane). Draws the first
 map art layer of a zone (`Compat.GetMapArt`: tiles in rows, fitted and

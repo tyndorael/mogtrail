@@ -10,7 +10,9 @@
     | Options                                    tips    |
 
   The window is created lazily on first open, so the addon costs almost
-  nothing until it is used.
+  nothing until it is used. It remembers where it was dragged, how big it
+  was resized (grip in the bottom-right corner) and its scale (Options),
+  in db.ui.window.
 ]]
 local _, ns = ...
 
@@ -20,13 +22,65 @@ local MainFrame = {}
 UI.MainFrame = MainFrame
 
 local WIDTH, HEIGHT = 980, 600
+-- Narrower than this squeezes the preview toolbar; the side panes keep
+-- their width and the preview takes whatever is left.
+local MIN_WIDTH, MIN_HEIGHT = 960, 520
+local MIN_SCALE, MAX_SCALE, SCALE_STEP = 0.7, 1.3, 0.05
 local LIST_WIDTH, PIECES_WIDTH = 290, 360
 local GAP = UI.SPACING
 
+local GRIP_TEXTURE = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-"
+
+---------------------------------------------------------------------------
+-- Position, size and scale (db.ui.window)
+---------------------------------------------------------------------------
+
+local function saveGeometry(frame)
+  local window = ns.db.ui.window
+  local point, _, relativePoint, x, y = frame:GetPoint(1)
+  if point then
+    window.point, window.relativePoint, window.x, window.y = point, relativePoint, x, y
+  end
+  window.width, window.height = frame:GetWidth(), frame:GetHeight()
+end
+
+local function restoreGeometry(frame)
+  local window = ns.db.ui.window
+  frame:SetScale(window.scale or 1)
+  frame:SetSize(math.max(MIN_WIDTH, window.width or WIDTH), math.max(MIN_HEIGHT, window.height or HEIGHT))
+  frame:ClearAllPoints()
+  if window.point then
+    frame:SetPoint(window.point, UIParent, window.relativePoint or window.point, window.x or 0, window.y or 0)
+  else
+    frame:SetPoint("CENTER")
+  end
+end
+
+--- Bottom-right grip: drag to resize, up to the screen size.
+local function createResizeGrip(frame)
+  frame:SetResizable(true)
+  local grip = CreateFrame("Button", nil, frame)
+  grip:SetSize(16, 16)
+  grip:SetPoint("BOTTOMRIGHT", -4, 4)
+  grip:SetNormalTexture(GRIP_TEXTURE .. "Up")
+  grip:SetPushedTexture(GRIP_TEXTURE .. "Down")
+  grip:SetHighlightTexture(GRIP_TEXTURE .. "Highlight")
+  grip:SetScript("OnMouseDown", function()
+    local scale = frame:GetScale()
+    ns.Compat.SetResizeBounds(frame, MIN_WIDTH, MIN_HEIGHT,
+      math.max(MIN_WIDTH, UIParent:GetWidth() / scale), math.max(MIN_HEIGHT, UIParent:GetHeight() / scale))
+    frame:StartSizing("BOTTOMRIGHT")
+  end)
+  grip:SetScript("OnMouseUp", function()
+    frame:StopMovingOrSizing()
+    saveGeometry(frame)
+  end)
+  UI.SetTooltip(grip, L.RESIZE, L.RESIZE_HINT)
+  return grip
+end
+
 local function createWindow()
   local frame = CreateFrame("Frame", "MogtrailMainFrame", UIParent, "BasicFrameTemplateWithInset")
-  frame:SetSize(WIDTH, HEIGHT)
-  frame:SetPoint("CENTER")
   frame:SetFrameStrata("HIGH")
   frame:SetToplevel(true)
   frame:SetClampedToScreen(true)
@@ -34,7 +88,12 @@ local function createWindow()
   frame:EnableMouse(true)
   frame:RegisterForDrag("LeftButton")
   frame:SetScript("OnDragStart", frame.StartMoving)
-  frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+  frame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    saveGeometry(self)
+  end)
+  restoreGeometry(frame)
+  frame.resizeGrip = createResizeGrip(frame)
   frame:Hide()
 
   local title = frame.TitleText or frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -80,7 +139,7 @@ local function layoutFooter(frame)
   UI.Options:Create(frame, options)
 
   local tip = UI.CreateText(frame, "GameFontDisableSmall", "RIGHT")
-  tip:SetPoint("BOTTOMRIGHT", -14, 14)
+  tip:SetPoint("BOTTOMRIGHT", -26, 14) -- clear of the resize grip
   tip:SetPoint("LEFT", options, "RIGHT", 12, 0)
   tip:SetText(L.HINT_SHIFT .. "   ·   " .. L.HINT_CTRL)
 end
@@ -135,6 +194,29 @@ end
 
 function MainFrame:Hide()
   if self.frame then self.frame:Hide() end
+end
+
+--- Window scale, kept between MIN_SCALE and MAX_SCALE in SCALE_STEP steps.
+function MainFrame:GetScale()
+  return ns.db.ui.window.scale or 1
+end
+
+function MainFrame:SetScale(scale)
+  scale = math.floor(scale / SCALE_STEP + 0.5) * SCALE_STEP
+  scale = math.max(MIN_SCALE, math.min(MAX_SCALE, scale))
+  ns.db.ui.window.scale = scale
+  if self.frame then self.frame:SetScale(scale) end
+  return scale
+end
+
+function MainFrame:StepScale(direction)
+  return self:SetScale(self:GetScale() + direction * SCALE_STEP)
+end
+
+--- Back to the default size, scale and a centered position.
+function MainFrame:ResetGeometry()
+  wipe(ns.db.ui.window)
+  if self.frame then restoreGeometry(self.frame) end
 end
 
 function MainFrame:Toggle()

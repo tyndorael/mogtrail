@@ -22,12 +22,15 @@ A **World of Warcraft: Forever** addon for transmog hunters. Browse outfits, try
 ## Features
 
 - **Outfit browser**: search by outfit name, item name, class, **boss or zone** ("rivendare", "scholomance").
-- **Live preview on your character**: the whole outfit, or tick and untick single pieces. Drag to rotate and scroll to zoom. Preview over your current gear or undressed.
+- **Live preview on your character**: the whole outfit, or tick and untick single pieces. Drag or use the arrow buttons to rotate, scroll to zoom. Preview over your current gear or undressed.
+- **See a set before you click it**: hover an outfit to list every piece with its slot and whether you have it.
+- **Filters that say what they hide**: the count reads "24 outfits · 12 hidden" while a filter is on; click it to turn the filters off and keep your search.
 - **Mix & match**: keep the current look while you pick other outfits, then **Save look** as your own outfit.
 - **Where to get it**: every piece shows its source (boss, trash, vendor and price, or quest) with zone and coordinates. A **Map** button sets a waypoint (TomTom arrow if you have it, otherwise the built-in map pin).
 - **Learns from play**: when you loot a creature or chest, open a vendor, or read a quest that offers transmog gear, Mogtrail records who and where. This is real WoW Forever data, and it replaces the shipped Classic tables.
 - **Collection tracking**: Collected, In your bags or Not collected, using Forever's account-wide transmog collection.
 - **Tooltips everywhere**: any item tooltip (bags, loot, chat links, AH) gets a "Mogtrail" block with sources and the outfits it belongs to.
+- A window you can move, resize (corner grip) and scale (**Options**); it remembers all three. **Options › Reset window** puts it back.
 - Favorites, an Esc-to-close window, a draggable minimap button, a key binding, and the AddOn compartment menu.
 
 ## Install
@@ -66,6 +69,8 @@ Put the printed number in the first line of `Mogtrail.toc` (`## Interface: <numb
 | Go there | Click the small map, or **Map** on a row (visible once Mogtrail knows coordinates), to set a waypoint |
 | Combine outfits | Tick **Mix & match**, click several outfits or pieces, then **Save look** |
 | Link / dress-up a piece | Shift-click a row to link it in chat; Ctrl-click it to open the Blizzard dressing room |
+| See why something is missing from the list | Read the count at the top right ("· 12 hidden"); hover it for the filters that are on, click it to turn them off |
+| Resize or scale the window | Drag the grip in the bottom-right corner; **Options › Window scale** −/+; **Options › Reset window** to start over |
 | Mark a favorite | Click the ★ on an outfit row (favorites are listed first, and under **Mine**) |
 | Find sets nobody has published | Just play: when you hover, loot, carry, wear or see at a vendor a piece of a set Mogtrail does not know, it adds the set under **Sets › Discovered** with the pieces seen so far |
 | Close | Esc |

@@ -118,6 +118,66 @@ local function placeSubtitle(key, place)
   return table.concat(parts, " · ")
 end
 
+local PIECE_STATUS = {
+  [ns.Collection.COLLECTED] = { icon = UI.ICONS.collected, text = L.STATUS_COLLECTED, color = UI.COLORS.success },
+  [ns.Collection.OWNED] = { icon = UI.ICONS.owned, text = L.STATUS_OWNED, color = UI.COLORS.warning },
+  [ns.Collection.MISSING] = { icon = UI.ICONS.missing, text = L.STATUS_MISSING, color = UI.COLORS.muted },
+}
+
+---------------------------------------------------------------------------
+-- Outfit tooltip: what the set is, and every piece with its status
+---------------------------------------------------------------------------
+
+local function pieceName(itemID)
+  local info = ns.Items:Get(itemID)
+  if info then return info.name, ns.Compat.GetQualityColor(info.quality) end
+  local muted = UI.COLORS.muted
+  local text = info == false and L.UNKNOWN_ITEM:format(itemID) or L.LOADING
+  return text, muted[1], muted[2], muted[3]
+end
+
+local function showOutfitTooltip(row, outfit, reloaded)
+  GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+  GameTooltip:SetText(outfit.name, 1, 0.82, 0)
+  local subtitle = outfitSubtitle(outfit)
+  if subtitle ~= "" then GameTooltip:AddLine(subtitle, 0.62, 0.62, 0.66) end
+
+  local tracking = ns.Collection:IsTrackingSupported()
+  if tracking then
+    GameTooltip:AddLine(L.PROGRESS_LONG:format(ns.Collection:GetProgress(outfit.items)), 1, 1, 1)
+  end
+  GameTooltip:AddLine(" ")
+
+  local items, ids = {}, {}
+  for _, item in ipairs(outfit.items) do items[#items + 1] = item end
+  table.sort(items, function(a, b) return ns.Data.Slots.SortIndex(a.slot) < ns.Data.Slots.SortIndex(b.slot) end)
+  for _, item in ipairs(items) do
+    local name, r, g, b = pieceName(item.id)
+    if ns.Items:Get(item.id) == nil then ids[#ids + 1] = item.id end
+    local style = tracking and PIECE_STATUS[ns.Collection:GetStatus(item.id)]
+    local left = ("|cff9e9ea8%s|r  %s"):format(ns.Data.Slots.Label(item.slot), name)
+    if style then
+      GameTooltip:AddDoubleLine(left, ("|T%s:0|t %s"):format(style.icon, style.text), r, g, b, unpack(style.color))
+    else
+      GameTooltip:AddLine(left, r, g, b)
+    end
+  end
+
+  GameTooltip:AddLine(" ")
+  GameTooltip:AddLine(L.HINT_OUTFIT_CLICK, 0.6, 0.6, 0.65)
+  GameTooltip:Show()
+
+  -- Names still loading: show the tooltip again once they arrive (once:
+  -- an item that times out stays unknown).
+  if #ids > 0 and not reloaded then
+    ns.Items:Load(ids, function()
+      if row.entry and row.entry.outfit == outfit and GameTooltip:IsOwned(row) then
+        showOutfitTooltip(row, outfit, true)
+      end
+    end)
+  end
+end
+
 ---------------------------------------------------------------------------
 -- Rows
 ---------------------------------------------------------------------------
@@ -185,8 +245,13 @@ local function createRow(row)
     OutfitList:Activate(self.entry)
   end)
 
-  -- Piece rows: the item's tooltip, and its source on the map.
+  -- Outfit rows: every piece and its status. Piece rows: the item's
+  -- tooltip, and its source on the map.
   row:HookScript("OnEnter", function(self)
+    if self.entry and self.entry.kind == "outfit" then
+      showOutfitTooltip(self, self.entry.outfit)
+      return
+    end
     if not (self.entry and self.entry.kind == "piece") then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetHyperlink(ns.Items:GetLink(self.entry.piece.id))
@@ -198,17 +263,12 @@ local function createRow(row)
     UI.ItemList:ShowSource(self.entry.piece)
   end)
   row:HookScript("OnLeave", function(self)
+    if self.entry and self.entry.kind == "outfit" then GameTooltip_Hide() return end
     if not (self.entry and self.entry.kind == "piece") then return end
     GameTooltip_Hide()
     UI.ItemList:ShowSource(nil)
   end)
 end
-
-local PIECE_STATUS = {
-  [ns.Collection.COLLECTED] = { icon = UI.ICONS.collected, text = L.STATUS_COLLECTED, color = UI.COLORS.success },
-  [ns.Collection.OWNED] = { icon = UI.ICONS.owned, text = L.STATUS_OWNED, color = UI.COLORS.warning },
-  [ns.Collection.MISSING] = { icon = UI.ICONS.missing, text = L.STATUS_MISSING, color = UI.COLORS.muted },
-}
 
 --- "Mail · Drops from Baron Rivendare · Stratholme"
 local function pieceSubtitle(piece)
@@ -441,9 +501,29 @@ function OutfitList:Create(parent)
   local heading = UI.CreateHeading(panel, L.OUTFITS)
   heading:SetPoint("TOPLEFT", 10, -10)
 
-  local count = UI.CreateText(panel, "GameFontDisableSmall", "RIGHT")
-  count:SetPoint("TOPRIGHT", -10, -14)
-  self.count = count
+  -- "24 outfits · 12 hidden": the hidden part says the filters are at
+  -- work, and a click on it clears them (the search stays).
+  local countButton = CreateFrame("Button", nil, panel)
+  countButton:SetSize(170, 18)
+  countButton:SetPoint("TOPRIGHT", -8, -11)
+  countButton.hidden = 0
+  local count = UI.CreateText(countButton, "GameFontDisableSmall", "RIGHT")
+  count:SetPoint("RIGHT", -2, 0)
+  self.count, self.countButton = count, countButton
+  countButton:SetScript("OnClick", function(button)
+    if button.hidden > 0 then
+      PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
+      self:ClearFilters(true)
+    end
+  end)
+  -- Hover lights the count up when a click would do something.
+  countButton:SetScript("OnEnter", function(button)
+    if button.hidden > 0 then count:SetTextColor(1, 1, 1) end
+  end)
+  countButton:SetScript("OnLeave", function() count:SetTextColor(0.5, 0.5, 0.5) end)
+  UI.SetTooltip(countButton, function(button)
+    return button.hidden > 0 and L.HIDDEN_TITLE:format(button.hidden) or nil
+  end, function() return self:ActiveFiltersText() end)
 
   self.tabs = {}
   for index, mode in ipairs(MODES) do
@@ -624,16 +704,38 @@ function OutfitList:Activate(entry)
   end
 end
 
-function OutfitList:ClearFilters()
+--- Turns every filter off; also clears the search unless `keepSearch`.
+function OutfitList:ClearFilters(keepSearch)
   local filters = ns.db.ui.filters
   for key, check in pairs(self.filterChecks) do
     filters[key] = false
     check:SetChecked(false)
   end
   filters.armor = nil
-  clearSearch(self) -- also triggers Refresh via OnTextChanged in game
+  if not keepSearch then
+    clearSearch(self) -- also triggers Refresh via OnTextChanged in game
+  end
   self:SyncControls()
   self:Refresh()
+end
+
+--- "My class, Armor: Plate", then what a click does: the count's tooltip.
+function OutfitList:ActiveFiltersText()
+  local saved, active = ns.db.ui.filters, {}
+  for _, filter in ipairs(FILTERS) do
+    if saved[filter.key] then active[#active + 1] = filter.label end
+  end
+  if saved.armor then active[#active + 1] = L.FILTER_ARMOR:format(L["ARMOR_" .. saved.armor]) end
+  return L.HIDDEN_BY:format(table.concat(active, ", ")) .. "\n" .. L.HIDDEN_CLICK
+end
+
+--- The same filters with only the mode's own left on (no class, missing,
+--- availability or armor), to count what the filters hide.
+local function withoutFilters(filters)
+  local open = {}
+  for key, value in pairs(filters) do open[key] = value end
+  open.myClass, open.missing, open.hideUnavailable, open.armor = false, false, false, nil
+  return open
 end
 
 --- Query filters for the current mode and saved filter settings.
@@ -674,6 +776,7 @@ function OutfitList:Refresh(keepScroll)
   local entries, label
   local results = {} -- outfits; stays empty at the roots and in pieces
   local pieces = {}
+  local hidden = 0 -- outfits or pieces the filters hide (lists only, not tiles)
   local clear = function() self:ClearFilters() end
 
   if browse.mode == "themes" and not browse.theme then
@@ -705,10 +808,12 @@ function OutfitList:Refresh(keepScroll)
       entries[#entries + 1] = { kind = "piece", piece = piece }
     end
     label = L.PIECES_COUNT:format(#pieces)
+    hidden = #ns.Outfits:Pieces(self.query, withoutFilters(filters)) - #pieces
     self:SetEmpty(#pieces == 0, L.EMPTY_SLOT, L.EMPTY_RESULTS_ACTION, clear)
     self:LoadPieceNames(pieces)
   else
     results = ns.Outfits:Query(self.query, filters)
+    hidden = #ns.Outfits:Query(self.query, withoutFilters(filters)) - #results
     if browse.mode == "sets" then
       entries = buildSets(results)
       self:SetEmpty(#results == 0, L.EMPTY_RESULTS, L.EMPTY_RESULTS_ACTION, clear)
@@ -739,7 +844,9 @@ function OutfitList:Refresh(keepScroll)
 
   self.entries, self.results, self.pieces = entries, results, pieces
   self.list:SetData(entries, keepScroll)
-  self.count:SetText(label)
+  hidden = math.max(0, hidden)
+  self.countButton.hidden = hidden
+  self.count:SetText(hidden > 0 and L.COUNT_HIDDEN:format(label, hidden) or label)
 
   -- The pieces pane dims pieces that do not come from the opened place.
   if UI.ItemList.frame then

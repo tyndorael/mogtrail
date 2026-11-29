@@ -142,3 +142,14 @@ function Compat.IsAddOnLoaded(name)
   end
   return IsAddOnLoaded and IsAddOnLoaded(name)
 end
+
+--- Size limits for a resizable frame: SetResizeBounds on modern clients,
+--- SetMinResize / SetMaxResize on older ones.
+function Compat.SetResizeBounds(frame, minWidth, minHeight, maxWidth, maxHeight)
+  if frame.SetResizeBounds then
+    frame:SetResizeBounds(minWidth, minHeight, maxWidth, maxHeight)
+  else
+    if frame.SetMinResize then frame:SetMinResize(minWidth, minHeight) end
+    if frame.SetMaxResize then frame:SetMaxResize(maxWidth, maxHeight) end
+  end
+end

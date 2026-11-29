@@ -76,6 +76,9 @@ function FrameMethods:GetWidth() return self._width > 0 and self._width or 300 e
 function FrameMethods:GetHeight() return self._height > 0 and self._height or 400 end
 function FrameMethods:GetCenter() return 100, 100 end
 function FrameMethods:GetEffectiveScale() return 1 end
+function FrameMethods:SetScale(scale) self._scale = scale end
+function FrameMethods:GetScale() return self._scale or 1 end
+function FrameMethods:SetFacing(facing) self._facing = facing end
 function FrameMethods:GetName() return self._name end
 function FrameMethods:GetParent() return self._parent end
 function FrameMethods:SetText(text) self._text = text or "" end
@@ -162,6 +165,7 @@ function DEFAULT_CHAT_FRAME:AddMessage(text) table.insert(Mock.printed, text) en
 GameTooltip = newFrame("GameTooltip", "GameTooltip")
 GameTooltip._lines = {}
 function GameTooltip:AddLine(text) table.insert(self._lines, text) end
+function GameTooltip:AddDoubleLine(left, right) table.insert(self._lines, left .. "\t" .. right) end
 ItemRefTooltip = newFrame("GameTooltip", "ItemRefTooltip")
 function GameTooltip_Hide() GameTooltip:Hide() end
 UISpecialFrames = {}
@@ -275,6 +279,22 @@ function GetLocale() return "enUS" end
 Mock.today = os.time({ year = 2026, month = 11, day = 27, hour = 12 })
 function date(format, when) return os.date(format, when or Mock.today) end
 function UnitClass() return "Warrior", "WARRIOR" end
+-- Secret values, as unit APIs return them in Forever dungeons: Mock.Secret()
+-- makes a proxy that errors on concatenation and indexing, keeps itself
+-- through tostring (so table.concat fails as in game) and issecretvalue sees.
+-- Lua 5.1 cannot make `proxy == "string"` error, so tests check state.
+local secrets = setmetatable({}, { __mode = "k" })
+function Mock.Secret()
+  local proxy = newproxy(true)
+  local meta = getmetatable(proxy)
+  meta.__concat = function() error("attempt to concatenate a secret value", 2) end
+  meta.__index = function() error("attempt to index a secret value", 2) end
+  meta.__tostring = function(self) return self end
+  secrets[proxy] = true
+  return proxy
+end
+function issecretvalue(value) return secrets[value] == true end
+
 Mock.units = {}
 function UnitGUID(unit) return Mock.units[unit] and Mock.units[unit].guid end
 function UnitName(unit) return Mock.units[unit] and Mock.units[unit].name end
@@ -305,10 +325,12 @@ Mock.merchant = {}
 function GetMerchantNumItems() return #Mock.merchant end
 function GetMerchantItemLink(i) return Mock.merchant[i] and Mock.merchant[i].link end
 function GetMerchantItemInfo(i) return "x", 1, Mock.merchant[i].price end
-function GetTitleText() return "The Test Quest" end
+Mock.questTitle = "The Test Quest"
+Mock.questRewards = {} -- item links
+function GetTitleText() return Mock.questTitle end
 function GetNumQuestChoices() return 0 end
-function GetNumQuestRewards() return 0 end
-function GetQuestItemLink() return nil end
+function GetNumQuestRewards() return #Mock.questRewards end
+function GetQuestItemLink(kind, index) return kind == "reward" and Mock.questRewards[index] or nil end
 
 ITEM_QUALITY_COLORS = setmetatable({}, {
   __index = function() return { r = 1, g = 1, b = 1, hex = "|cffffffff" } end,

@@ -17,6 +17,9 @@ local ZOOM_STEP = 0.1
 local MAX_ZOOM = 0.9
 local DEFAULT_FACING = 0
 local MODEL_LOAD_FALLBACK = 0.5 -- seconds to wait for OnModelLoaded
+local SPIN_STEP = math.pi / 12 -- one click of a rotate button
+local SPIN_SPEED = 2.5         -- radians per second while it is held
+local ROTATE_TEXTURE = "Interface\\Buttons\\UI-Rotation%s-Button-%s"
 
 ---------------------------------------------------------------------------
 -- State
@@ -148,9 +151,35 @@ function Preview:ResetView()
   end
 end
 
+--- Turns the model by `direction` steps (-1 left, 1 right, as in
+--- Blizzard's Model_RotateLeft / Model_RotateRight).
+function Preview:Rotate(direction)
+  self.facing = self.facing + direction * SPIN_STEP
+  if self.model then self.model:SetFacing(self.facing) end
+end
+
 ---------------------------------------------------------------------------
 -- Frame
 ---------------------------------------------------------------------------
+
+--- Rotate button, like the dressing room's: a click turns a step, holding
+--- it keeps turning (the model's OnUpdate reads `spin`).
+local function createRotateButton(preview, parent, side, direction, label)
+  local button = CreateFrame("Button", nil, parent)
+  button:SetSize(26, 26)
+  button:SetNormalTexture(ROTATE_TEXTURE:format(side, "Up"))
+  button:SetPushedTexture(ROTATE_TEXTURE:format(side, "Down"))
+  button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  button:SetScript("OnMouseDown", function()
+    preview:Rotate(direction)
+    preview.spin = direction
+  end)
+  button:SetScript("OnMouseUp", function() preview.spin = false end)
+  button:SetScript("OnHide", function() preview.spin = false end)
+  UI.SetTooltip(button, label, L.ROTATE_HINT)
+  return button
+end
+
 local function setupInteraction(preview, model)
   model:EnableMouse(true)
   model:EnableMouseWheel(true)
@@ -164,12 +193,17 @@ local function setupInteraction(preview, model)
     preview.dragX = nil
   end)
   model:SetScript("OnHide", function()
-    preview.dragX = nil
+    preview.dragX, preview.spin = nil, false
     -- Reload on the next show: gear may change while the window is closed.
     preview.modelReady = false
     preview.loadToken = (preview.loadToken or 0) + 1
   end)
-  model:SetScript("OnUpdate", function(self)
+  model:SetScript("OnUpdate", function(self, elapsed)
+    -- A rotate button held down keeps turning the model.
+    if preview.spin then
+      preview.facing = preview.facing + preview.spin * SPIN_SPEED * (elapsed or 0)
+      self:SetFacing(preview.facing)
+    end
     if not preview.dragX then return end
     local x = GetCursorPosition()
     preview.facing = preview.facing + (x - preview.dragX) * ROTATE_SPEED
@@ -234,6 +268,13 @@ function Preview:Create(parent)
   end)
   refreshUndressLabel()
   self.undressButton = undress
+
+  -- Rotation without dragging, on the right of the toolbar.
+  local rotateRight = createRotateButton(self, panel, "Right", 1, L.ROTATE_RIGHT)
+  rotateRight:SetPoint("BOTTOMRIGHT", -8, 35)
+  local rotateLeft = createRotateButton(self, panel, "Left", -1, L.ROTATE_LEFT)
+  rotateLeft:SetPoint("RIGHT", rotateRight, "LEFT", -2, 0)
+  self.rotateLeft, self.rotateRight = rotateLeft, rotateRight
 
   local mix = UI.CreateCheckbox(panel, L.MIX_MODE, function(checked)
     ns.db.ui.mixMode = checked

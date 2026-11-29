@@ -21,7 +21,7 @@ globals = {
 -- WoW API and FrameXML globals this addon reads.
 read_globals = {
   -- Lua extensions provided by the WoW client
-  "strsplit", "tinsert", "wipe", "time", "geterrorhandler",
+  "strsplit", "tinsert", "wipe", "time", "geterrorhandler", "issecretvalue",
 
   -- C_ namespaces
   "C_AddOns", "C_Container", "C_EncounterJournal", "C_EventUtils", "C_Item", "C_Map", "C_SuperTrack",

@@ -139,8 +139,15 @@ local function isTransmogItem(link)
   return ns.Data.Slots.FromEquipLoc(equipLoc) ~= nil
 end
 
+-- Unit reads in instances can be secrets (see Compat.IsSecret): they come
+-- back as nil here, so a creature we cannot read is recorded as trash and
+-- a quest or vendor without a readable name keeps only what we can read.
+local Plain = Compat.Plain
+local function unitGUID(unit) return Plain(UnitGUID(unit)) end
+local function unitName(unit) return Plain(UnitName(unit)) end
+
 local function currentLocation()
-  local zone = GetRealZoneText()
+  local zone = Plain(GetRealZoneText())
   local inInstance = IsInInstance()
   if inInstance then
     return { zone = zone } -- instance maps have no useful world coords
@@ -158,7 +165,7 @@ end
 --- Unit token for `guid` if we can see that unit (target or mouseover).
 local function unitForGUID(guid)
   for _, unit in ipairs({ "target", "mouseover", "npc" }) do
-    if UnitGUID(unit) == guid then
+    if unitGUID(unit) == guid then
       return unit
     end
   end
@@ -182,8 +189,9 @@ local function rememberBossUnits()
   for index = 1, MAX_BOSS_UNITS do
     local unit = "boss" .. index
     local ok, guid = pcall(UnitGUID, unit)
-    if ok and guid then
-      local name = UnitName(unit)
+    guid = ok and Plain(guid)
+    if guid then
+      local name = unitName(unit)
       bossGUIDs[guid] = name or true
       if name then bossNames[name] = true end
     end
@@ -191,6 +199,7 @@ local function rememberBossUnits()
 end
 
 local function onEncounterEnd(_, _, encounterName, _, _, success)
+  encounterName = Plain(encounterName)
   if encounterName and (success == 1 or success == true) then
     bossNames[encounterName] = true
   end
@@ -211,9 +220,9 @@ local function classifyCreature(guid, link)
   if type(known) == "string" then return "boss", known end
 
   local unit = unitForGUID(guid)
-  local name = unit and UnitName(unit)
+  local name = unit and unitName(unit)
   if name and (known or bossNames[name] or isDeclaredBoss(link, name)
-      or NAMED_CLASSIFICATIONS[UnitClassification(unit)]) then
+      or NAMED_CLASSIFICATIONS[Plain(UnitClassification(unit)) or ""]) then
     return "boss", name
   end
   if known then return "boss", nil end
@@ -280,8 +289,8 @@ local seenThisLoot = {}
 local function onLootReady()
   if not GetLootSourceInfo then return end
   for slot = 1, GetNumLootItems() do
-    local link = GetLootSlotLink(slot)
-    local guid = link and GetLootSourceInfo(slot)
+    local link = Plain(GetLootSlotLink(slot))
+    local guid = link and Plain(GetLootSourceInfo(slot))
     local seenKey = guid and (guid .. link)
     if seenKey and not seenThisLoot[seenKey] then
       seenThisLoot[seenKey] = true
@@ -303,8 +312,8 @@ local function onLootReady()
 end
 
 local function onMerchantShow()
-  local vendor = UnitName("npc")
-  local _, npcID = npcIDFromGUID(UnitGUID("npc"))
+  local vendor = unitName("npc")
+  local _, npcID = npcIDFromGUID(unitGUID("npc"))
   for index = 1, GetMerchantNumItems() do
     local link = GetMerchantItemLink(index)
     if link then
@@ -318,12 +327,13 @@ local function onMerchantShow()
 end
 
 local function onQuestShown()
-  local questName = GetTitleText()
+  local questName = Plain(GetTitleText())
+  local giver = unitName("npc")
   local function record(kind, count)
     for index = 1, count do
-      local link = GetQuestItemLink(kind, index)
+      local link = Plain(GetQuestItemLink(kind, index))
       if link then
-        Sources:Record(link, withLocation({ kind = "quest", quest = questName, npc = UnitName("npc") }))
+        Sources:Record(link, withLocation({ kind = "quest", quest = questName, npc = giver }))
       end
     end
   end

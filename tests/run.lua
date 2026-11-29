@@ -393,6 +393,39 @@ test("trash mobs are labelled trash and merge into one entry per zone", function
   eq(ns.Sources:Describe(entries[1]), "Trash drop · Stratholme", "describe trash")
 end)
 
+-- Seen in a Forever dungeon 2026-11-28: UnitGUID/UnitName returned secrets
+-- while looting and at a quest giver (Sources.lua:161 and :242 errors).
+test("secret unit values are skipped, not compared or stored", function()
+  Mock.inInstance, Mock.zone = true, "Stratholme"
+  local mob = "Creature-0-1-2-3-10400-00006"
+  Mock.units = {
+    target = { guid = Mock.Secret(), name = Mock.Secret(), classification = Mock.Secret() },
+    boss1 = { guid = Mock.Secret(), name = Mock.Secret() },
+  }
+  Mock.FireEvent("INSTANCE_ENCOUNTER_ENGAGE_UNIT")
+  Mock.FireEvent("ENCOUNTER_END", 1, Mock.Secret(), 1, 5, 1)
+  loot(20013, mob)
+  local entries = learnedEntries(20013)
+  eq(#entries, 1, "loot still recorded")
+  eq(entries[1].kind, "trash", "unreadable creature is trash")
+
+  Mock.units = { npc = { guid = Mock.Secret(), name = Mock.Secret() } }
+  Mock.questRewards = { Mock.ItemLink(20014) }
+  Mock.FireEvent("QUEST_COMPLETE")
+  entries = learnedEntries(20014)
+  eq(#entries, 1, "quest reward recorded")
+  eq(entries[1].quest, "The Test Quest", "quest name kept")
+  eq(entries[1].npc, nil, "secret giver name dropped")
+
+  Mock.merchant = { { link = Mock.ItemLink(20015), price = 5 } }
+  Mock.FireEvent("MERCHANT_SHOW")
+  entries = learnedEntries(20015)
+  eq(#entries, 1, "vendor item recorded")
+  eq(entries[1].npc, nil, "secret vendor name dropped")
+  eq(entries[1].npcID, nil, "secret vendor GUID dropped")
+  Mock.units, Mock.questRewards, Mock.merchant = {}, {}, {}
+end)
+
 test("encounter boss units are named even when not targeted", function()
   local baron = "Creature-0-1-2-3-10440-00003"
   Mock.units = { boss1 = { guid = baron, name = "Baron Rivendare" } }

@@ -139,6 +139,15 @@ Resize bounds go through `Compat.SetResizeBounds`.
   matches a killed encounter (`ENCOUNTER_END`) or a declared boss for that
   item, or its classification is worldboss/rare/rareelite. Everything else
   is trash, stored without npcID so all trash in a zone is one entry.
+- *Secret values* (seen in a Forever dungeon 2026-11-28): `UnitGUID`,
+  `UnitName` and friends can return secrets in instances and combat.
+  Addon code may not compare, concatenate or index with them ("attempt to
+  compare a secret string value (execution tainted by 'Mogtrail')").
+  Every unit read in Sources goes through `Compat.Plain` (nil for a
+  secret, via `issecretvalue`), so an unreadable creature is trash and an
+  unreadable vendor or quest giver is stored without its name. The mock
+  makes them with `Mock.Secret()`. Lua errors are kept in
+  `_forever_\WTF\SavedVariables\Blizzard_Console.lua`, not in `Logs\`.
 
 **Preview** (`UI/Preview.lua`, commit `d8c31aa`). State is `Preview.slots`
 (`{ [slot] = itemID }`). `SetUnit("player")` loads asynchronously and

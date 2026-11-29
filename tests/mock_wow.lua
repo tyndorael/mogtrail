@@ -279,6 +279,22 @@ function GetLocale() return "enUS" end
 Mock.today = os.time({ year = 2026, month = 11, day = 27, hour = 12 })
 function date(format, when) return os.date(format, when or Mock.today) end
 function UnitClass() return "Warrior", "WARRIOR" end
+-- Secret values, as unit APIs return them in Forever dungeons: Mock.Secret()
+-- makes a proxy that errors on concatenation and indexing, keeps itself
+-- through tostring (so table.concat fails as in game) and issecretvalue sees.
+-- Lua 5.1 cannot make `proxy == "string"` error, so tests check state.
+local secrets = setmetatable({}, { __mode = "k" })
+function Mock.Secret()
+  local proxy = newproxy(true)
+  local meta = getmetatable(proxy)
+  meta.__concat = function() error("attempt to concatenate a secret value", 2) end
+  meta.__index = function() error("attempt to index a secret value", 2) end
+  meta.__tostring = function(self) return self end
+  secrets[proxy] = true
+  return proxy
+end
+function issecretvalue(value) return secrets[value] == true end
+
 Mock.units = {}
 function UnitGUID(unit) return Mock.units[unit] and Mock.units[unit].guid end
 function UnitName(unit) return Mock.units[unit] and Mock.units[unit].name end
@@ -309,10 +325,12 @@ Mock.merchant = {}
 function GetMerchantNumItems() return #Mock.merchant end
 function GetMerchantItemLink(i) return Mock.merchant[i] and Mock.merchant[i].link end
 function GetMerchantItemInfo(i) return "x", 1, Mock.merchant[i].price end
-function GetTitleText() return "The Test Quest" end
+Mock.questTitle = "The Test Quest"
+Mock.questRewards = {} -- item links
+function GetTitleText() return Mock.questTitle end
 function GetNumQuestChoices() return 0 end
-function GetNumQuestRewards() return 0 end
-function GetQuestItemLink() return nil end
+function GetNumQuestRewards() return #Mock.questRewards end
+function GetQuestItemLink(kind, index) return kind == "reward" and Mock.questRewards[index] or nil end
 
 ITEM_QUALITY_COLORS = setmetatable({}, {
   __index = function() return { r = 1, g = 1, b = 1, hex = "|cffffffff" } end,

@@ -10,6 +10,24 @@ local _, ns = ...
 local Compat = {}
 ns.Compat = Compat
 
+-- Secret values (seen in a Forever dungeon 2026-11-28): in instances and
+-- combat, unit APIs such as UnitGUID and UnitName can return values that
+-- addon code may hold but not compare, concatenate or use as table keys.
+local issecretvalue = issecretvalue
+local function equalsEmpty(value) return value == "" end
+
+--- True when `value` is a secret this addon cannot read.
+function Compat.IsSecret(value)
+  if issecretvalue then return issecretvalue(value) and true or false end
+  return not pcall(equalsEmpty, value)
+end
+
+--- `value`, or nil when it is a secret: use on anything read from a unit.
+function Compat.Plain(value)
+  if Compat.IsSecret(value) then return nil end
+  return value
+end
+
 local C_Item = C_Item
 
 Compat.GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo

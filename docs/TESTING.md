@@ -130,6 +130,7 @@ number on line 1 of `Mogtrail.toc` (`## Interface: <number>`) and in
 | 10 | Quests | Open a quest offering armour | Source "Quest reward: <quest>" |
 | 10b | Learned sets | Hover or loot a piece of a set that is not in Mogtrail (e.g. from a new Forever dungeon) | **Sets** gets a **Discovered** group with that set and the piece; `/mogtrail probe` shows whether set names work |
 | 10c | Set scan | `/mogtrail scan`, keep playing until it says "Scan done", then `/reload` | Chat reports wearable items found, progress every 10% and new sets; **Sets › Discovered** lists them; `diagnostics.scan` in SavedVariables has the counts. Note how long it took and whether the game stuttered or disconnected |
+| 10d | Scan button | **Options › Find every item set in the game**, watch it, click it again | The button reads "Stop finding sets (N%)" and the number climbs; the second click stops the scan and the label goes back; `/mogtrail scan` also changes the button |
 | 11 | Save look | Mix pieces, **Save look**, `/reload`, then **Delete** it | Outfit survives reload; delete asks first |
 | 12 | Minimap | Drag the button; `/reload` | Position remembered |
 | 13 | Commands | `/mtrail`, `/mogtrail minimap`, `/mogtrail learn`, `/mogtrail tooltip`, `/mogtrail forget`, `/mogtrail probe`, `/mogtrail validate`, `/mogtrail scan stop` | Each does what `/mogtrail help` says |

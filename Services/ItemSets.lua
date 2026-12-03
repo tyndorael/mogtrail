@@ -274,6 +274,7 @@ local function finish(state)
   Util.Print(L.SCAN_DONE, result.candidates, result.inSets, result.newSets)
   if result.failed > 0 then Util.Print(L.SCAN_FAILED, result.failed) end
   if result.newSets > 0 then Util.Print(L.SCAN_WHERE) end
+  ns:Fire("SCAN_CHANGED")
 end
 
 local function step(state)
@@ -288,6 +289,10 @@ local function step(state)
       return finish(state)
     end
     local percent = progress(state)
+    if percent ~= state.lastPercent then
+      state.lastPercent = percent
+      ns:Fire("SCAN_CHANGED")
+    end
     if percent >= state.nextReport then
       state.nextReport = state.nextReport + 10
       if state.learned then
@@ -309,10 +314,11 @@ function ItemSets:StartScan(firstID, lastID)
     nextID = firstID or 1, lastID = lastID or defaultLastID(),
     queue = {}, cursor = 1, pending = {}, inFlight = 0, step = 0,
     loaded = 0, failed = 0, inSets = 0, learned = false, nextReport = 10,
-    setsBefore = setCount(), done = false,
+    setsBefore = setCount(), done = false, lastPercent = 0,
   }
   scan = state
   Util.Print(L.SCAN_START, state.lastID)
+  ns:Fire("SCAN_CHANGED")
   C_Timer.After(0, function() step(state) end)
   return true
 end
@@ -325,6 +331,7 @@ function ItemSets:StopScan()
   if state.learned then changed() end
   ns.db.diagnostics.scan = report(state)
   Util.Print(L.SCAN_STOPPED, newSets(state))
+  ns:Fire("SCAN_CHANGED")
   return true
 end
 
@@ -338,7 +345,9 @@ end
 --- Forgets every learned set (with the learned sources) and stops a
 --- running scan.
 function ItemSets:ForgetAll()
+  local wasScanning = scan ~= false
   scan = false
   wipe(ns.db.learnedSets)
   changed()
+  if wasScanning then ns:Fire("SCAN_CHANGED") end
 end

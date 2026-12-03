@@ -65,10 +65,32 @@ local function createWindowControls(self, panel, top)
   self.resetWindow = reset
 end
 
+local function scanText()
+  local percent = ns.ItemSets:ScanProgress()
+  if percent then return L.OPT_SCAN_STOP:format(percent) end
+  return L.OPT_SCAN
+end
+
+--- Starts /mogtrail scan, or stops it while it runs.
+local function createScanButton(self, panel, top)
+  local button = UI.CreateButton(panel, scanText(), 240, function()
+    if ns.ItemSets:ScanProgress() then
+      ns.ItemSets:StopScan()
+    else
+      ns.ItemSets:StartScan()
+    end
+  end)
+  button:SetHeight(20)
+  button:SetPoint("TOPLEFT", 10, top - 2)
+  UI.SetTooltip(button, L.OPT_SCAN, L.OPT_SCAN_HINT)
+  self.scanButton = button
+  ns:On("SCAN_CHANGED", function() button:SetText(scanText()) end)
+end
+
 function Options:Create(parent, anchor)
   local panel = UI.CreatePanel(parent)
   panel:SetFrameStrata("DIALOG")
-  panel:SetSize(260, 16 + (#OPTIONS + 2) * ROW)
+  panel:SetSize(260, 16 + (#OPTIONS + 3) * ROW)
   panel:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, 4)
   panel:SetBackdropColor(0.02, 0.02, 0.03, 0.97)
   panel:EnableMouse(true) -- swallow clicks so they do not reach the panes
@@ -88,6 +110,7 @@ function Options:Create(parent, anchor)
     self.checks[option.key] = check
   end
   createWindowControls(self, panel, -8 - #OPTIONS * ROW)
+  createScanButton(self, panel, -8 - (#OPTIONS + 2) * ROW)
   return panel
 end
 
@@ -96,6 +119,7 @@ function Options:Sync()
     check:SetChecked(ns.db.settings[key])
   end
   self.scaleValue:SetText(scaleText())
+  self.scanButton:SetText(scanText())
 end
 
 function Options:Toggle()

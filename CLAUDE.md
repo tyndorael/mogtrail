@@ -46,7 +46,7 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
   Use it for anything that may not exist on Forever.
 - **Messages:** services never touch frames. They `ns:Fire` / `ns:FireDebounced`
   and the UI listens with `ns:On`: `OUTFIT_SELECTED`, `PREVIEW_CHANGED`,
-  `OUTFITS_CHANGED`, `COLLECTION_CHANGED`, `SOURCES_CHANGED`.
+  `OUTFITS_CHANGED`, `COLLECTION_CHANGED`, `SOURCES_CHANGED`, `SCAN_CHANGED`.
 - **API differences** go in `Core/Compat.lua` only (C_Item vs globals,
   transmog collection, map position, AddOns API).
 - **Strings:** every user-facing string is in `Locales/enUS.lua` as `L.KEY`.
@@ -187,6 +187,9 @@ find wearable items, then asks `GetItemInfo` for them with at most 30
 waiting on the server (5 s timeout each) and records their sets. It runs
 even with learning off (it was asked for), rebuilds the outfits at each
 10% and at the end, and saves a report in `MogtrailDB.diagnostics.scan`.
+Options has the same as a button ("Find every item set in the game",
+"Stop finding sets (N%)" while it runs); ItemSets fires `SCAN_CHANGED`
+on start, each percent, finish, stop and forget so the label follows.
 First run in game (2026-12-03): 16310 wearable items, 1243 in item sets,
 159 new sets, 4302 items did not load within 5 s. A second run gave the
 same 4302 (and 0 new sets), so they are items the client lists but the

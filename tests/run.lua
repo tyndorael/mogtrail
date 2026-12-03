@@ -1414,6 +1414,30 @@ test("/mogtrail scan learns every set in an ID range at once", function()
   assert(ok, err)
 end)
 
+test("the Options button starts the scan, shows progress and stops it", function()
+  local options, ItemSets = ns.UI.Options, ns.ItemSets
+  local button = options.scanButton
+  Mock.deferTimers = true -- the default range is far too big to run here
+  local ok, err = pcall(function()
+    eq(button:GetText(), ns.L.OPT_SCAN, "idle label")
+    button:RunScript("OnClick")
+    eq(ItemSets:ScanProgress(), 0, "click starts a scan")
+    eq(button:GetText(), "Stop finding sets (0%)", "running label")
+    button:RunScript("OnClick")
+    eq(ItemSets:ScanProgress(), nil, "second click stops it")
+    eq(button:GetText(), ns.L.OPT_SCAN, "idle again")
+
+    SlashCmdList.MOGTRAIL("scan") -- the command updates the button too
+    eq(button:GetText(), "Stop finding sets (0%)", "label follows /mogtrail scan")
+    ItemSets:ForgetAll()
+    eq(button:GetText(), ns.L.OPT_SCAN, "forget resets the label")
+  end)
+  ItemSets:StopScan()
+  Mock.deferTimers = false
+  Mock.RunTimers()
+  assert(ok, err)
+end)
+
 local L = ns.L
 
 test("the window remembers where it was moved, its size and scale", function()

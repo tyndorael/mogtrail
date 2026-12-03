@@ -631,6 +631,48 @@ test("themes mode lists theme tiles and opens one", function()
   eq(ns.db.ui.browse.theme, nil, "empty state goes back")
 end)
 
+test("a tile the filters empty says how many they hide, not 'no outfits yet'", function()
+  local list, L = ns.UI.OutfitList, ns.L
+  local filters = ns.db.ui.filters
+  local before, collectedBefore = filters.missing, {}
+  for id, value in pairs(Mock.collected) do collectedBefore[id] = value end
+  local beachLooks = withTheme("beach")
+  local ok, err = pcall(function()
+    -- Every beach piece collected, and "Missing pieces" on: no beach look left.
+    for _, outfit in ipairs(ns.Data.Outfits) do
+      for _, key in ipairs(outfit.themes or {}) do
+        if key == "beach" then
+          for _, item in ipairs(outfit.items) do Mock.collected[item.id] = true end
+        end
+      end
+    end
+    filters.missing = true
+    list:SetMode("themes")
+    local beach = findEntry(list, "theme", "beach")
+    eq(beach.count, 0, "the filter leaves no beach look")
+    eq(beach.hidden, beachLooks, "but counts the ones it hides")
+    eq(findEntry(list, "theme", "desert").hidden, 0, "desert really has none")
+
+    local beachRow, desertRow
+    for _, row in ipairs(list.list.rows) do
+      if row.entry == beach then beachRow = row end
+      if row.entry and row.entry.theme and row.entry.theme.key == "desert" then desertRow = row end
+    end
+    assert(beachRow, "beach tile on screen")
+    eq(beachRow.sub:GetText(), L.TILE_ALL_HIDDEN:format(beachLooks), "says the filters hide them")
+    if desertRow then eq(desertRow.sub:GetText(), L.NO_OUTFITS_YET, "an empty theme still says so") end
+
+    filters.missing = false
+    list:Refresh()
+    eq(findEntry(list, "theme", "beach").hidden, 0, "nothing hidden without the filter")
+  end)
+  filters.missing = before
+  wipe(Mock.collected)
+  for id, value in pairs(collectedBefore) do Mock.collected[id] = value end
+  list:SetMode("sets")
+  assert(ok, err)
+end)
+
 test("places mode lists instances and dims pieces from elsewhere", function()
   local list = ns.UI.OutfitList
   list:SetMode("places")

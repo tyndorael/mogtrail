@@ -117,6 +117,10 @@ In places mode `ItemList:SetPlaceFocus` dims pieces not from that place
 The count top right adds "· N hidden" in lists (not tiles): the same query
 without class/missing/availability/armor (`withoutFilters`) minus the
 shown ones; clicking it is `ClearFilters(true)` (keeps the search).
+Theme, place and slot tiles count the same way: each entry has `count`
+(with filters) and `hidden` (the rest), so a tile the filters empty
+reads "N hidden by filters", never "No outfits yet" (seen in game
+2026-12-03: Beach and Winter looked empty under My class + Armor).
 Hovering an outfit row lists every piece with slot and status
 (`showOutfitTooltip`; repaints once when names load).
 

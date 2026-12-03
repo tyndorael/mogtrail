@@ -45,6 +45,8 @@ L.HIDDEN_BY = "Filters on: %s."
 L.HIDDEN_CLICK = "Click to turn the filters off. Your search stays."
 L.HINT_OUTFIT_CLICK = "Click: select and try on · Star: favorite"
 L.NO_OUTFITS_YET = "No outfits yet"
+L.TILE_ALL_HIDDEN = "%d hidden by filters"
+L.TILE_SOME_HIDDEN = "%s · %d hidden"
 L.THEME_COUNT = "%d themes"
 L.PLACE_COUNT = "%d places"
 

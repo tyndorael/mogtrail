@@ -79,9 +79,27 @@ local function statusBadge(status, opens)
   return nil
 end
 
-local function countText(count)
-  if count == 0 then return L.NO_OUTFITS_YET end
-  return count == 1 and L.OUTFIT_COUNT_ONE or L.OUTFIT_COUNT:format(count)
+-- Tile subtitle: how many outfits (or pieces) it holds, and how many the
+-- filters hide, so a tile at 0 never reads as empty when it is not.
+local function tileCountText(count, hidden, emptyText, countFormat, oneText)
+  if count == 0 and hidden > 0 then return L.TILE_ALL_HIDDEN:format(hidden) end
+  if count == 0 then return emptyText end
+  local text = (count == 1 and oneText) or countFormat:format(count)
+  if hidden > 0 then text = L.TILE_SOME_HIDDEN:format(text, hidden) end
+  return text
+end
+
+local function countText(entry)
+  return tileCountText(entry.count, entry.hidden or 0, L.NO_OUTFITS_YET, L.OUTFIT_COUNT, L.OUTFIT_COUNT_ONE)
+end
+
+local function pieceCountText(entry)
+  return tileCountText(entry.count, entry.hidden or 0, L.NO_PIECES_YET, L.PIECES_COUNT, nil)
+end
+
+-- How many of `key`'s outfits the filters hide.
+local function hiddenOf(counts, allCounts, key)
+  return math.max(0, (allCounts[key] or 0) - (counts[key] or 0))
 end
 
 local function minLevel(place)
@@ -361,7 +379,7 @@ local function updateRow(row, entry)
     row.icon:SetTexture(entry.theme.icon)
     row.icon:SetDesaturated(entry.count == 0)
     row.name:SetText(entry.theme.name)
-    row.sub:SetText(countText(entry.count))
+    row.sub:SetText(countText(entry))
     if entry.count == 0 then row.name:SetTextColor(unpack(UI.COLORS.muted)) end
   elseif entry.kind == "place" then
     local place = entry.place
@@ -369,7 +387,7 @@ local function updateRow(row, entry)
     row.icon:SetDesaturated(entry.count == 0)
     row.name:SetText(place.name)
     row.sub:SetText(placeSubtitle(entry.key, place))
-    row.progress:SetText(countText(entry.count))
+    row.progress:SetText(countText(entry))
     if entry.count == 0 then row.name:SetTextColor(unpack(UI.COLORS.muted)) end
     local hasEntrance = ns.Entrances:Get(entry.key) ~= nil
     row.map:SetShown(hasEntrance)
@@ -379,7 +397,7 @@ local function updateRow(row, entry)
     row.icon:SetTexture(ns.Compat.GetSlotTexture(slotInfo and slotInfo.slotName))
     row.icon:SetDesaturated(entry.count == 0)
     row.name:SetText(ns.Data.Slots.Label(entry.slot))
-    row.sub:SetText(entry.count == 0 and L.NO_PIECES_YET or L.PIECES_COUNT:format(entry.count))
+    row.sub:SetText(pieceCountText(entry))
     if entry.count == 0 then row.name:SetTextColor(unpack(UI.COLORS.muted)) end
   elseif entry.kind == "piece" then
     updatePieceRow(row, entry.piece)
@@ -434,14 +452,18 @@ local function buildSets(results)
 end
 
 --- Theme tiles matching `needle`, grouped. Returns entries, tile count.
-local function buildThemes(needle, filters)
+local function buildThemes(needle, filters, openFilters)
   local counts = ns.Outfits:ThemeCounts(filters)
+  local allCounts = ns.Outfits:ThemeCounts(openFilters)
   local entries, shown = {}, 0
   for _, group in ipairs(THEME_GROUPS) do
     local children = {}
     for _, theme in ipairs(ns.Data.Themes) do
       if theme.group == group.key and (needle == "" or Util.Matches(theme.name, needle)) then
-        children[#children + 1] = { kind = "theme", theme = theme, count = counts[theme.key] or 0 }
+        children[#children + 1] = {
+          kind = "theme", theme = theme, count = counts[theme.key] or 0,
+          hidden = hiddenOf(counts, allCounts, theme.key),
+        }
       end
     end
     if #children > 0 then
@@ -454,27 +476,34 @@ end
 
 --- Slot tiles matching `needle`, in character-sheet order. Returns
 --- entries, tile count.
-local function buildSlots(needle, filters)
+local function buildSlots(needle, filters, openFilters)
   local counts = ns.Outfits:PieceCounts(filters)
+  local allCounts = ns.Outfits:PieceCounts(openFilters)
   local entries = {}
   for _, slot in ipairs(ns.Data.Slots.ORDER) do
     if needle == "" or Util.Matches(ns.Data.Slots.Label(slot), needle) then
-      entries[#entries + 1] = { kind = "slot", slot = slot, count = counts[slot] or 0 }
+      entries[#entries + 1] = {
+        kind = "slot", slot = slot, count = counts[slot] or 0, hidden = hiddenOf(counts, allCounts, slot),
+      }
     end
   end
   return entries, #entries
 end
 
 --- Place tiles matching `needle`, grouped by kind and sorted by level.
-local function buildPlaces(needle, filters)
+local function buildPlaces(needle, filters, openFilters)
   local counts = ns.Outfits:PlaceCounts(filters)
+  local allCounts = ns.Outfits:PlaceCounts(openFilters)
   local byKind = {}
   for key, place in pairs(ns.Data.Instances) do
     local matches = needle == "" or Util.Matches(place.name, needle) or Util.Matches(place.zone, needle)
     local available = not filters.hideUnavailable or ns.Outfits:GetPlaceStatus(key) == "live"
     if matches and available then
       byKind[place.kind] = byKind[place.kind] or {}
-      table.insert(byKind[place.kind], { kind = "place", key = key, place = place, count = counts[key] or 0 })
+      table.insert(byKind[place.kind], {
+        kind = "place", key = key, place = place, count = counts[key] or 0,
+        hidden = hiddenOf(counts, allCounts, key),
+      })
     end
   end
   local entries, shown = {}, 0
@@ -793,7 +822,7 @@ function OutfitList:Refresh(keepScroll)
 
   if browse.mode == "themes" and not browse.theme then
     local shown
-    entries, shown = buildThemes(needle, filters)
+    entries, shown = buildThemes(needle, filters, withoutFilters(filters))
     label = L.THEME_COUNT:format(shown)
     self:SetEmpty(shown == 0, L.EMPTY_THEMES_SEARCH, L.CLEAR_SEARCH, function()
       clearSearch(self)
@@ -801,12 +830,12 @@ function OutfitList:Refresh(keepScroll)
     end)
   elseif browse.mode == "places" and not browse.place then
     local shown
-    entries, shown = buildPlaces(needle, filters)
+    entries, shown = buildPlaces(needle, filters, withoutFilters(filters))
     label = L.PLACE_COUNT:format(shown)
     self:SetEmpty(shown == 0, L.EMPTY_PLACES_SEARCH, L.EMPTY_RESULTS_ACTION, clear)
   elseif browse.mode == "pieces" and not browse.slot then
     local shown
-    entries, shown = buildSlots(needle, filters)
+    entries, shown = buildSlots(needle, filters, withoutFilters(filters))
     label = L.SLOT_COUNT:format(shown)
     self:SetEmpty(shown == 0, L.EMPTY_SLOTS_SEARCH, L.CLEAR_SEARCH, function()
       clearSearch(self)
@@ -847,7 +876,7 @@ function OutfitList:Refresh(keepScroll)
         local place = ns.Data.Instances[browse.place]
         title, backLabel, emptyText = place and place.name or browse.place, L.BACK_TO_PLACES, L.EMPTY_PLACE
       end
-      entries = { { kind = "back", label = backLabel, title = title .. " · " .. countText(#results) } }
+      entries = { { kind = "back", label = backLabel, title = title .. " · " .. countText({ count = #results }) } }
       for _, entry in ipairs(outfitEntries(results)) do entries[#entries + 1] = entry end
       self:SetEmpty(#results == 0, emptyText, backLabel, back)
     end

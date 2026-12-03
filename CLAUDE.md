@@ -187,8 +187,12 @@ find wearable items, then asks `GetItemInfo` for them with at most 30
 waiting on the server (5 s timeout each) and records their sets. It runs
 even with learning off (it was asked for), rebuilds the outfits at each
 10% and at the end, and saves a report in `MogtrailDB.diagnostics.scan`.
-Not run in game yet: how long it takes and whether `GetItemInfoInstant`
-answers for items the client has never seen are unknown.
+First run in game (2026-12-03): 16310 wearable items, 1243 in item sets,
+159 new sets, 4302 items did not load within 5 s. A second run gave the
+same 4302 (and 0 new sets), so they are items the client lists but the
+server does not have, not timeouts; the chat line says so. Those dead
+items hold load slots for 5 s each, which is most of the scan's time.
+`GetItemInfoInstant` does answer for items the client never cached.
 ItemSets loads before Outfits so its outfits exist when indexes build.
 Confirmed in game 2026-11-27: the client names sets (set 189 "Battlegear of
 Valor") and learned set 2135 "Krol'dok Battlegear" (plate) from a helmet link.

@@ -360,6 +360,21 @@ Catalogue.Add {
     },
   },
   {
+    id = "the-postmaster",
+    name = "The Postmaster",
+    category = "dungeon",
+    armor = "CLOTH",
+    itemSet = 81,
+    themes = { "commoner", "scholar" },
+    tags = { "Stratholme" },
+    items = {
+      { id = 13390, slot = "HEAD",  source = boss("Postmaster Malown", "STRAT") },
+      { id = 13388, slot = "CHEST", source = boss("Postmaster Malown", "STRAT") },
+      { id = 13389, slot = "LEGS",  source = boss("Postmaster Malown", "STRAT") },
+      { id = 13391, slot = "FEET",  source = boss("Postmaster Malown", "STRAT") },
+    },
+  },
+  {
     id = "cadaverous-garb",
     name = "Cadaverous Garb",
     category = "dungeon",

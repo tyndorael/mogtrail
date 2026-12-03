@@ -98,7 +98,7 @@ Bosses inside dungeons have no world coordinates. Once you have walked into that
 
 ## Adding outfits
 
-Outfits live in `Data/Sets/` (one file per kind: dungeons, raids...). The schema is documented in `Data/Catalogue.lua`; places are keys in `Data/Instances.lua` and themes are keys in `Data/Themes.lua`:
+Outfits live in `Data/Sets/` (one file per kind: dungeons, raids, crafted, world drops, holidays, suggested looks). The schema is documented in `Data/Catalogue.lua`; places are keys in `Data/Instances.lua` and themes are keys in `Data/Themes.lua`:
 
 ```lua
 Catalogue.Add {

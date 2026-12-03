@@ -24,6 +24,8 @@ Data\Sets\Dungeons.lua
 Data\Sets\ForeverDungeons.lua
 Data\Sets\Raids.lua
 Data\Sets\Crafted.lua
+Data\Sets\World.lua
+Data\Sets\Holidays.lua
 Data\Sets\Looks.lua
 
 # Services (no UI code)

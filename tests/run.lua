@@ -53,6 +53,16 @@ local ns = Mock.LoadAddon(".", "Mogtrail")
 Mock.FireEvent("ADDON_LOADED", "Mogtrail")
 Mock.FireEvent("PLAYER_LOGIN")
 
+-- Every real theme has outfits, so the empty-theme states get one no
+-- outfit uses.
+local EMPTY_THEME = "emptytest"
+do
+  local theme = { key = EMPTY_THEME, group = "style", name = "Empty Test Theme",
+                  icon = "Interface\\Icons\\INV_Misc_QuestionMark" }
+  table.insert(ns.Data.Themes, theme)
+  ns.Data.ThemesByKey[EMPTY_THEME] = theme
+end
+
 test("saved variables get defaults", function()
   eq(type(MogtrailDB), "table", "MogtrailDB")
   eq(MogtrailDB.settings.learnSources, true, "learnSources")
@@ -233,7 +243,8 @@ test("theme and place counts, the mine filter and place status", function()
   eq(themes.holy, withTheme("holy"), "holy")
   eq(themes.knight, withTheme("knight"), "knight")
   eq(themes.beach, withTheme("beach"), "beach looks")
-  eq(themes.desert, nil, "no desert outfits yet")
+  eq(themes.desert, withTheme("desert"), "desert")
+  eq(themes[EMPTY_THEME], nil, "a theme no outfit uses has no count")
   local places = Outfits:PlaceCounts({ armor = "CLOTH" })
   eq(places.SCHOLO, fromPlace("SCHOLO", "CLOTH"), "cloth sets with a Scholomance piece")
   eq(places.HYJAL, 4, "cloth Tier 1: mage, warlock, two priest sets")
@@ -602,7 +613,7 @@ test("themes mode lists theme tiles and opens one", function()
   eq(list.count:GetText(), L.THEME_COUNT:format(#ns.Data.Themes), "theme count")
   eq(findEntry(list, "theme", "holy").count, withTheme("holy"), "holy count")
   eq(findEntry(list, "theme", "beach").count, withTheme("beach"), "beach looks")
-  eq(findEntry(list, "theme", "desert").count, 0, "desert has none yet")
+  eq(findEntry(list, "theme", EMPTY_THEME).count, 0, "an unused theme has none")
   eq(#list.results, 0, "no outfits at the root")
 
   list.query = "hol" -- Holy and Scholar
@@ -624,7 +635,7 @@ test("themes mode lists theme tiles and opens one", function()
   list:Activate(list.entries[1])
   eq(ns.db.ui.browse.theme, nil, "back to the themes")
 
-  list:Open("desert")
+  list:Open(EMPTY_THEME)
   eq(list.empty:IsShown(), true, "empty theme")
   eq(list.empty.text:GetText(), L.EMPTY_THEME, "explains")
   list.emptyAction()
@@ -651,16 +662,16 @@ test("a tile the filters empty says how many they hide, not 'no outfits yet'", f
     local beach = findEntry(list, "theme", "beach")
     eq(beach.count, 0, "the filter leaves no beach look")
     eq(beach.hidden, beachLooks, "but counts the ones it hides")
-    eq(findEntry(list, "theme", "desert").hidden, 0, "desert really has none")
+    eq(findEntry(list, "theme", EMPTY_THEME).hidden, 0, "an unused theme really has none")
 
-    local beachRow, desertRow
+    local beachRow, emptyRow
     for _, row in ipairs(list.list.rows) do
       if row.entry == beach then beachRow = row end
-      if row.entry and row.entry.theme and row.entry.theme.key == "desert" then desertRow = row end
+      if row.entry and row.entry.theme and row.entry.theme.key == EMPTY_THEME then emptyRow = row end
     end
     assert(beachRow, "beach tile on screen")
     eq(beachRow.sub:GetText(), L.TILE_ALL_HIDDEN:format(beachLooks), "says the filters hide them")
-    if desertRow then eq(desertRow.sub:GetText(), L.NO_OUTFITS_YET, "an empty theme still says so") end
+    if emptyRow then eq(emptyRow.sub:GetText(), L.NO_OUTFITS_YET, "an empty theme still says so") end
 
     filters.missing = false
     list:Refresh()

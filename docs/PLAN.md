@@ -227,8 +227,16 @@ desert looks.
 
 Still to do: full Forever dungeon sets (Krol'dok Battlegear, Defias
 Enforcer's Garb, Violet Sorcerer's Vestments, Rotmender's Raiment: two
-pieces known each), Barrow Deeps and Onyxia's Lair gear, PvP sets, and
-autumn, spooky and desert looks.
+pieces known each), Barrow Deeps and Onyxia's Lair gear, and PvP sets.
+
+**Batch 4 (2026-12-03):** many more outfits per theme, from a scan of
+Wowhead's Forever item data (IDs 1-24500): 97 classic world-drop families
+(`Data/Sets/World.lua`), 41 crafted families and 7 more crafted item sets,
+9 holiday outfits (`Data/Sets/Holidays.lua`), 31 mixed looks and The
+Postmaster. 11 new themes: jungle, romance, wizard, bandit, barbarian,
+explorer, tinker, cultist, shadow, frost, earth. Every theme has outfits
+now; tinker, cultist and frost have the fewest (4-5). Needs an in-game
+`/mogtrail validate`.
 
 **Learned item sets (branch `learn-item-sets`):** Mogtrail now learns
 sets in game from each item's set ID (tooltips, loot, bags, worn gear,

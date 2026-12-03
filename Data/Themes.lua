@@ -27,6 +27,8 @@ ns.Data.Themes = {
   theme("spooky", "season", "INV_Misc_Bag_28_Halloween"),
   theme("festive", "season", "INV_Holiday_Christmas_Present_01"),
   theme("desert", "season", "INV_Misc_Dust_02"),
+  theme("jungle", "season", "Ability_Hunter_Pet_Raptor"),
+  theme("romance", "season", "INV_Chest_Cloth_04"),
 
   -- Styles
   theme("noble", "style", "INV_Crown_01"),
@@ -37,6 +39,12 @@ ns.Data.Themes = {
   theme("ranger", "style", "Ability_Marksmanship"),
   theme("scholar", "style", "INV_Misc_Book_09"),
   theme("commoner", "style", "INV_Shirt_Grey_01"),
+  theme("wizard", "style", "INV_Helmet_15"),
+  theme("bandit", "style", "INV_Helmet_30"),
+  theme("barbarian", "style", "INV_Helmet_03"),
+  theme("explorer", "style", "INV_Helmet_50"),
+  theme("tinker", "style", "INV_Helmet_47"),
+  theme("cultist", "style", "INV_Helmet_27"),
 
   -- Elements and powers
   theme("fire", "element", "Spell_Fire_FlameBolt"),
@@ -46,6 +54,9 @@ ns.Data.Themes = {
   theme("holy", "element", "Spell_Holy_HolyBolt"),
   theme("fel", "element", "Spell_Shadow_SummonImp"),
   theme("undead", "element", "Spell_Shadow_RaiseDead"),
+  theme("shadow", "element", "Spell_Shadow_ShadowBolt"),
+  theme("frost", "element", "Spell_Frost_FrostBolt02"),
+  theme("earth", "element", "Spell_Nature_StoneSkinTotem"),
 }
 
 -- [key] = theme, for lookups.

@@ -180,6 +180,15 @@ the catalogue are stored in `MogtrailDB.learnedSets[setID]` (name from
 slot, first wins). `Outfits:All()` appends them as `category = "discovered"`
 outfits with id `set-<setID>`; `Outfits:Rebuild()` refreshes the indexes.
 Follows the "learn sources" option; `/mogtrail forget` clears them too.
+`/mogtrail scan` (`ItemSets:StartScan`, `scan stop` ends it) learns every
+set at once: it walks item IDs 1 to max(300000, highest catalogue ID +
+20000) with `GetItemInfoInstant` (local data, 4000 IDs per 0.1 s step) to
+find wearable items, then asks `GetItemInfo` for them with at most 30
+waiting on the server (5 s timeout each) and records their sets. It runs
+even with learning off (it was asked for), rebuilds the outfits at each
+10% and at the end, and saves a report in `MogtrailDB.diagnostics.scan`.
+Not run in game yet: how long it takes and whether `GetItemInfoInstant`
+answers for items the client has never seen are unknown.
 ItemSets loads before Outfits so its outfits exist when indexes build.
 Confirmed in game 2026-11-27: the client names sets (set 189 "Battlegear of
 Valor") and learned set 2135 "Krol'dok Battlegear" (plate) from a helmet link.

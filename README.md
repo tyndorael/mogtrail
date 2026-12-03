@@ -72,7 +72,7 @@ Put the printed number in the first line of `Mogtrail.toc` (`## Interface: <numb
 | See why something is missing from the list | Read the count at the top right ("· 12 hidden"); hover it for the filters that are on, click it to turn them off |
 | Resize or scale the window | Drag the grip in the bottom-right corner; **Options › Window scale** −/+; **Options › Reset window** to start over |
 | Mark a favorite | Click the ★ on an outfit row (favorites are listed first, and under **Mine**) |
-| Find sets nobody has published | Just play: when you hover, loot, carry, wear or see at a vendor a piece of a set Mogtrail does not know, it adds the set under **Sets › Discovered** with the pieces seen so far |
+| Find sets nobody has published | Just play: when you hover, loot, carry, wear or see at a vendor a piece of a set Mogtrail does not know, it adds the set under **Sets › Discovered** with the pieces seen so far. Or run `/mogtrail scan` once to look through every item in the game and add all the sets at once |
 | Close | Esc |
 
 ### Source labels
@@ -93,6 +93,7 @@ Bosses inside dungeons have no world coordinates. Once you have walked into that
 /mogtrail forget    forget every learned source and set (asks first)
 /mogtrail probe     check what this game client supports
 /mogtrail validate  check the outfit catalogue against the game's items
+/mogtrail scan      learn every item set in the game at once (scan stop ends it)
 ```
 
 ## Adding outfits

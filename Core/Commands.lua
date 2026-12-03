@@ -26,6 +26,14 @@ local COMMANDS = {
   end,
   probe = function() ns.Diagnostics:PrintProbe() end,
   validate = function() ns.Diagnostics:PrintValidate() end,
+  scan = function(argument)
+    local ItemSets = ns.ItemSets
+    if argument == "stop" then
+      if not ItemSets:StopScan() then Util.Print(L.SCAN_NOT_RUNNING) end
+    elseif not ItemSets:StartScan() then
+      Util.Print(L.SCAN_RUNNING, ItemSets:ScanProgress() or 0)
+    end
+  end,
   help = function()
     for _, line in ipairs(L.HELP) do Util.Print(line) end
   end,
@@ -51,7 +59,7 @@ StaticPopupDialogs.MOGTRAIL_FORGET_SOURCES = {
 SLASH_MOGTRAIL1 = "/mogtrail"
 SLASH_MOGTRAIL2 = "/mtrail"
 SlashCmdList.MOGTRAIL = function(input)
-  local command = Util.Normalize(input):match("^(%S*)")
+  local command, argument = Util.Normalize(input):match("^(%S*)%s*(.-)$")
   local handler = COMMANDS[command] or COMMANDS.help
-  handler()
+  handler(argument)
 end

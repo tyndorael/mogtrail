@@ -1331,6 +1331,89 @@ test("pieces of sets the catalogue lacks are learned as Discovered outfits", fun
   assert(ok, err)
 end)
 
+local function printedSince(mark, text)
+  for i = mark + 1, #Mock.printed do
+    if Mock.printed[i]:find(text, 1, true) then return true end
+  end
+  return false
+end
+
+test("/mogtrail scan learns every set in an ID range at once", function()
+  local ItemSets = ns.ItemSets
+  -- 400001-400010: two pieces of set 9101, one of 9102 (slow to load), one
+  -- of a catalogue set, a ring (not wearable for transmog) and one item the
+  -- server never answers.
+  Mock.itemSets[400001], Mock.itemSets[400002], Mock.itemSets[400003] = 9101, 9101, 9102
+  Mock.itemSets[400004] = 189
+  Mock.equipLocs[400001], Mock.equipLocs[400002] = "INVTYPE_HEAD", "INVTYPE_CHEST"
+  Mock.equipLocs[400005] = "INVTYPE_FINGER"
+  Mock.setNames[9101] = "Scanned Battlegear"
+  Mock.unknownItems[400003], Mock.unknownItems[400007] = true, true
+  Mock.deferTimers = true
+  ns.db.settings.learnSources = false -- asked for, so it runs anyway
+
+  local ok, err = pcall(function()
+    local mark = #Mock.printed
+    eq(ItemSets:StartScan(400001, 400010), true, "scan starts")
+    eq(ItemSets:StartScan(400001, 400010), false, "only one scan at a time")
+    SlashCmdList.MOGTRAIL("scan")
+    eq(printedSince(mark, "already running"), true, "the command says it is running")
+
+    Mock.RunTimers() -- step 1: walk the IDs locally
+    eq(printedSince(mark, "Found 9 wearable items"), true, "the ring is left out")
+    Mock.RunTimers() -- step 2: load them
+    eq(printedSince(mark, "Scan 77% done, 1 new sets"), true, "progress every 10%")
+    eq(ns.Outfits:Get("set-9101") ~= nil, true, "sets show up while it runs")
+    Mock.unknownItems[400003] = nil -- the server answers later
+    for _ = 1, 100 do
+      if not ItemSets:ScanProgress() then break end
+      Mock.RunTimers()
+    end
+    eq(ItemSets:ScanProgress(), nil, "scan finished")
+
+    local outfit = ns.Outfits:Get("set-9101")
+    assert(outfit, "set 9101 learned")
+    eq(outfit.name, "Scanned Battlegear", "with its name")
+    eq(#outfit.items, 2, "both pieces")
+    eq(ns.Outfits:Get("set-9102") ~= nil, true, "a slow item is waited for")
+    eq(ns.db.learnedSets[189], nil, "catalogue sets are not learned")
+
+    local result = ns.db.diagnostics.scan
+    eq(result.done, true, "report saved as done")
+    eq(result.candidates, 9, "wearable items")
+    eq(result.inSets, 4, "items in sets")
+    eq(result.newSets, 2, "new sets")
+    eq(result.failed, 1, "the item that never loaded")
+    eq(printedSince(mark, "Scan done"), true, "says when done")
+    eq(printedSince(mark, "Sets > Discovered"), true, "and where to look")
+
+    -- Stopping keeps what was found and saves a partial report.
+    mark = #Mock.printed
+    SlashCmdList.MOGTRAIL("scan stop")
+    eq(printedSince(mark, "No scan is running"), true, "nothing to stop")
+    ItemSets:StartScan(400001, 400010)
+    SlashCmdList.MOGTRAIL("Scan Stop")
+    eq(ItemSets:ScanProgress(), nil, "stopped")
+    eq(ns.db.diagnostics.scan.done, false, "partial report")
+    Mock.RunTimers()
+    eq(ItemSets:ScanProgress(), nil, "a stopped scan does not come back")
+    eq(ns.Outfits:Get("set-9101") ~= nil, true, "learned sets kept")
+
+    ItemSets:StartScan(400001, 400010)
+    ItemSets:ForgetAll()
+    eq(ItemSets:ScanProgress(), nil, "forget stops a scan")
+  end)
+  Mock.deferTimers = false
+  Mock.RunTimers()
+  ns.ItemSets:ForgetAll()
+  wipe(Mock.itemSets)
+  wipe(Mock.equipLocs)
+  wipe(Mock.setNames)
+  Mock.unknownItems[400003], Mock.unknownItems[400007] = nil, nil
+  ns.db.settings.learnSources = true
+  assert(ok, err)
+end)
+
 local L = ns.L
 
 test("the window remembers where it was moved, its size and scale", function()

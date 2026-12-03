@@ -129,9 +129,10 @@ number on line 1 of `Mogtrail.toc` (`## Interface: <number>`) and in
 | 9c | Source map | Pick an outfit with a known position; hover its pieces; click the map | The zone map with a pin under the pieces; it follows the hovered piece; a click sets a waypoint and opens the world map; a piece with no position says how to get one |
 | 10 | Quests | Open a quest offering armour | Source "Quest reward: <quest>" |
 | 10b | Learned sets | Hover or loot a piece of a set that is not in Mogtrail (e.g. from a new Forever dungeon) | **Sets** gets a **Discovered** group with that set and the piece; `/mogtrail probe` shows whether set names work |
+| 10c | Set scan | `/mogtrail scan`, keep playing until it says "Scan done", then `/reload` | Chat reports wearable items found, progress every 10% and new sets; **Sets › Discovered** lists them; `diagnostics.scan` in SavedVariables has the counts. Note how long it took and whether the game stuttered or disconnected |
 | 11 | Save look | Mix pieces, **Save look**, `/reload`, then **Delete** it | Outfit survives reload; delete asks first |
 | 12 | Minimap | Drag the button; `/reload` | Position remembered |
-| 13 | Commands | `/mtrail`, `/mogtrail minimap`, `/mogtrail learn`, `/mogtrail tooltip`, `/mogtrail forget`, `/mogtrail probe`, `/mogtrail validate` | Each does what `/mogtrail help` says |
+| 13 | Commands | `/mtrail`, `/mogtrail minimap`, `/mogtrail learn`, `/mogtrail tooltip`, `/mogtrail forget`, `/mogtrail probe`, `/mogtrail validate`, `/mogtrail scan stop` | Each does what `/mogtrail help` says |
 | 14 | Key binding | Esc → Options → Key Bindings → AddOns → Mogtrail | Binding toggles the window |
 | 15 | Data | Open each class set | Item names match the set; fix wrong IDs in `Data/Sets/` (or run `/mogtrail validate`) |
 

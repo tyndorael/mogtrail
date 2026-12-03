@@ -279,6 +279,18 @@ L.VALIDATE_MISSING = "not in this client"
 L.VALIDATE_SLOT = "client says it is a %s piece"
 L.VALIDATE_NO_APPEARANCE = "has no transmog appearance in this client"
 L.DIAGNOSTICS_SAVED = "Saved to SavedVariables\\Mogtrail.lua on /reload or logout."
+
+-- /mogtrail scan
+L.SCAN_START = "Scanning the game's items up to ID %d for item sets. Keep playing; this takes a few minutes. /mogtrail scan stop ends it."
+L.SCAN_INDEXED = "Found %d wearable items. Loading them a few at a time..."
+L.SCAN_PROGRESS = "Scan %d%% done, %d new sets so far."
+L.SCAN_DONE = "Scan done: %d wearable items, %d of them in item sets, %d new sets."
+L.SCAN_FAILED = "%d items did not load. Run /mogtrail scan again later to try them."
+L.SCAN_WHERE = "New sets are in Sets > Discovered."
+L.SCAN_STOPPED = "Scan stopped. Kept the %d new sets it found."
+L.SCAN_RUNNING = "A scan is already running (%d%% done). /mogtrail scan stop ends it."
+L.SCAN_NOT_RUNNING = "No scan is running. /mogtrail scan starts one."
+
 L.HELP = {
   "/mogtrail - open or close the window",
   "/mogtrail minimap - show or hide the minimap button",
@@ -287,6 +299,7 @@ L.HELP = {
   "/mogtrail forget - forget every learned item source and set",
   "/mogtrail probe - check what this game client supports",
   "/mogtrail validate - check the outfit catalogue against the game's items",
+  "/mogtrail scan - learn every item set in the game at once (scan stop ends it)",
 }
 
 -- Key bindings (Esc > Options > Key Bindings > AddOns)

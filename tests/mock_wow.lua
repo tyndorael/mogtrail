@@ -116,6 +116,17 @@ function FrameMethods:RegisterEvent(event)
   table.insert(Mock.events[event], self)
 end
 function FrameMethods:GetItem() return nil, self._itemLink end
+-- A path whose backslashes were lost ("InterfaceDialogFrame...") loads
+-- nothing in game and fails silently there, so fail loudly here.
+local function checkTexturePath(path)
+  if type(path) == "string" and path:match("^Interface%a") then
+    error("texture path lost its backslashes: " .. path, 3)
+  end
+end
+function FrameMethods:SetTexture(path) checkTexturePath(path) self._texture = path end
+function FrameMethods:GetTexture() return self._texture end
+function FrameMethods:SetNormalTexture(path) checkTexturePath(path) end
+function FrameMethods:SetCheckedTexture(path) checkTexturePath(path) end
 
 -- DressUpModel: SetUnit loads asynchronously; TryOn before the load
 -- finishes is dropped, like in the client. Mock.FinishModelLoad() ends it.

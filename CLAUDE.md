@@ -70,8 +70,9 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
   `SLASH_MOGTRAIL1/2`, `BINDING_HEADER_MOGTRAIL`, `BINDING_NAME_MOGTRAIL_TOGGLE`,
   and the frames `MogtrailMainFrame` (needed for Esc-to-close) and
   `MogtrailMinimapButton`. The last test in `tests/run.lua` diffs `_G`
-  against this list; update it and `.luacheckrc` together. Popups must be
-  named `MOGTRAIL_*`.
+  against this list; update it and `.luacheckrc` together. Questions use
+  `UI.Dialog`, never `StaticPopup` (if one is ever added, name it
+  `MOGTRAIL_*`; the test still checks).
 - **Lua 5.1 only** (no `goto`, `//`, `table.unpack`, `utf8`). luacheck lints
   with `std = "lua51"`, tests included.
 - **No library dependencies** (no Ace, LibDBIcon...).
@@ -120,10 +121,39 @@ Hovering an outfit row lists every piece with slot and status
 (`showOutfitTooltip`; repaints once when names load).
 
 **Window** (`UI/MainFrame.lua`). Position, size and scale live in
-`db.ui.window` (empty = 980×600, centered, 100%), saved on drag stop and
-resize-grip release; min 960×520 (narrower squeezes the preview toolbar),
+`db.ui.window` (empty = 1110×640, centered, 100%), saved on drag stop and
+resize-grip release; min 1090×550 (narrower squeezes the preview toolbar),
 scale 70-130% in 5% steps from Options, which also has Reset window.
-Resize bounds go through `Compat.SetResizeBounds`.
+Resize bounds go through `Compat.SetResizeBounds`. Layout: a header
+(logo, serif title, collection bar over every built-in and discovered
+piece, `MainFrame:UpdateProgress`), a left sidebar with one entry per
+browse mode (`OutfitList:CreateNav`, called before `OutfitList:Create`;
+`self.tabs[mode]`) and Options at its bottom, then the three panes.
+
+**Look** (`UI/Widgets.lua`, 2026-12-03). Warm brown and gold, inspired by
+the Mastercraft addon's style but with nothing of its art: only game
+textures (`UI-Tooltip-Border` tinted gold via `UI.ApplyBackdrop`) and
+`Fonts\\MORPHEUS.TTF` for headings (`UI.SetHeadingFont`). Colours are the
+tokens in `UI.COLORS`; `UI.CreateButton` is a flat backdrop button, not
+`UIPanelButtonTemplate`; `UI.CreateNavButton` / `UI.SetNavSelected` make
+sidebar entries. Seen in game 2026-12-03: icons, font, header and
+sidebar all render. Every control is Mogtrail's own, no Blizzard
+templates: `UI.CreateCheckButton` / `CreateCheckbox` (gold-edged box,
+the game's tick), `UI.CreateInput` (search and dialog field),
+`UI.CreateCloseButton` (an X drawn with two rotated lines,
+`UI.DrawCross`), and the gold scroll thumb. Tooltips stay the game's.
+
+**Dialog** (`UI.Dialog` in `UI/Widgets.lua`). One modal for save look,
+delete look and `/mogtrail forget`: `Dialog:Show{ key, text, accept,
+editBox, maxLetters, alert, onAccept(text) }`, centred over the window
+(or the screen when it is closed), strata `FULLSCREEN_DIALOG`. Enter in
+the field accepts, Esc cancels: the frame takes keyboard input and holds
+back only Esc via `SetPropagateKeyboardInput`, which is restricted in
+combat, so in combat it does not take keys and only its buttons work.
+Tests read `Dialog:OpenKey()` and click `frame.accept` / `frame.cancel`.
+Seen in game 2026-12-03 (save and delete). The warning icon was missing
+because its path had lost its backslashes; the mock's `SetTexture` now
+errors on an `Interface...` path without them.
 
 **Sources** (`Services/Sources.lua`). Two kinds are merged; learned ones sort first.
 - *Declared:* shipped in `Data/Sets/*.lua` from the original Classic loot

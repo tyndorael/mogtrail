@@ -232,6 +232,7 @@ function Preview:Create(parent)
   self.frame = panel
 
   local title = UI.CreateText(panel, "GameFontNormalLarge", "CENTER")
+  UI.SetHeadingFont(title, 18)
   title:SetPoint("TOPLEFT", 8, -10)
   title:SetPoint("TOPRIGHT", -8, -10)
   self.title = title

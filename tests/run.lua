@@ -755,14 +755,16 @@ test("mix & match keeps pieces from the previous outfit", function()
 end)
 
 test("save look creates a custom outfit; delete removes it", function()
+  local Dialog = ns.UI.Dialog
   ns.UI.ItemList:PromptSave()
-  local popup = Mock.popups[#Mock.popups]
-  eq(popup.which, "MOGTRAIL_SAVE_OUTFIT", "save popup")
-  local dialog = StaticPopupDialogs.MOGTRAIL_SAVE_OUTFIT
-  local fakePopup = { editBox = CreateFrame("EditBox") }
-  dialog.OnShow(fakePopup)
-  fakePopup.editBox:SetText("  Raid night  ")
-  dialog.OnAccept(fakePopup)
+  eq(Dialog:OpenKey(), "save", "save dialog")
+  eq(Dialog.frame:IsShown(), true, "shown")
+  eq(Dialog.frame.input:IsShown(), true, "with a name field")
+  eq(Dialog.frame.alert:IsShown(), false, "no warning: saving is harmless")
+  Dialog.frame.input:SetText("  Raid night  ")
+  Dialog.frame.input:RunScript("OnEnterPressed") -- Enter saves
+  eq(Dialog:OpenKey(), nil, "closed after saving")
+  eq(Dialog.frame:IsShown(), false, "hidden")
 
   local custom = ns.db.customOutfits[1]
   eq(custom.name, "Raid night", "trimmed name")
@@ -772,9 +774,16 @@ test("save look creates a custom outfit; delete removes it", function()
   eq(ns.Outfits:Query("raid", { custom = true })[1].id, custom.id, "custom filter")
 
   ns.UI.ItemList:PromptDelete()
-  local del = Mock.popups[#Mock.popups]
-  eq(del.which, "MOGTRAIL_DELETE_OUTFIT", "delete popup")
-  StaticPopupDialogs.MOGTRAIL_DELETE_OUTFIT.OnAccept(nil, del.data)
+  eq(Dialog:OpenKey(), "delete", "delete asks first")
+  eq(Dialog.frame.alert:IsShown(), true, "with a warning")
+  eq(Dialog.frame.input:IsShown(), false, "and no text field")
+  eq(Dialog.frame.text:GetText():find("Raid night", 1, true) ~= nil, true, "names the outfit")
+  Dialog.frame:RunScript("OnKeyDown", "ESCAPE")
+  eq(Dialog:OpenKey(), nil, "Esc cancels")
+  eq(#ns.db.customOutfits, 1, "nothing deleted on cancel")
+
+  ns.UI.ItemList:PromptDelete()
+  Dialog.frame.accept:RunScript("OnClick")
   eq(#ns.db.customOutfits, 0, "deleted")
   eq(ns.Outfits:Get(custom.id), nil, "gone from catalogue")
 end)
@@ -870,8 +879,11 @@ test("slash commands", function()
   SlashCmdList.MOGTRAIL("tooltip")
   eq(ns.db.settings.tooltipSources, not before, "tooltip toggled")
   SlashCmdList.MOGTRAIL("forget")
-  eq(Mock.popups[#Mock.popups].which, "MOGTRAIL_FORGET_SOURCES", "forget asks first")
-  StaticPopupDialogs.MOGTRAIL_FORGET_SOURCES.OnAccept()
+  eq(ns.UI.Dialog:OpenKey(), "forget", "forget asks first")
+  ns.UI.Dialog.frame.cancel:RunScript("OnClick")
+  eq(ns.UI.Dialog:OpenKey(), nil, "cancel closes it")
+  SlashCmdList.MOGTRAIL("forget")
+  ns.UI.Dialog:Accept()
   eq(next(ns.db.learned), nil, "learned wiped")
   SlashCmdList.MOGTRAIL("nonsense") -- prints help, must not error
   SlashCmdList.MOGTRAIL("")
@@ -1318,7 +1330,8 @@ test("pieces of sets the catalogue lacks are learned as Discovered outfits", fun
     eq(ItemSets:Observe(300030), false, "learning off: nothing recorded")
     ns.db.settings.learnSources = true
 
-    StaticPopupDialogs.MOGTRAIL_FORGET_SOURCES.OnAccept()
+    SlashCmdList.MOGTRAIL("forget")
+    ns.UI.Dialog:Accept()
     eq(next(ns.db.learnedSets), nil, "forget clears learned sets")
     eq(ns.Outfits:Get("set-9001"), nil, "and their outfits")
   end)
@@ -1472,10 +1485,53 @@ test("the window remembers where it was moved, its size and scale", function()
   options.resetWindow:RunScript("OnClick")
   eq(next(window), nil, "saved geometry forgotten")
   eq(percent(), 100, "default scale")
-  eq(frame:GetWidth(), 980, "default width")
+  eq(frame:GetWidth(), 1110, "default width")
   eq(options.scaleValue:GetText(), "100%", "label reset")
   options:Toggle()
   rawset(frame, "GetPoint", nil)
+end)
+
+test("the sidebar switches modes and the header shows collection progress", function()
+  local MainFrame, list = ns.UI.MainFrame, ns.UI.OutfitList
+  local before = ns.db.ui.browse.mode
+  local ok, err = pcall(function()
+    list.tabs.themes:RunScript("OnClick")
+    eq(ns.db.ui.browse.mode, "themes", "sidebar click opens the mode")
+    eq(list.heading:GetText(), "Themes", "the pane heading names it")
+    eq(list.tabs.themes._highlightLocked, true, "open entry marked")
+    eq(list.tabs.sets._highlightLocked, false, "others not")
+    eq(list.tabs.themes.selected:IsShown(), true, "with the gold edge")
+
+    local optionsFrame = ns.UI.Options.frame
+    MainFrame.sidebar.options:RunScript("OnClick")
+    eq(optionsFrame:IsShown(), true, "Options sits at the bottom of the sidebar")
+    MainFrame.sidebar.options:RunScript("OnClick")
+    eq(optionsFrame:IsShown(), false, "and closes again")
+
+    MainFrame:UpdateProgress()
+    local header = MainFrame.header
+    local collected, total = header.progress:GetText():match("^(%d+) / (%d+) pieces")
+    collected, total = tonumber(collected), tonumber(total)
+    assert(collected and total and total > 0, "progress text: " .. header.progress:GetText())
+    assert(collected > 0, "pieces collected in earlier tests count")
+    eq(header.bar:GetValue(), collected / total, "bar matches the text")
+    if collected * 100 < total then
+      eq(header.progress:GetText():find("(<1%)", 1, true) ~= nil, true, "a few pieces read <1%, not 0%")
+    end
+
+    Mock.collected[16731] = nil -- a Valor piece collected earlier
+    MainFrame:UpdateProgress()
+    eq(header.progress:GetText():match("^(%d+)"), tostring(collected - 1), "follows the collection")
+    Mock.collected[16731] = true
+
+    local api = C_TransmogCollection
+    C_TransmogCollection = nil
+    MainFrame:UpdateProgress()
+    C_TransmogCollection = api
+    eq(header.progress:GetText(), ns.L.HEADER_NO_TRACKING, "says when the client cannot tell")
+  end)
+  list:SetMode(before)
+  assert(ok, err)
 end)
 
 test("hovering an outfit lists every piece and whether it is collected", function()

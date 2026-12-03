@@ -58,9 +58,8 @@ local function createRow(row)
   UI.DecorateRow(row)
   row:RegisterForClicks("LeftButtonUp")
 
-  row.check = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
-  row.check:SetSize(22, 22)
-  row.check:SetPoint("LEFT", 2, 0)
+  row.check = UI.CreateCheckButton(row, 18)
+  row.check:SetPoint("LEFT", 4, 0)
   row.check:SetScript("OnClick", function(self) togglePreview(self:GetParent()) end)
   UI.SetTooltip(row.check, L.SHOW_ON_MODEL, L.SHOW_ON_MODEL_HINT)
 
@@ -296,11 +295,9 @@ function ItemList:Refresh(keepScroll)
 end
 
 ---------------------------------------------------------------------------
--- Save / delete dialogs
+-- Save / delete dialogs (UI.Dialog, in the window's style)
 ---------------------------------------------------------------------------
-local function editBoxOf(popup)
-  return popup.editBox or popup.EditBox
-end
+local SAVE_MAX_LETTERS = 40
 
 local function saveLook(name)
   local outfit = ns.Outfits:SaveCustom(name, ns.UI.Preview:GetSlots())
@@ -309,60 +306,30 @@ local function saveLook(name)
   ns.UI.OutfitList:Reveal(outfit.id) -- saved outfits are listed under Mine
 end
 
-StaticPopupDialogs.MOGTRAIL_SAVE_OUTFIT = {
-  text = L.SAVE_PROMPT,
-  button1 = SAVE,
-  button2 = CANCEL,
-  hasEditBox = true,
-  maxLetters = 40,
-  OnShow = function(self)
-    editBoxOf(self):SetText("")
-    editBoxOf(self):SetFocus()
-  end,
-  OnAccept = function(self)
-    saveLook(editBoxOf(self):GetText())
-  end,
-  EditBoxOnEnterPressed = function(self)
-    saveLook(self:GetText())
-    self:GetParent():Hide()
-  end,
-  EditBoxOnEscapePressed = function(self)
-    self:GetParent():Hide()
-  end,
-  timeout = 0,
-  whileDead = true,
-  hideOnEscape = true,
-  preferredIndex = 3,
-}
-
-StaticPopupDialogs.MOGTRAIL_DELETE_OUTFIT = {
-  text = L.DELETE_PROMPT,
-  button1 = DELETE,
-  button2 = CANCEL,
-  OnAccept = function(_, outfit)
-    if ns.Outfits:DeleteCustom(outfit.id) then
-      ns.Util.Print(L.DELETED, outfit.name)
-      ns.UI.OutfitList:Refresh()
-      ns.UI.OutfitList:SelectInitial()
-    end
-  end,
-  timeout = 0,
-  whileDead = true,
-  hideOnEscape = true,
-  showAlert = true,
-  preferredIndex = 3,
-}
+local function deleteLook(outfit)
+  if ns.Outfits:DeleteCustom(outfit.id) then
+    ns.Util.Print(L.DELETED, outfit.name)
+    ns.UI.OutfitList:Refresh()
+    ns.UI.OutfitList:SelectInitial()
+  end
+end
 
 function ItemList:PromptSave()
   if ns.UI.Preview:IsEmpty() then
     ns.Util.Print(L.SAVE_EMPTY)
     return
   end
-  StaticPopup_Show("MOGTRAIL_SAVE_OUTFIT")
+  UI.Dialog:Show({
+    key = "save", text = L.SAVE_PROMPT, accept = SAVE,
+    editBox = true, maxLetters = SAVE_MAX_LETTERS, onAccept = saveLook,
+  })
 end
 
 function ItemList:PromptDelete()
   local outfit = self.outfit
   if not (outfit and outfit.custom) then return end
-  StaticPopup_Show("MOGTRAIL_DELETE_OUTFIT", outfit.name, nil, outfit)
+  UI.Dialog:Show({
+    key = "delete", text = L.DELETE_PROMPT:format(outfit.name), accept = DELETE, alert = true,
+    onAccept = function() deleteLook(outfit) end,
+  })
 end

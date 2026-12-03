@@ -105,11 +105,12 @@ function UI.CreateScrollList(parent, options)
 
   local track = bar:CreateTexture(nil, "BACKGROUND")
   track:SetAllPoints()
-  track:SetColorTexture(1, 1, 1, 0.05)
+  track:SetColorTexture(0, 0, 0, 0.35)
 
   local thumb = bar:CreateTexture(nil, "OVERLAY")
   thumb:SetSize(8, 32)
-  thumb:SetColorTexture(1, 0.82, 0, 0.55)
+  local gold = UI.COLORS.selectedEdge
+  thumb:SetColorTexture(gold[1], gold[2], gold[3], 0.6)
   bar:SetThumbTexture(thumb)
 
   bar:SetScript("OnValueChanged", function(_, value)

@@ -6,7 +6,7 @@ local _, ns = ...
 local Util = {}
 ns.Util = Util
 
-Util.BRAND_HEX = "ff8fd6ff"
+Util.BRAND_HEX = "ffffcc6b" -- gold, as UI.COLORS.brand
 
 function Util.Colorize(text, hex)
   return "|c" .. hex .. tostring(text) .. "|r"

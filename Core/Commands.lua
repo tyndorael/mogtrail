@@ -21,8 +21,16 @@ local COMMANDS = {
   end,
   learn = function() toggleSetting("learnSources", L.OPT_LEARN) end,
   tooltip = function() toggleSetting("tooltipSources", L.OPT_TOOLTIP) end,
+  -- Forgetting learned data cannot be undone, so always confirm.
   forget = function()
-    StaticPopup_Show("MOGTRAIL_FORGET_SOURCES")
+    ns.UI.Dialog:Show({
+      key = "forget", text = L.FORGET_PROMPT, accept = YES, alert = true,
+      onAccept = function()
+        ns.Sources:ForgetAll()
+        ns.ItemSets:ForgetAll()
+        Util.Print(L.LEARNED_RESET)
+      end,
+    })
   end,
   probe = function() ns.Diagnostics:PrintProbe() end,
   validate = function() ns.Diagnostics:PrintValidate() end,
@@ -37,23 +45,6 @@ local COMMANDS = {
   help = function()
     for _, line in ipairs(L.HELP) do Util.Print(line) end
   end,
-}
-
--- Forgetting learned data cannot be undone, so always confirm.
-StaticPopupDialogs.MOGTRAIL_FORGET_SOURCES = {
-  text = L.FORGET_PROMPT,
-  button1 = YES,
-  button2 = CANCEL,
-  OnAccept = function()
-    ns.Sources:ForgetAll()
-    ns.ItemSets:ForgetAll()
-    Util.Print(L.LEARNED_RESET)
-  end,
-  timeout = 0,
-  whileDead = true,
-  hideOnEscape = true,
-  showAlert = true,
-  preferredIndex = 3,
 }
 
 SLASH_MOGTRAIL1 = "/mogtrail"

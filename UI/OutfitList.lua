@@ -25,14 +25,19 @@ local OutfitList = {}
 UI.OutfitList = OutfitList
 
 local ROW_HEIGHT = 44
-local TAB_WIDTH, TAB_GAP = 52, 3
 
+-- Browse modes, in sidebar order (the sidebar is built by MainFrame).
 local MODES = {
-  { key = "sets", label = L.MODE_SETS, hint = L.MODE_SETS_HINT, search = L.SEARCH_PLACEHOLDER },
-  { key = "themes", label = L.MODE_THEMES, hint = L.MODE_THEMES_HINT, search = L.SEARCH_THEMES },
-  { key = "places", label = L.MODE_PLACES, hint = L.MODE_PLACES_HINT, search = L.SEARCH_PLACES },
-  { key = "pieces", label = L.MODE_PIECES, hint = L.MODE_PIECES_HINT, search = L.SEARCH_SLOTS },
-  { key = "mine", label = L.MODE_MINE, hint = L.MODE_MINE_HINT, search = L.SEARCH_PLACEHOLDER },
+  { key = "sets", label = L.MODE_SETS, hint = L.MODE_SETS_HINT, search = L.SEARCH_PLACEHOLDER,
+    icon = "Interface\\Icons\\INV_Chest_Cloth_17" },
+  { key = "themes", label = L.MODE_THEMES, hint = L.MODE_THEMES_HINT, search = L.SEARCH_THEMES,
+    icon = "Interface\\Icons\\INV_Misc_Flower_02" },
+  { key = "places", label = L.MODE_PLACES, hint = L.MODE_PLACES_HINT, search = L.SEARCH_PLACES,
+    icon = "Interface\\Icons\\INV_Misc_Map_01" },
+  { key = "pieces", label = L.MODE_PIECES, hint = L.MODE_PIECES_HINT, search = L.SEARCH_SLOTS,
+    icon = "Interface\\Icons\\INV_Helmet_03" },
+  { key = "mine", label = L.MODE_MINE, hint = L.MODE_MINE_HINT, search = L.SEARCH_PLACEHOLDER,
+    icon = "Interface\\Icons\\INV_Misc_Bag_08" },
 }
 local MODE_BY_KEY = {}
 for _, mode in ipairs(MODES) do MODE_BY_KEY[mode.key] = mode end
@@ -498,8 +503,9 @@ function OutfitList:Create(parent)
   self.frame = panel
   self.query = ""
 
-  local heading = UI.CreateHeading(panel, L.OUTFITS)
-  heading:SetPoint("TOPLEFT", 10, -10)
+  local heading = UI.CreateHeading(panel, L.OUTFITS) -- then the mode's name
+  heading:SetPoint("TOPLEFT", 12, -10)
+  self.heading = heading
 
   -- "24 outfits · 12 hidden": the hidden part says the filters are at
   -- work, and a click on it clears them (the search stays).
@@ -525,23 +531,12 @@ function OutfitList:Create(parent)
     return button.hidden > 0 and L.HIDDEN_TITLE:format(button.hidden) or nil
   end, function() return self:ActiveFiltersText() end)
 
-  self.tabs = {}
-  for index, mode in ipairs(MODES) do
-    local tab = UI.CreateButton(panel, mode.label, TAB_WIDTH, function()
-      self:SetMode(mode.key)
-    end)
-    tab:SetHeight(22)
-    tab:SetPoint("TOPLEFT", 10 + (index - 1) * (TAB_WIDTH + TAB_GAP), -34)
-    UI.SetTooltip(tab, mode.label, mode.hint)
-    self.tabs[mode.key] = tab
-  end
-
   local search = UI.CreateSearchBox(panel, L.SEARCH_PLACEHOLDER, function(text)
     self.query = text
     self:Refresh()
   end)
-  search:SetPoint("TOPLEFT", 16, -62)
-  search:SetPoint("TOPRIGHT", -10, -62)
+  search:SetPoint("TOPLEFT", 16, -36)
+  search:SetPoint("TOPRIGHT", -10, -36)
   self.search = search
 
   -- Two columns: my class, missing / available now, armor.
@@ -552,7 +547,7 @@ function OutfitList:Create(parent)
       self:Refresh()
     end)
     local column, line = (index - 1) % 2, math.floor((index - 1) / 2)
-    check:SetPoint("TOPLEFT", 8 + column * 128, -88 - line * 24)
+    check:SetPoint("TOPLEFT", 8 + column * 128, -62 - line * 24)
     check:SetChecked(db.ui.filters[filter.key])
     if filter.hint then UI.SetTooltip(check, filter.label, filter.hint) end
     self.filterChecks[filter.key] = check
@@ -570,7 +565,7 @@ function OutfitList:Create(parent)
   end)
   armor:SetHeight(20)
   armor:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  armor:SetPoint("TOPLEFT", 140, -114)
+  armor:SetPoint("TOPLEFT", 140, -88)
   UI.SetTooltip(armor, L.FILTER_ARMOR_TITLE, L.FILTER_ARMOR_HINT)
   self.armorButton = armor
 
@@ -579,7 +574,7 @@ function OutfitList:Create(parent)
     createRow = createRow,
     updateRow = updateRow,
   })
-  list:SetPoint("TOPLEFT", 4, -140)
+  list:SetPoint("TOPLEFT", 4, -114)
   list:SetPoint("BOTTOMRIGHT", -4, 4)
   self.list = list
 
@@ -591,14 +586,31 @@ function OutfitList:Create(parent)
   return panel
 end
 
---- Tabs, placeholder and armor label follow the saved state.
+--- One sidebar entry per browse mode, in order. MainFrame places them;
+--- call before Create so the open mode is marked from the start.
+function OutfitList:CreateNav(parent)
+  self.tabs = {}
+  local buttons = {}
+  for _, mode in ipairs(MODES) do
+    local button = UI.CreateNavButton(parent, mode.label, mode.icon, function()
+      self:SetMode(mode.key)
+    end)
+    UI.SetTooltip(button, mode.label, mode.hint)
+    self.tabs[mode.key] = button
+    buttons[#buttons + 1] = button
+  end
+  return buttons
+end
+
+--- Sidebar, heading, placeholder and armor label follow the saved state.
 function OutfitList:SyncControls()
   local browse = ns.db.ui.browse
   if not MODE_BY_KEY[browse.mode] then browse.mode = "sets" end
-  for key, tab in pairs(self.tabs) do
-    if key == browse.mode then tab:LockHighlight() else tab:UnlockHighlight() end
+  for key, tab in pairs(self.tabs or {}) do
+    UI.SetNavSelected(tab, key == browse.mode)
   end
   local mode = MODE_BY_KEY[browse.mode]
+  self.heading:SetText(mode.label)
   local inRoot = (browse.mode == "themes" and not browse.theme) or (browse.mode == "places" and not browse.place)
     or (browse.mode == "pieces" and not browse.slot)
   local inside = browse.mode == "pieces" and L.SEARCH_PIECES or L.SEARCH_PLACEHOLDER

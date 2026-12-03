@@ -34,6 +34,7 @@ read_globals = {
   "StaticPopup_Show", "HandleModifiedItemClick", "PlaySound", "SOUNDKIT",
 
   -- Functions
+  "CreateColor", "InCombatLockdown",
   "date", "EJ_GetInstanceByIndex", "EJ_GetInstanceInfo", "EJ_GetNumTiers", "EJ_SelectTier",
   "GetAddOnMetadata", "GetContainerItemID", "GetContainerNumSlots", "GetInstanceInfo", "GetInventoryItemID",
   "GetInventorySlotInfo", "GetItemSetInfo", "GetLocale", "GetTime", "GetBuildInfo", "GetCoinTextureString", "GetCursorPosition",
@@ -46,7 +47,7 @@ read_globals = {
 
   -- Constants and global strings
   "ITEM_QUALITY_COLORS", "LOCALIZED_CLASS_NAMES_MALE", "RAID_CLASS_COLORS",
-  "CANCEL", "DELETE", "SAVE", "YES",
+  "CANCEL", "CLOSE", "DELETE", "SAVE", "YES",
   "BACKSLOT", "CHESTSLOT", "FEETSLOT", "HANDSSLOT", "HEADSLOT", "LEGSSLOT",
   "MAINHANDSLOT", "RANGEDSLOT", "SECONDARYHANDSLOT", "SHIRTSLOT",
   "SHOULDERSLOT", "TABARDSLOT", "WAISTSLOT", "WRISTSLOT",

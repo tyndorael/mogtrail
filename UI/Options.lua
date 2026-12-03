@@ -92,7 +92,12 @@ function Options:Create(parent, anchor)
   panel:SetFrameStrata("DIALOG")
   panel:SetSize(260, 16 + (#OPTIONS + 3) * ROW)
   panel:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, 4)
-  panel:SetBackdropColor(0.02, 0.02, 0.03, 0.97)
+  UI.ApplyBackdrop(panel, UI.COLORS.popover, UI.COLORS.windowEdge)
+  -- A solid fill under the backdrop's: the list must not read through.
+  local fill = panel:CreateTexture(nil, "BACKGROUND", nil, -8)
+  fill:SetPoint("TOPLEFT", 3, -3)
+  fill:SetPoint("BOTTOMRIGHT", -3, 3)
+  fill:SetColorTexture(unpack(UI.COLORS.popover))
   panel:EnableMouse(true) -- swallow clicks so they do not reach the panes
   panel:Hide()
   self.frame = panel

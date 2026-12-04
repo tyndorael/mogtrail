@@ -187,8 +187,32 @@ local function matchesText(outfit, needle)
   return false
 end
 
+--- True when the player's class can transmog this piece: it is not
+--- armor (cloak, shirt, tabard, weapon) or it is the class's armor type.
+local function classCanWear(itemID, classArmor)
+  local armor = ns.Compat.GetArmorType(itemID)
+  return armor == nil or classArmor == nil or armor == classArmor
+end
+
+--- Outfits of one armor type need the class's type; mixed looks need at
+--- least one piece the class can wear, or no armor pieces at all.
+local function suitsClassArmor(outfit, classArmor)
+  if not classArmor then return true end
+  if outfit.armor then return outfit.armor == classArmor end
+  local anyArmor = false
+  for _, item in ipairs(outfit.items) do
+    local armor = ns.Compat.GetArmorType(item.id)
+    if armor == classArmor then return true end
+    anyArmor = anyArmor or armor ~= nil
+  end
+  return not anyArmor
+end
+
 local function passesFilters(outfit, filters, playerClass)
   if filters.myClass and outfit.class and outfit.class ~= playerClass then
+    return false
+  end
+  if filters.myClass and not suitsClassArmor(outfit, ns.Data.Slots.CLASS_ARMOR[playerClass or ""]) then
     return false
   end
   if filters.favorites and not Outfits:IsFavorite(outfit.id) then
@@ -276,19 +300,22 @@ end
 
 --- Unique pieces (by item ID) for `slot` (nil: every slot) from outfits
 --- passing `filters`. The `missing` filter applies to each piece rather
---- than to the whole outfit. Entries: { id, slot, outfit, armor }.
+--- than to the whole outfit, and so does myClass's armor type (a mixed
+--- look's leather boots are not a mage's). Entries: { id, slot, outfit, armor }.
 local function collectPieces(slot, filters)
   local outfitFilters = {}
   for key, value in pairs(filters) do outfitFilters[key] = value end
   outfitFilters.missing = nil
   local onlyMissing = filters.missing and ns.Collection:IsTrackingSupported()
+  local classArmor = filters.myClass and ns.Data.Slots.CLASS_ARMOR[Util.PlayerClass() or ""]
 
   local pieces, seen = {}, {}
   for _, outfit in ipairs(Outfits:Query("", outfitFilters)) do
     for _, item in ipairs(outfit.items) do
       if (slot == nil or item.slot == slot) and not seen[item.id] then
         seen[item.id] = true
-        if not onlyMissing or ns.Collection:GetStatus(item.id) ~= ns.Collection.COLLECTED then
+        if (not onlyMissing or ns.Collection:GetStatus(item.id) ~= ns.Collection.COLLECTED)
+            and (not classArmor or classCanWear(item.id, classArmor)) then
           pieces[#pieces + 1] = { id = item.id, slot = item.slot, outfit = outfit, armor = outfit.armor }
         end
       end

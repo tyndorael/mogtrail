@@ -124,8 +124,11 @@ end
 
 test("query filters by class and text", function()
   local mine = ns.Outfits:Query("", { myClass = true })
-  local wearable = countOutfits(function(outfit) return outfit.class == nil or outfit.class == "WARRIOR" end)
-  eq(#mine, wearable, "warrior and any-class outfits")
+  -- No item has an armor subclass in the mock yet, so mixed looks all pass.
+  local wearable = countOutfits(function(outfit)
+    return (outfit.class == nil or outfit.class == "WARRIOR") and (outfit.armor == nil or outfit.armor == "PLATE")
+  end)
+  eq(#mine, wearable, "warrior and any-class plate outfits")
   for _, outfit in ipairs(mine) do eq(outfit.class == nil or outfit.class == "WARRIOR", true, outfit.id) end
   eq(D1, 9, "one Dungeon Set 1 outfit per class")
 
@@ -326,6 +329,51 @@ test("pieces: every known piece for one slot, once each", function()
   eq(#valor, 1, "outfit names are searchable")
   eq(valor[1].id, 16730, "the valor breastplate")
   eq(#ns.Outfits:Pieces("item 16730", { slot = "CHEST" }), 1, "item names are searchable")
+end)
+
+-- Seen in game 2026-12-03: a mage with My class on was shown leather and
+-- plate world sets and pieces, which a mage cannot transmog.
+test("my class hides armor the class cannot transmog", function()
+  local function armorOf(outfitID, subclass)
+    for _, item in ipairs(ns.Outfits:Get(outfitID).items) do Mock.itemArmor[item.id] = subclass end
+  end
+  local function ids(list)
+    local set = {}
+    for _, entry in ipairs(list) do set[entry.id] = true end
+    return set
+  end
+  local ok, err = pcall(function()
+    Mock.playerClass = "MAGE"
+    armorOf("look-icebound-warden", 3)  -- all mail: nothing for a mage
+    Mock.itemArmor[10763] = 4           -- Coldbringer's Court: plate helm...
+    Mock.itemArmor[10762] = 1           -- ...and a cloth robe
+    local shown = ids(ns.Outfits:Query("", { myClass = true }))
+    for _, outfit in ipairs(ns.Outfits:Query("", { myClass = true })) do
+      eq(outfit.armor == nil or outfit.armor == "CLOTH", true, "cloth or mixed: " .. outfit.id)
+      eq(outfit.class == nil or outfit.class == "MAGE", true, "mage or any class: " .. outfit.id)
+    end
+    eq(shown["d1-magister"], true, "the mage set")
+    eq(shown["world-abjurer"], true, "cloth world sets")
+    eq(shown["world-archer"], nil, "no leather world sets")
+    eq(shown["world-alabaster"], nil, "no plate world sets")
+    eq(shown["look-icebound-warden"], nil, "a look with no cloth piece is hidden")
+    eq(shown["look-coldbringer"], true, "a look with a cloth piece stays")
+
+    local heads = ids(ns.Outfits:Pieces("", { slot = "HEAD", myClass = true }))
+    eq(heads[10763], nil, "its plate helm is not a mage's piece")
+    eq(heads[ns.Outfits:Get("d1-magister").items[1].id], true, "the magister crown is")
+    eq(#ns.Outfits:Pieces("", { slot = "HEAD", myClass = true }) < #ns.Outfits:Pieces("", { slot = "HEAD" }),
+      true, "fewer heads with the filter")
+
+    Mock.playerClass = "WARRIOR"
+    shown = ids(ns.Outfits:Query("", { myClass = true }))
+    eq(shown["world-alabaster"], true, "a warrior sees plate")
+    eq(shown["d1-magister"], nil, "not the mage set")
+    eq(shown["look-icebound-warden"], nil, "nor a mail look without plate")
+  end)
+  Mock.playerClass = "WARRIOR"
+  wipe(Mock.itemArmor)
+  assert(ok, err)
 end)
 
 test("favorites sort first", function()
@@ -1111,7 +1159,9 @@ test("validate flags missing items, wrong slots, appearances and item sets", fun
   for _, outfit in ipairs(ns.Data.Outfits) do
     for _, item in ipairs(outfit.items) do
       Mock.equipLocs[item.id] = EQUIP_LOC[item.slot]
-      Mock.itemSets[item.id] = outfit.itemSet
+      -- The client gives an item its set wherever the catalogue uses it
+      -- (looks reuse set pieces), so a set-less outfit does not clear it.
+      if outfit.itemSet then Mock.itemSets[item.id] = outfit.itemSet end
       Mock.itemNames[item.id] = item.name
       total = total + 1
     end

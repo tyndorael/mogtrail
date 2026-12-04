@@ -112,6 +112,12 @@ are `db.ui.collapsed[key]`; the opened theme/place/slot is `browse.theme` /
 `browse.place` / `browse.slot`. In pieces the `missing` filter applies per
 piece, not per outfit. Filters: my class, missing,
 available now (`hideUnavailable`), armor (cycle button, right-click resets).
+My class also hides armor the class cannot transmog (`Slots.CLASS_ARMOR`:
+one type per class, as on the modern client; seen in game 2026-12-03, a
+mage was shown leather and plate): an outfit with `armor` needs that type,
+a mixed look needs one piece of it (or no armor pieces), and in pieces mode
+each piece is checked by `Compat.GetArmorType` (cloaks, shirts, tabards pass).
+Not yet confirmed that Forever restricts transmog by armor type this way.
 In places mode `ItemList:SetPlaceFocus` dims pieces not from that place
 (`Sources:ComesFrom`). Saving a look switches to Mine (`Reveal`).
 The count top right adds "· N hidden" in lists (not tiles): the same query

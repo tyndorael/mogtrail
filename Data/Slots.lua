@@ -55,6 +55,16 @@ local EQUIP_LOC_TO_SLOT = {
   INVTYPE_TABARD = "TABARD",
 }
 
+-- The one armor type each class can transmog, as on the modern client:
+-- a mage uses cloth appearances only, a warrior plate only. Cloaks,
+-- shirts and tabards are not armor types and suit every class.
+Slots.CLASS_ARMOR = {
+  MAGE = "CLOTH", PRIEST = "CLOTH", WARLOCK = "CLOTH",
+  ROGUE = "LEATHER", DRUID = "LEATHER", MONK = "LEATHER", DEMONHUNTER = "LEATHER",
+  HUNTER = "MAIL", SHAMAN = "MAIL", EVOKER = "MAIL",
+  WARRIOR = "PLATE", PALADIN = "PLATE", DEATHKNIGHT = "PLATE",
+}
+
 --- Slot key for an item's equip location, or nil if it has no appearance
 --- (rings, trinkets, necks, bags...).
 function Slots.FromEquipLoc(equipLoc)

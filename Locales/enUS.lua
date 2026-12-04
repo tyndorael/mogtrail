@@ -29,6 +29,7 @@ L.CLEAR_SEARCH = "Clear search"
 
 -- Filters
 L.FILTER_MY_CLASS = "My class"
+L.FILTER_MY_CLASS_HINT = "Hide outfits for other classes and armor your class cannot transmog (a mage wears cloth only). Cloaks, shirts and tabards suit everyone."
 L.FILTER_MISSING = "Missing pieces"
 L.FILTER_MISSING_UNAVAILABLE = "This client does not report transmog collection data, so missing pieces cannot be detected."
 L.FILTER_HIDE_UNAVAILABLE = "Available now"

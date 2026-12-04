@@ -289,7 +289,11 @@ function GetLocale() return "enUS" end
 -- The game's date(); "today" is fixed so date-based tests never expire.
 Mock.today = os.time({ year = 2026, month = 11, day = 27, hour = 12 })
 function date(format, when) return os.date(format, when or Mock.today) end
-function UnitClass() return "Warrior", "WARRIOR" end
+Mock.playerClass = "WARRIOR" -- class token UnitClass("player") returns
+function UnitClass()
+  local token = Mock.playerClass
+  return token:sub(1, 1) .. token:sub(2):lower(), token
+end
 -- Secret values, as unit APIs return them in Forever dungeons: Mock.Secret()
 -- makes a proxy that errors on concatenation and indexing, keeps itself
 -- through tostring (so table.concat fails as in game) and issecretvalue sees.

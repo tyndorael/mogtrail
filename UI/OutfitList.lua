@@ -44,7 +44,7 @@ for _, mode in ipairs(MODES) do MODE_BY_KEY[mode.key] = mode end
 
 -- Filter checkboxes: key in db.ui.filters, label. Armor is a cycle button.
 local FILTERS = {
-  { key = "myClass", label = L.FILTER_MY_CLASS },
+  { key = "myClass", label = L.FILTER_MY_CLASS, hint = L.FILTER_MY_CLASS_HINT },
   { key = "missing", label = L.FILTER_MISSING },
   { key = "hideUnavailable", label = L.FILTER_HIDE_UNAVAILABLE, hint = L.FILTER_HIDE_UNAVAILABLE_HINT },
 }

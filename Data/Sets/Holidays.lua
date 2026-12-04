@@ -103,7 +103,7 @@ Catalogue.Add {
     tags = { "Feast of Winter Veil" },
     items = {
       { id = 21525, slot = "HEAD",  name = "Green Winter Hat", source = WINTER_VEIL },
-      { id = 17723, slot = "SHIRT", name = "Green Holiday Shirt", source = crafted("Tailoring") },
+      { id = 17723, slot = "SHIRT", name = "Green Holiday Shirt", source = crafted("Tailoring", 190) },
       { id = 17721, slot = "HANDS", name = "Gloves of the Greatfather", source = crafted("Leatherworking") },
       { id = 10009, slot = "LEGS",  name = "Red Mageweave Pants", source = crafted("Tailoring") },
       { id = 6173,  slot = "FEET",  name = "Snow Boots" },

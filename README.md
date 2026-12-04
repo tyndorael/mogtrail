@@ -60,7 +60,7 @@ Put the printed number in the first line of `Mogtrail.toc` (`## Interface: <numb
 | You want to… | Do this |
 |---|---|
 | Open Mogtrail | Click the minimap button, type `/mogtrail` (or `/mtrail`), or bind a key in *Options › Key Bindings › AddOns* |
-| Browse | Pick a mode in the left sidebar: **Sets** (grouped by dungeon, raid...; click a group title to fold it), **Themes** (beach, winter, knight...), **Events** (holidays, the next one first, with their clothes and outfits that go with them), **Places** (every dungeon and raid; open one to see what drops there), **Pieces** (pick a slot to see every known piece for it; your own gear comes off and a click shows that piece alone, or adds it to the others with **Mix & match**), **Enchants** (weapon enchants that glow; click one to see it on your weapon) or **Mine** (favorites and saved looks) |
+| Browse | Pick a mode in the left sidebar: **Sets** (grouped by dungeon, raid...; click a group title to fold it), **Themes** (beach, winter, knight...), **Events** (holidays, the next one first, with their clothes and outfits that go with them), **Places** (every dungeon and raid; open one to see what drops there), **Pieces** (pick a slot to see every known piece for it; your own gear comes off and a click shows that piece alone, or adds it to the others with **Mix & match**), **Enchants** (weapon enchants that glow; click one to see it on your weapon, or on any weapon in your collection) or **Mine** (favorites and saved looks) |
 | Find an outfit | Type in the search box. Untick **My class** to see every class; tick **Available now** to hide raids that are not open; click **Armor** to pick cloth, leather, mail or plate |
 | See it on you | Click an outfit; it is tried on automatically. Click **Try on all** to reset it |
 | Try one piece | Click the piece's row or its checkbox |
@@ -150,7 +150,7 @@ Core/
   Commands.lua       slash commands
 Locales/enUS.lua     every user-facing string (copy to translate)
 Data/                slots, instances, themes, events, enchants, catalogue schema, Sets/ (outfits; data only)
-Services/            game logic, no UI: Items, Collection, ItemSets, Outfits, GameEvents, Sources, Entrances,
+Services/            game logic, no UI: Items, Collection, ItemSets, Weapons, Outfits, GameEvents, Sources, Entrances,
                      Waypoints, Diagnostics (/mogtrail probe and validate)
 UI/                  Widgets (design tokens), ScrollList, Preview, OutfitList, ItemList,
                      Options, MainFrame, MinimapButton, Tooltip

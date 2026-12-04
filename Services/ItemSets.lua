@@ -177,9 +177,9 @@ local SCAN_ID_MARGIN = 20000    -- IDs checked past the catalogue's highest
 
 local scan = false              -- the running scan, or false
 
--- Highest item ID worth checking: past every catalogue item, with room
--- for newer ones.
-local function defaultLastID()
+--- Highest item ID worth checking: past every catalogue item, with room
+--- for newer ones.
+function ItemSets:LastItemID()
   local highest = 0
   for _, outfit in ipairs(ns.Data.Outfits) do
     for _, item in ipairs(outfit.items) do
@@ -311,7 +311,7 @@ end
 function ItemSets:StartScan(firstID, lastID)
   if scan then return false end
   local state = {
-    nextID = firstID or 1, lastID = lastID or defaultLastID(),
+    nextID = firstID or 1, lastID = lastID or self:LastItemID(),
     queue = {}, cursor = 1, pending = {}, inFlight = 0, step = 0,
     loaded = 0, failed = 0, inSets = 0, learned = false, nextReport = 10,
     setsBefore = setCount(), done = false, lastPercent = 0,

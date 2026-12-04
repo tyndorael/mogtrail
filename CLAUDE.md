@@ -60,7 +60,7 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
 |---|---|
 | `Core/` | Init (namespace, modules, events, messages, saved vars), Compat, Util, Commands |
 | `Data/` | `Slots.lua` (slot keys, equipLoc map), `Instances.lua` (dungeons and raids by key), `Themes.lua` (theme registry), `Events.lua` (yearly events and their dates), `Enchants.lua` (weapon glows), `Catalogue.lua` (schema, vocabulary, `Catalogue.Add`, source helpers), `Sets/*.lua` (outfits, data only: Dungeons, ForeverDungeons, Raids, Crafted, World, Holidays, Looks) |
-| `Services/` | Items (async item cache), Collection, ItemSets (learned item sets), Outfits (catalogue, search, favorites, custom outfits), GameEvents (event dates, which outfits belong to each), Sources (learned + declared sources), Entrances (learned dungeon entrances), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
+| `Services/` | Items (async item cache), Collection, ItemSets (learned item sets), Weapons (the player's own main-hand weapons), Outfits (catalogue, search, favorites, custom outfits), GameEvents (event dates, which outfits belong to each), Sources (learned + declared sources), Entrances (learned dungeon entrances), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
 | `UI/` | Widgets (design tokens, factories), ScrollList (virtualized list), Preview, OutfitList, ItemList, SourceMap, Options, MainFrame, MinimapButton, Tooltip |
 | `tests/` | `mock_wow.lua` (fake client), `run.lua` (smoke tests), `setup-lua51.sh` |
 
@@ -147,10 +147,16 @@ clothes known). Not yet seen in game.
 glow, listing every enchant that has it. IDs come from the client's
 `SpellItemEnchantment` table (`https://wago.tools/db2/<table>/csv?build=<build>`;
 same `ItemVisual` = same glow, 0 = none). The filters give way to one
-button, one-handed or two-handed (`browse.twoHanded`). `Preview:SetGlow`
-puts the glow on `Preview:GlowWeapon()`: the previewed weapon, else the worn
-one, else a sample, always of the chosen type; it is not part of
-`Preview.slots`, so it is never saved, and leaving the mode turns it off.
+button, one-handed or two-handed (`browse.twoHanded`). `Preview:SetWeapon`
+puts the glow on `Preview:GlowWeapon()`: the chosen weapon, else the
+previewed one, else the worn one, else a sample, always of the chosen type;
+it is not part of `Preview.slots`, so it is never saved, and leaving the
+mode turns it off. The first row opens the player's own weapons
+(`OutfitList.choosing`); the choice is `db.ui.glowWeapon[kind]`.
+`Services/Weapons.lua` finds them: the first time in a session it walks every
+item ID for main-hand weapons (about 4 s), then asks Collection which the
+player has. Not yet confirmed that the client answers for items it has not
+loaded (`PlayerHasTransmog` by ID is the second try).
 The enchant goes in the link, `TryOn("item:<id>:<enchant>")`: in game
 2026-12-03 that glow stayed, while `TryOn`'s third argument lost it.
 The view itself has not been seen in game.

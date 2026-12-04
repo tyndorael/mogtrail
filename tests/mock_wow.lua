@@ -185,8 +185,6 @@ function GameTooltip_Hide() GameTooltip:Hide() end
 UISpecialFrames = {}
 StaticPopupDialogs = {}
 SlashCmdList = {}
-Mock.popups = {}
-function StaticPopup_Show(which, _, _, data) table.insert(Mock.popups, { which = which, data = data }) end
 BackdropTemplateMixin = {}
 function Mixin(target, ...)
   for i = 1, select("#", ...) do

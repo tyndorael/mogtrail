@@ -1003,12 +1003,12 @@ test("enchants mode shows a glow on the previewed, worn or sample weapon", funct
 
     list.query = "healing"
     list:Refresh()
-    eq(#list.entries, 2, "search finds enchants that share a glow")
-    eq(list.entries[2].glow.id, 1900, "Healing Power glows like Crusader")
-    list:Activate(list.entries[2])
-    list:Activate(list.entries[2])
+    eq(#list.entries, 3, "search finds enchants that share a glow")
+    eq(list.entries[3].glow.id, 1900, "Healing Power glows like Crusader")
+    list:Activate(list.entries[3])
+    list:Activate(list.entries[3])
     eq(preview.glow, false, "clicking again takes it off")
-    list:Activate(list.entries[2])
+    list:Activate(list.entries[3])
     list:SetMode("sets")
     eq(preview.glow, false, "leaving the view takes it off")
     eq(list.filterChecks.myClass:IsShown(), true, "filters back")
@@ -1026,6 +1026,74 @@ test("enchants mode shows a glow on the previewed, worn or sample weapon", funct
     seen[glow.id] = true
     assert(#glow.names + #(glow.twoHanded or {}) > 0, "no names: " .. glow.id)
   end
+end)
+
+test("enchants: the glow goes on a weapon chosen from the player's own", function()
+  local list, preview, L = ns.UI.OutfitList, ns.UI.Preview, ns.L
+  local model = preview.model
+  -- 710001-710006: two collected swords, one in the bags, one missing, a
+  -- collected staff and a collected off-hand blade.
+  for id = 710001, 710004 do Mock.equipLocs[id] = "INVTYPE_WEAPON" end
+  Mock.equipLocs[710005], Mock.equipLocs[710006] = "INVTYPE_2HWEAPON", "INVTYPE_WEAPONOFFHAND"
+  Mock.collected[710001], Mock.collected[710002], Mock.bags[710003] = true, true, 1
+  Mock.collected[710005], Mock.collected[710006] = true, true
+  Mock.itemNames[710001], Mock.itemNames[710002], Mock.itemNames[710003] = "Zeal Blade", "Ash Sword", "Moon Dirk"
+  Mock.deferTimers = true
+  Mock.FinishModelLoad(model)
+  local ok, err = pcall(function()
+    ns.Weapons:Load(710001, 714010) -- two steps
+    preview:SetOutfit({})
+    list:SetMode("enchants")
+    eq(list.entries[1].kind, "weapon", "the weapon shown comes first")
+    list:Activate(list.entries[1])
+    eq(list.search.hint:GetText(), L.SEARCH_WEAPONS, "searching weapons")
+    eq(list.empty.text:GetText(), L.WEAPONS_LOADING:format(0), "says it is looking")
+    Mock.RunTimers()
+    eq(list.empty.text:GetText(), L.WEAPONS_LOADING:format(99), "and how far it is")
+    Mock.RunTimers()
+    eq(list.empty:IsShown(), false, "done")
+    eq(#list.pieces, 3, "collected and carried main-hand weapons")
+    eq(list.pieces[1].id, 710002, "by name")
+
+    list:Activate(list.entries[2])
+    eq(model._worn[710002], true, "shown even without a glow")
+    preview:SetWeapon("oneHanded", 1900)
+    eq(model._enchants[710002], 1900, "with the glow")
+    list:Activate(list.entries[3])
+    eq(model._enchants[710003], 1900, "another weapon keeps the glow")
+    eq(model._worn[710002], nil, "in place of the first")
+    eq(list.list.rows[3].selected:IsShown(), true, "row shows it is chosen")
+    eq(preview:IsEmpty(), true, "not part of the look")
+
+    list:ToggleWeaponKind()
+    eq(#list.pieces, 1, "two-handed weapons")
+    eq(list.pieces[1].id, 710005, "the staff")
+    list:ToggleWeaponKind()
+    eq(preview:GlowWeapon(), 710003, "each type remembers its weapon")
+
+    list.query = "nothing like it"
+    list:Refresh()
+    eq(list.empty.text:GetText(), L.EMPTY_WEAPONS_SEARCH, "empty search says so")
+    list.emptyAction()
+    Mock.collected[710004] = true
+    ns:Fire("COLLECTION_CHANGED")
+    list:Refresh()
+    eq(#list.pieces, 4, "follows the collection")
+
+    list:Activate(findEntry(list, "choice", 710003))
+    eq(ns.db.ui.glowWeapon.oneHanded, nil, "clicking again lets go of it")
+    list:Activate(list.entries[1])
+    eq(list.entries[1].kind, "weapon", "back to the enchants")
+  end)
+  Mock.deferTimers = false
+  Mock.RunTimers()
+  wipe(ns.db.ui.glowWeapon)
+  ns.db.ui.browse.twoHanded = nil
+  list:SetMode("sets")
+  for id = 710001, 710006 do
+    Mock.equipLocs[id], Mock.collected[id], Mock.bags[id], Mock.itemNames[id] = nil, nil, nil, nil
+  end
+  assert(ok, err)
 end)
 
 test("mix & match keeps pieces from the previous outfit", function()

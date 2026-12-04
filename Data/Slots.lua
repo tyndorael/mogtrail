@@ -71,6 +71,17 @@ function Slots.FromEquipLoc(equipLoc)
   return EQUIP_LOC_TO_SLOT[equipLoc]
 end
 
+local WEAPON_KIND = {
+  INVTYPE_WEAPON = "oneHanded",
+  INVTYPE_WEAPONMAINHAND = "oneHanded",
+  INVTYPE_2HWEAPON = "twoHanded",
+}
+
+--- "oneHanded" or "twoHanded" for a main-hand weapon, else nil.
+function Slots.WeaponKind(equipLoc)
+  return equipLoc and WEAPON_KIND[equipLoc]
+end
+
 function Slots.Label(slot)
   local info = Slots.INFO[slot]
   return info and info.label or slot

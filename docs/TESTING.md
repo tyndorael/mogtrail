@@ -125,6 +125,7 @@ number on line 1 of `Mogtrail.toc` (`## Interface: <number>`) and in
 | 6 | Trash loot | In a dungeon, loot armour from a normal mob | Row shows "Trash drop · <zone>" with a green "seen" |
 | 7 | Boss loot | Kill a boss and loot armour **without targeting the corpse** | "Drops from <boss name>" |
 | 7a | Weapon glows | Open **Enchants**, click Crusader, Fiery Weapon and Windfury Weapon; click **Weapon: One-handed** to switch; wear two one-handed weapons and try again; then open **Sets** | The glow stays on the main-hand weapon, on your own weapon when it is of the chosen type, else on a sample; the off hand does not change; leaving Enchants takes the glow off |
+| 7b | Choose a weapon | In **Enchants**, click the first row (the weapon shown), wait for the list, click a few weapons, search one, switch the weapon type, then click the chosen weapon again | The list has the main-hand weapons you collected or carry, also ones not seen this session; the glow stays as you change weapon; the last click goes back to the weapon you wear |
 | 8 | Encounter events | `/etrace`, then pull a boss | `ENCOUNTER_START`, `INSTANCE_ENCOUNTER_ENGAGE_UNIT`, `ENCOUNTER_END` appear |
 | 9 | Vendors | Open a vendor that sells armour; search Mogtrail for the item | Source with price; **Map** sets a waypoint (TomTom if installed) |
 | 9b | Entrances | Walk into a dungeon, leave, then pick an outfit with a piece from that dungeon | **Map** appears on its row and sets a waypoint to the entrance |

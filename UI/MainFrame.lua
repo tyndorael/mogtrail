@@ -302,6 +302,8 @@ local function wireMessages()
     UI.OutfitList:OnPreviewChanged()
   end)
 
+  ns:On("WEAPONS_CHANGED", function() UI.OutfitList:OnWeaponsChanged() end)
+
   local function refreshAll()
     if not MainFrame.frame:IsShown() then return end
     UI.OutfitList:Refresh(true)

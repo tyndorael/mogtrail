@@ -137,6 +137,7 @@ local DEFAULTS = {
     -- twoHanded: the kind of weapon Enchants shows
     browse = { mode = "sets" },
     collapsed = {},             -- [groupKey] = true for folded list groups
+    glowWeapon = {},            -- oneHanded / twoHanded = itemID chosen in Enchants
     mixMode = false,
     undressed = false,
     -- point, relativePoint, x, y, width, height, scale; unset = default.

@@ -34,6 +34,7 @@ Data\Sets\Looks.lua
 Services\Items.lua
 Services\Collection.lua
 Services\ItemSets.lua
+Services\Weapons.lua
 Services\Outfits.lua
 Services\GameEvents.lua
 Services\Entrances.lua

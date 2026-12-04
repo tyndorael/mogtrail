@@ -21,13 +21,16 @@ end
 
 local function hasTransmog(itemID)
   local api = C_TransmogCollection
-  local ok, result
   if api.PlayerHasTransmogByItemInfo then
-    ok, result = pcall(api.PlayerHasTransmogByItemInfo, "item:" .. itemID)
-  else
-    ok, result = pcall(api.PlayerHasTransmog, itemID)
+    local ok, result = pcall(api.PlayerHasTransmogByItemInfo, "item:" .. itemID)
+    if ok and result then return true end
   end
-  return ok and result and true or false
+  -- By ID, so it can also answer for an item whose info is not loaded.
+  if api.PlayerHasTransmog then
+    local ok, result = pcall(api.PlayerHasTransmog, itemID)
+    if ok and result then return true end
+  end
+  return false
 end
 
 function Collection:GetStatus(itemID)

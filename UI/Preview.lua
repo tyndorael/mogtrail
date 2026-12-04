@@ -75,41 +75,55 @@ end
 ---------------------------------------------------------------------------
 -- Weapon glow (the Enchants view)
 ---------------------------------------------------------------------------
-Preview.glow = false -- enchant ID shown on the weapon, false for none
-Preview.glowTwoHanded = false
+Preview.weaponKind = false -- "oneHanded" / "twoHanded" in Enchants, else false
+Preview.glow = false       -- enchant ID shown on the weapon, false for none
 
 local MAIN_HAND = ns.Data.Slots.INFO.MAINHAND.inventorySlot
-local IS_TWO_HANDED = { INVTYPE_2HWEAPON = true, INVTYPE_WEAPON = false, INVTYPE_WEAPONMAINHAND = false }
 
---- The weapon that carries the glow: the previewed one, else the one the
---- player wears, else a sample. Always of the chosen kind.
+--- The weapon that carries the glow: the chosen one, else the previewed
+--- one, else the one the player wears, else a sample. Always of the kind shown.
 function Preview:GlowWeapon()
+  local kind = self.weaponKind or "oneHanded"
   local function fits(itemID)
     if not itemID then return false end
     local _, equipLoc = ns.Items:GetInstant(itemID)
-    return IS_TWO_HANDED[equipLoc] == self.glowTwoHanded
+    return ns.Data.Slots.WeaponKind(equipLoc) == kind
   end
+  local chosen = ns.db.ui.glowWeapon[kind]
+  if chosen then return chosen end
   if fits(self.slots.MAINHAND) then return self.slots.MAINHAND end
   local worn = ns.Compat.GetWornItemID(MAIN_HAND)
   if fits(worn) then return worn end
-  local samples = ns.Data.SampleWeapons
-  return self.glowTwoHanded and samples.twoHanded or samples.oneHanded
+  return ns.Data.SampleWeapons[kind]
 end
 
---- Shows an enchant's glow on a one- or two-handed weapon; false: none.
---- It is never part of the look: GetSlots and saved outfits leave it out.
-function Preview:SetGlow(enchantID, twoHanded)
-  enchantID, twoHanded = enchantID or false, twoHanded and true or false
-  if self.glow == enchantID and self.glowTwoHanded == twoHanded then return end
-  self.glow, self.glowTwoHanded = enchantID, twoHanded
+--- Shows a kind of weapon with an enchant's glow (false: no glow). Kind
+--- false, outside Enchants, gives the main hand back to the look. Neither
+--- is ever part of the look: GetSlots and saved outfits leave them out.
+function Preview:SetWeapon(kind, enchantID)
+  if self.weaponKind == kind and self.glow == enchantID then return end
+  self.weaponKind, self.glow = kind, enchantID
   self:Render()
-  if not enchantID then return end
+  if not kind then return end
   local weapon = self:GlowWeapon()
   if ns.Items:Get(weapon) == nil then
     ns.Items:Load({ weapon }, function()
-      if self.glow == enchantID then self:Render() end
+      if self.weaponKind == kind then self:Render() end
     end)
   end
+end
+
+--- Chooses the weapon of the kind shown; nil: none chosen.
+function Preview:ChooseWeapon(itemID)
+  ns.db.ui.glowWeapon[self.weaponKind] = itemID
+  self:Render()
+end
+
+--- Weapon to put in the main hand instead of the look's, or nil.
+local function enchantWeapon(self)
+  local kind = self.weaponKind
+  if kind and (self.glow or ns.db.ui.glowWeapon[kind]) then return self:GlowWeapon() end
+  return nil
 end
 
 ---------------------------------------------------------------------------
@@ -126,17 +140,18 @@ local function applyOutfit(self)
   if not (ns.db.ui.undressed or self.solo) then
     model:Dress()
   end
+  local weapon = enchantWeapon(self)
   for slot, itemID in pairs(self.slots) do
-    if not (self.glow and slot == "MAINHAND") then
+    if not (weapon and slot == "MAINHAND") then
       model:TryOn("item:" .. itemID)
     end
   end
-  if self.glow then
+  if weapon then
     -- With the main hand full, a one-handed weapon could go to the off hand.
     if model.UndressSlot then model:UndressSlot(MAIN_HAND) end
     -- The enchant goes in the link: TryOn's own enchant argument lost its
     -- glow after a moment on Forever (seen in game 2026-12-03).
-    model:TryOn(("item:%d:%d"):format(self:GlowWeapon(), self.glow))
+    model:TryOn("item:" .. weapon .. (self.glow and (":" .. self.glow) or ""))
   end
   model:SetFacing(self.facing)
   model:SetPortraitZoom(self.zoom)

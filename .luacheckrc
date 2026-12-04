@@ -31,7 +31,7 @@ read_globals = {
   "AddonCompartmentFrame", "BackdropTemplateMixin", "CreateFrame", "DEFAULT_CHAT_FRAME", "GameTooltip",
   "GameTooltip_Hide", "Item", "ItemRefTooltip", "Minimap", "Mixin", "OpenWorldMap", "ShowUIPanel", "WorldMapFrame",
   "TooltipDataProcessor", "UIParent", "UiMapPoint", "Enum",
-  "StaticPopup_Show", "HandleModifiedItemClick", "PlaySound", "SOUNDKIT",
+  "HandleModifiedItemClick", "PlaySound", "SOUNDKIT",
 
   -- Functions
   "CreateColor", "InCombatLockdown",

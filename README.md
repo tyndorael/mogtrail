@@ -36,7 +36,7 @@ A **World of Warcraft: Forever** addon for transmog hunters. Browse outfits, try
 ## Install
 
 1. Find your WoW Forever folder. In the Battle.net app, select **WoW Forever**, click the ⚙ next to *Play*, then choose **Show in Finder** (macOS) or **Show in Explorer** (Windows). Inside it is a flavour folder (e.g. `_forever_`), and inside that is `Interface/AddOns`.
-2. Put this repository there as a folder named **`Mogtrail`**. For development, use a symlink so edits apply on `/reload`:
+2. Unzip a release there, so the files are in a folder named **`Mogtrail`**. For development, link this repository instead, so edits apply on `/reload`:
 
    ```bash
    ln -s "$HOME/Documents/development/mogtrail" "/Applications/World of Warcraft/_forever_/Interface/AddOns/Mogtrail"
@@ -136,7 +136,7 @@ For the in-game test checklist and setting up on Windows (junction into AddOns, 
 
 `tests/mock_wow.lua` is a small fake client. It loads the real files in `.toc` order, fires `ADDON_LOADED` and `PLAYER_LOGIN`, and then drives the services and the UI: search, filters, looting, vendors, waypoints, tooltips, saving and deleting outfits, and slash commands. It catches load-order mistakes, nil access and logic bugs. The tests refuse to run on Lua newer than 5.1, because newer versions behave differently from the game (no `unpack` or `math.atan2`, stricter number formatting). It does **not** replace testing in the real client.
 
-Releases: push a git tag and run the [BigWigs packager](https://github.com/BigWigsMods/packager). `.pkgmeta` leaves the tests and tooling out of the zip.
+To publish a version, see [Releasing](#releasing). `.pkgmeta` leaves the tests and tooling out of the zip.
 
 ### Project layout
 
@@ -180,7 +180,8 @@ UX decisions:
 
 - Forever hides who creatures are inside dungeons, so boss loot is only named when the outfit catalogue knows that boss drops it there.
 - Dungeon Set 1 and 2 sources are Classic-era data, and Hyjal Tier 1 bosses are unknown until the raid opens. If a row's name doesn't match the outfit, fix the ID in `Data/Sets/Dungeons.lua`; `/mogtrail validate` lists wrong IDs.
-- WoW Forever's new zones and dungeons ship with no data. Mogtrail fills those in as you loot, vendor and quest.
+- Raids Forever has not announced (Zul'Gurub, Ahn'Qiraj, Naxxramas) are in the catalogue and marked **Not announced**; turn on **Available now** to hide them.
+- Data for Forever's new zones and dungeons is incomplete. Mogtrail fills it in as you loot, vendor and quest.
 
 ## Releasing
 

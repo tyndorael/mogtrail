@@ -95,8 +95,9 @@ change them here with the reason.
 - **Collection answers are not cached.** The client says "not collected" until
   an item has loaded, and it is not confirmed that the transmog events fire, so
   a cache could stay wrong. Count with `Collection:IsCollected` (no bag lookup),
-  and only when the answer can change: the header bar asks about some 1700
-  pieces. That cost has not been measured in game; measure before optimizing.
+  and only when the answer can change: the header bar asks about some 2000
+  pieces. Measured in game 2026-12-04: 2316 client lookups take 4.4 ms, so
+  there is nothing to optimize.
 - **Waiting for items ends.** Refresh a list for late names only when some
   arrived: the client lists thousands of items the server never answers for.
 - **No game panels in combat** (`Compat.InCombat`).
@@ -208,7 +209,7 @@ The view itself has not been seen in game.
 resize-grip release; min 1090×550 (narrower squeezes the preview toolbar),
 scale 70-130% in 5% steps from Options, which also has Reset window.
 Resize bounds go through `Compat.SetResizeBounds`. Layout: a header
-(logo, serif title, collection bar over every built-in and discovered
+(logo, serif title, collection bar over every available built-in and discovered
 piece, `MainFrame:UpdateProgress`), a left sidebar with one entry per
 browse mode (`OutfitList:CreateNav`, called before `OutfitList:Create`;
 `self.tabs[mode]`) and Options at its bottom, then the three panes.

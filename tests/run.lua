@@ -2142,6 +2142,14 @@ test("the sidebar switches modes and the header shows collection progress", func
     local collected, total = header.progress:GetText():match("^(%d+) / (%d+) pieces")
     collected, total = tonumber(collected), tonumber(total)
     assert(collected and total and total > 0, "progress text: " .. header.progress:GetText())
+    local live, count = {}, 0
+    for _, outfit in ipairs(ns.Outfits:All()) do
+      for _, item in ipairs((outfit.custom or ns.Outfits:GetStatus(outfit) ~= "live") and {} or outfit.items) do
+        if not live[item.id] then live[item.id], count = true, count + 1 end
+      end
+    end
+    eq(live[22418], nil, "Naxxramas pieces are not counted")
+    eq(tonumber(total), count, "only pieces that can be had today")
     assert(collected > 0, "pieces collected in earlier tests count")
     eq(header.bar:GetValue(), collected / total, "bar matches the text")
     if collected * 100 < total then

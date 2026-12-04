@@ -126,14 +126,14 @@ end
 -- Header: logo, title and collection progress
 ---------------------------------------------------------------------------
 
---- collected, total over every piece of every built-in and discovered
---- outfit, each piece once; nil when the client cannot tell.
+--- collected, total over every piece that can be had today, of every built-in
+--- and discovered outfit, each piece once; nil when the client cannot tell.
 local function collectionProgress()
   local Collection = ns.Collection
   if not Collection:IsTrackingSupported() then return nil end
   local seen, collected, total = {}, 0, 0
   for _, outfit in ipairs(ns.Outfits:All()) do
-    if not outfit.custom then
+    if not outfit.custom and ns.Outfits:GetStatus(outfit) == "live" then
       for _, item in ipairs(outfit.items) do
         if not seen[item.id] then
           seen[item.id] = true

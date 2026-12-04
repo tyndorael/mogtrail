@@ -131,7 +131,7 @@ Catalogue.Add {
 
   -- Pirates
   mix({ id = "look-bloodsail-deckhand", name = "Bloodsail Deckhand", themes = { "pirate", "beach" } }, {
-    { 19986, "HEAD",  "Pirate's Eye Patch" },
+    { 10187, "HEAD",  "Swashbuckler's Eyepatch", WORLD_DROP },
     { 22742, "CHEST", "Bloodsail Shirt" },
     { 22743, "WAIST", "Bloodsail Sash" },
     { 22745, "LEGS",  "Bloodsail Pants" },
@@ -304,7 +304,7 @@ Catalogue.Add {
   }),
   mix({ id = "look-fortune-teller", name = "Fortune Teller", themes = { "wizard", "desert" } }, {
     { 12904, "HEAD",  "Shawn's Super Special Swami Hat" },
-    { 7066,  "CHEST", "Exotic Silk Dress" },
+    { 14128, "CHEST", "Wizardweave Robe", TAILORING },
     { 7106,  "HANDS", "Zodiac Gloves" },
     { 15398, "FEET",  "Sandcomber Boots" },
   }),

@@ -125,6 +125,11 @@ function Compat.GetSlotTexture(slotName)
   return 134400
 end
 
+--- Item ID the player wears in an inventory slot, or nil.
+function Compat.GetWornItemID(inventorySlot)
+  return GetInventoryItemID and Compat.Plain(GetInventoryItemID("player", inventorySlot)) or nil
+end
+
 --- Opens the world map at `mapID`. Returns false when there is none.
 function Compat.OpenWorldMap(mapID)
   if not WorldMapFrame then return false end

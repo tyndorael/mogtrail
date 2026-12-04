@@ -73,6 +73,46 @@ function Preview:SetSolo(solo)
 end
 
 ---------------------------------------------------------------------------
+-- Weapon glow (the Enchants view)
+---------------------------------------------------------------------------
+Preview.glow = false -- enchant ID shown on the weapon, false for none
+Preview.glowTwoHanded = false
+
+local MAIN_HAND = ns.Data.Slots.INFO.MAINHAND.inventorySlot
+local IS_TWO_HANDED = { INVTYPE_2HWEAPON = true, INVTYPE_WEAPON = false, INVTYPE_WEAPONMAINHAND = false }
+
+--- The weapon that carries the glow: the previewed one, else the one the
+--- player wears, else a sample. Always of the chosen kind.
+function Preview:GlowWeapon()
+  local function fits(itemID)
+    if not itemID then return false end
+    local _, equipLoc = ns.Items:GetInstant(itemID)
+    return IS_TWO_HANDED[equipLoc] == self.glowTwoHanded
+  end
+  if fits(self.slots.MAINHAND) then return self.slots.MAINHAND end
+  local worn = ns.Compat.GetWornItemID(MAIN_HAND)
+  if fits(worn) then return worn end
+  local samples = ns.Data.SampleWeapons
+  return self.glowTwoHanded and samples.twoHanded or samples.oneHanded
+end
+
+--- Shows an enchant's glow on a one- or two-handed weapon; false: none.
+--- It is never part of the look: GetSlots and saved outfits leave it out.
+function Preview:SetGlow(enchantID, twoHanded)
+  enchantID, twoHanded = enchantID or false, twoHanded and true or false
+  if self.glow == enchantID and self.glowTwoHanded == twoHanded then return end
+  self.glow, self.glowTwoHanded = enchantID, twoHanded
+  self:Render()
+  if not enchantID then return end
+  local weapon = self:GlowWeapon()
+  if ns.Items:Get(weapon) == nil then
+    ns.Items:Load({ weapon }, function()
+      if self.glow == enchantID then self:Render() end
+    end)
+  end
+end
+
+---------------------------------------------------------------------------
 -- Rendering
 ---------------------------------------------------------------------------
 -- SetUnit loads the character model asynchronously, and TryOn calls made
@@ -86,8 +126,17 @@ local function applyOutfit(self)
   if not (ns.db.ui.undressed or self.solo) then
     model:Dress()
   end
-  for _, itemID in pairs(self.slots) do
-    model:TryOn("item:" .. itemID)
+  for slot, itemID in pairs(self.slots) do
+    if not (self.glow and slot == "MAINHAND") then
+      model:TryOn("item:" .. itemID)
+    end
+  end
+  if self.glow then
+    -- With the main hand full, a one-handed weapon could go to the off hand.
+    if model.UndressSlot then model:UndressSlot(MAIN_HAND) end
+    -- The enchant goes in the link: TryOn's own enchant argument lost its
+    -- glow after a moment on Forever (seen in game 2026-12-03).
+    model:TryOn(("item:%d:%d"):format(self:GlowWeapon(), self.glow))
   end
   model:SetFacing(self.facing)
   model:SetPortraitZoom(self.zoom)

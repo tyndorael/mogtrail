@@ -10,10 +10,11 @@
             slot across all outfits. Click tries a piece on (again: takes
             it off), so a look can be built slot by slot; hover shows its
             tooltip and puts it on the source map
+    enchants  weapon enchants, one row per glow; click shows it on the weapon
     mine    favorites and saved outfits
 
   The list shows entries of several kinds: header, outfit, theme, place,
-  slot, piece and back. `self.results` holds only the outfits shown, for
+  slot, piece, enchant and back. `self.results` holds only the outfits shown, for
   selection; `self.pieces` the pieces shown.
 ]]
 local _, ns = ...
@@ -38,6 +39,8 @@ local MODES = {
     icon = "Interface\\Icons\\INV_Misc_Map_01" },
   { key = "pieces", label = L.MODE_PIECES, hint = L.MODE_PIECES_HINT, search = L.SEARCH_SLOTS,
     icon = "Interface\\Icons\\INV_Helmet_03" },
+  { key = "enchants", label = L.MODE_ENCHANTS, hint = L.MODE_ENCHANTS_HINT, search = L.SEARCH_ENCHANTS,
+    icon = "Interface\\Icons\\INV_Enchant_FormulaGood_01" },
   { key = "mine", label = L.MODE_MINE, hint = L.MODE_MINE_HINT, search = L.SEARCH_PLACEHOLDER,
     icon = "Interface\\Icons\\INV_Misc_Bag_08" },
 }
@@ -62,6 +65,9 @@ local PLACE_GROUPS = {
   { key = "dungeon", label = L.PLACES_DUNGEONS },
   { key = "raid", label = L.PLACES_RAIDS },
 }
+
+-- List top: below two lines of filters, or below the weapon type button.
+local LIST_TOP, LIST_TOP_ENCHANTS = -114, -90
 
 local ICON_DUNGEON = "Interface\\Icons\\INV_Misc_Key_03"
 local ICON_RAID = "Interface\\Icons\\INV_Misc_Head_Dragon_01"
@@ -214,6 +220,26 @@ local function showOutfitTooltip(row, outfit, reloaded)
   end
 end
 
+--- Every enchant with this glow that the weapon type can have.
+local function glowNames(glow, twoHanded)
+  local names = {}
+  for _, name in ipairs(glow.names) do names[#names + 1] = name end
+  for _, name in ipairs(twoHanded and glow.twoHanded or {}) do names[#names + 1] = name end
+  return names
+end
+
+local function showEnchantTooltip(row, names)
+  GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+  GameTooltip:SetText(names[1], 1, 0.82, 0)
+  if #names > 1 then
+    GameTooltip:AddLine(L.GLOW_SAME, 0.62, 0.62, 0.66)
+    for _, name in ipairs(names) do GameTooltip:AddLine(name, 1, 1, 1) end
+  end
+  GameTooltip:AddLine(" ")
+  GameTooltip:AddLine(L.HINT_GLOW_CLICK, 0.6, 0.6, 0.65)
+  GameTooltip:Show()
+end
+
 ---------------------------------------------------------------------------
 -- Rows
 ---------------------------------------------------------------------------
@@ -288,6 +314,10 @@ local function createRow(row)
       showOutfitTooltip(self, self.entry.outfit)
       return
     end
+    if self.entry and self.entry.kind == "enchant" then
+      showEnchantTooltip(self, self.entry.names)
+      return
+    end
     if not (self.entry and self.entry.kind == "piece") then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetHyperlink(ns.Items:GetLink(self.entry.piece.id))
@@ -299,7 +329,8 @@ local function createRow(row)
     UI.ItemList:ShowSource(self.entry.piece)
   end)
   row:HookScript("OnLeave", function(self)
-    if self.entry and self.entry.kind == "outfit" then GameTooltip_Hide() return end
+    local kind = self.entry and self.entry.kind
+    if kind == "outfit" or kind == "enchant" then GameTooltip_Hide() return end
     if not (self.entry and self.entry.kind == "piece") then return end
     GameTooltip_Hide()
     UI.ItemList:ShowSource(nil)
@@ -421,6 +452,12 @@ local function updateRow(row, entry)
     if entry.count == 0 then row.name:SetTextColor(unpack(UI.COLORS.muted)) end
   elseif entry.kind == "piece" then
     updatePieceRow(row, entry.piece)
+  elseif entry.kind == "enchant" then
+    row.icon:SetTexture(entry.glow.icon)
+    row.name:SetText(entry.names[1])
+    row.name:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+    row.sub:SetText(entry.names[2] and L.GLOW_ALSO:format(table.concat(entry.names, ", ", 2)) or "")
+    UI.SetRowSelected(row, UI.Preview.glow == entry.glow.id)
   elseif entry.kind == "back" then
     row.icon:SetTexture(ICON_BACK)
     row.name:SetText(entry.label)
@@ -544,6 +581,24 @@ local function buildSlots(needle, filters, openFilters)
   return entries, #entries
 end
 
+--- Glows for the weapon type with an enchant matching `needle`. Returns
+--- entries, glow count.
+local function buildEnchants(needle, twoHanded)
+  local lasting, temporary = {}, {}
+  for _, glow in ipairs(ns.Data.Enchants) do
+    local names = glowNames(glow, twoHanded)
+    local matches = needle == "" and #names > 0
+    for _, name in ipairs(names) do matches = matches or Util.Matches(name, needle) end
+    if matches then
+      table.insert(glow.temporary and temporary or lasting, { kind = "enchant", glow = glow, names = names })
+    end
+  end
+  local entries = {}
+  if #lasting > 0 then addGroup(entries, "enchants:lasting", L.GROUP_ENCHANTING, lasting) end
+  if #temporary > 0 then addGroup(entries, "enchants:temporary", L.GROUP_TEMPORARY, temporary) end
+  return entries, #lasting + #temporary
+end
+
 --- Place tiles matching `needle`, grouped by kind and sorted by level.
 local function buildPlaces(needle, filters, openFilters)
   local counts = ns.Outfits:PlaceCounts(filters)
@@ -652,12 +707,19 @@ function OutfitList:Create(parent)
   UI.SetTooltip(armor, L.FILTER_ARMOR_TITLE, L.FILTER_ARMOR_HINT)
   self.armorButton = armor
 
+  -- Enchants has no outfits to filter: one button for the weapon type.
+  local weapon = UI.CreateButton(panel, "", 170, function() self:ToggleWeaponKind() end)
+  weapon:SetHeight(20)
+  weapon:SetPoint("TOPLEFT", 8, -64)
+  UI.SetTooltip(weapon, L.WEAPON_KIND_TITLE, L.WEAPON_KIND_HINT)
+  self.weaponButton = weapon
+
   local list = UI.CreateScrollList(panel, {
     rowHeight = ROW_HEIGHT,
     createRow = createRow,
     updateRow = updateRow,
   })
-  list:SetPoint("TOPLEFT", 4, -114)
+  list:SetPoint("TOPLEFT", 4, LIST_TOP)
   list:SetPoint("BOTTOMRIGHT", -4, 4)
   self.list = list
 
@@ -696,11 +758,19 @@ function OutfitList:SyncControls()
   self.heading:SetText(mode.label)
   local inRoot = (browse.mode == "themes" and not browse.theme) or (browse.mode == "places" and not browse.place)
     or (browse.mode == "pieces" and not browse.slot) or (browse.mode == "events" and not browse.event)
+    or browse.mode == "enchants"
   local inside = browse.mode == "pieces" and L.SEARCH_PIECES or L.SEARCH_PLACEHOLDER
   self.search.hint:SetText(inRoot and mode.search or inside)
 
   local armor = ns.db.ui.filters.armor
   self.armorButton:SetText(L.FILTER_ARMOR:format(armor and L["ARMOR_" .. armor] or L.ARMOR_ANY))
+
+  local enchants = browse.mode == "enchants"
+  for _, check in pairs(self.filterChecks) do check:SetShown(not enchants) end
+  self.armorButton:SetShown(not enchants)
+  self.weaponButton:SetShown(enchants)
+  self.weaponButton:SetText(L.WEAPON_KIND:format(browse.twoHanded and L.WEAPON_TWO_HANDED or L.WEAPON_ONE_HANDED))
+  self.list:SetPoint("TOPLEFT", 4, enchants and LIST_TOP_ENCHANTS or LIST_TOP)
 end
 
 local function clearSearch(self)
@@ -776,9 +846,30 @@ function OutfitList:TogglePiece(piece)
   end
 end
 
---- The preview changed: repaint which pieces are on.
+--- Enchants view click: shows the glow, or takes it off when it is on.
+function OutfitList:ToggleGlow(glow)
+  local isOn = UI.Preview.glow == glow.id
+  UI.Preview:SetGlow(not isOn and glow.id, ns.db.ui.browse.twoHanded)
+end
+
+--- One-handed or two-handed: the enchants listed and the weapon shown. A
+--- glow the new type cannot have goes off.
+function OutfitList:ToggleWeaponKind()
+  local browse = ns.db.ui.browse
+  browse.twoHanded = not browse.twoHanded
+  local keep = false
+  for _, glow in ipairs(ns.Data.Enchants) do
+    if glow.id == UI.Preview.glow and #glowNames(glow, browse.twoHanded) > 0 then keep = glow.id end
+  end
+  UI.Preview:SetGlow(keep, browse.twoHanded)
+  self:SyncControls()
+  self:Refresh()
+end
+
+--- The preview changed: repaint which pieces or glow are on.
 function OutfitList:OnPreviewChanged()
-  if ns.db.ui.browse.mode == "pieces" and self.list then self.list:Render() end
+  local mode = ns.db.ui.browse.mode
+  if (mode == "pieces" or mode == "enchants") and self.list then self.list:Render() end
 end
 
 --- Handles a click on any list entry.
@@ -796,6 +887,8 @@ function OutfitList:Activate(entry)
     self:Open(entry.slot)
   elseif entry.kind == "piece" then
     self:TogglePiece(entry.piece)
+  elseif entry.kind == "enchant" then
+    self:ToggleGlow(entry.glow)
   elseif entry.kind == "place" then
     self:Open(entry.key)
   elseif entry.kind == "back" then
@@ -903,6 +996,14 @@ function OutfitList:Refresh(keepScroll)
     entries, shown = buildPlaces(needle, filters, withoutFilters(filters))
     label = L.PLACE_COUNT:format(shown)
     self:SetEmpty(shown == 0, L.EMPTY_PLACES_SEARCH, L.EMPTY_RESULTS_ACTION, clear)
+  elseif browse.mode == "enchants" then
+    local shown
+    entries, shown = buildEnchants(needle, browse.twoHanded)
+    label = L.GLOW_COUNT:format(shown)
+    self:SetEmpty(shown == 0, L.EMPTY_ENCHANTS_SEARCH, L.CLEAR_SEARCH, function()
+      clearSearch(self)
+      self:Refresh()
+    end)
   elseif browse.mode == "pieces" and not browse.slot then
     local shown
     entries, shown = buildSlots(needle, filters, withoutFilters(filters))
@@ -973,6 +1074,7 @@ function OutfitList:Refresh(keepScroll)
   -- In Pieces the character shows only the previewed pieces, no own gear.
   if UI.Preview.model then
     UI.Preview:SetSolo(browse.mode == "pieces")
+    if browse.mode ~= "enchants" then UI.Preview:SetGlow(false) end
   end
 end
 

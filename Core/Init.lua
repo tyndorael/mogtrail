@@ -133,7 +133,9 @@ local DEFAULTS = {
   ui = {
     -- armor (nil = any) is also kept here.
     filters = { myClass = true, missing = false, hideUnavailable = false },
-    browse = { mode = "sets" }, -- also theme / event / place / slot: the one opened in that mode
+    -- also theme / event / place / slot: the one opened in that mode, and
+    -- twoHanded: the kind of weapon Enchants shows
+    browse = { mode = "sets" },
     collapsed = {},             -- [groupKey] = true for folded list groups
     mixMode = false,
     undressed = false,

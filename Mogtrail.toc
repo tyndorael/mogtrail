@@ -20,6 +20,7 @@ Data\Slots.lua
 Data\Instances.lua
 Data\Themes.lua
 Data\Events.lua
+Data\Enchants.lua
 Data\Catalogue.lua
 Data\Sets\Dungeons.lua
 Data\Sets\ForeverDungeons.lua

@@ -132,13 +132,16 @@ function FrameMethods:SetCheckedTexture(path) checkTexturePath(path) end
 -- finishes is dropped, like in the client. Mock.FinishModelLoad() ends it.
 local ModelMethods = {}
 function ModelMethods:SetUnit(unit)
-  self._unit, self._loaded, self._worn = unit, false, {}
+  self._unit, self._loaded, self._worn, self._enchants = unit, false, {}, {}
   Mock.modelLoads = (Mock.modelLoads or 0) + 1
 end
 function ModelMethods:TryOn(link)
-  if self._loaded then self._worn[tonumber(link:match("item:(%d+)"))] = true end
+  if not self._loaded then return end
+  local id, enchant = link:match("item:(%d+):?(%d*)")
+  self._worn[tonumber(id)] = true
+  self._enchants[tonumber(id)] = tonumber(enchant)
 end
-function ModelMethods:Undress() self._worn, self._dressed = {}, false end
+function ModelMethods:Undress() self._worn, self._enchants, self._dressed = {}, {}, false end
 -- With Mock.dressFiresModelLoaded, Dress reloads the loaded model and fires
 -- OnModelLoaded before returning, as the WoW Forever client does.
 function ModelMethods:Dress()

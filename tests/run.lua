@@ -959,6 +959,75 @@ test("pieces mode lists slots and tries pieces on one by one", function()
   eq(preview.undressButton:IsEnabled(), true, "undress toggle back")
 end)
 
+test("enchants mode shows a glow on the previewed, worn or sample weapon", function()
+  local list, preview, L = ns.UI.OutfitList, ns.UI.Preview, ns.L
+  local model, samples = preview.model, ns.Data.SampleWeapons
+  local function glowEntry(id)
+    for _, entry in ipairs(list.entries) do
+      if entry.kind == "enchant" and entry.glow.id == id then return entry end
+    end
+  end
+  local OWN, PREVIEWED = 700001, 700002
+  Mock.equipLocs[samples.oneHanded], Mock.equipLocs[samples.twoHanded] = "INVTYPE_WEAPONMAINHAND", "INVTYPE_2HWEAPON"
+  Mock.equipLocs[OWN], Mock.equipLocs[PREVIEWED] = "INVTYPE_WEAPON", "INVTYPE_WEAPON"
+  Mock.FinishModelLoad(model)
+  local ok, err = pcall(function()
+    preview:SetOutfit({})
+    list:SetMode("enchants")
+    eq(list.filterChecks.myClass:IsShown(), false, "outfit filters hidden")
+    eq(list.weaponButton:IsShown(), true, "weapon type button instead")
+    eq(list.search.hint:GetText(), L.SEARCH_ENCHANTS, "searching enchants")
+    eq(glowEntry(1896), nil, "Superior Impact is for two-handed weapons")
+
+    local crusader = glowEntry(1900)
+    list:Activate(crusader)
+    eq(model._enchants[samples.oneHanded], 1900, "no weapon: the glow is on a sample")
+    eq(preview:IsEmpty(), true, "the sample is not part of the look")
+
+    GetInventoryItemID = function(_, slot) return slot == 16 and OWN or nil end
+    preview:Render()
+    eq(model._enchants[OWN], 1900, "on the player's own weapon")
+    preview:SetItem("MAINHAND", PREVIEWED)
+    eq(model._enchants[PREVIEWED], 1900, "on the previewed weapon")
+    eq(model._worn[OWN], nil, "and only there")
+
+    list:ToggleWeaponKind()
+    eq(model._enchants[samples.twoHanded], 1900, "two-handed: a weapon of that type")
+    eq(model._worn[PREVIEWED], nil, "the one-handed one steps aside")
+    list:Activate(glowEntry(1896))
+    eq(model._enchants[samples.twoHanded], 1896, "another glow replaces it")
+    list:ToggleWeaponKind()
+    eq(preview.glow, false, "one-handed weapons cannot have it: off")
+    eq(model._worn[PREVIEWED], true, "previewed weapon back, without a glow")
+    eq(model._enchants[PREVIEWED], nil, "no glow")
+
+    list.query = "healing"
+    list:Refresh()
+    eq(#list.entries, 2, "search finds enchants that share a glow")
+    eq(list.entries[2].glow.id, 1900, "Healing Power glows like Crusader")
+    list:Activate(list.entries[2])
+    list:Activate(list.entries[2])
+    eq(preview.glow, false, "clicking again takes it off")
+    list:Activate(list.entries[2])
+    list:SetMode("sets")
+    eq(preview.glow, false, "leaving the view takes it off")
+    eq(list.filterChecks.myClass:IsShown(), true, "filters back")
+    eq(list.weaponButton:IsShown(), false, "weapon type button gone")
+  end)
+  GetInventoryItemID = nil
+  ns.db.ui.browse.twoHanded = nil
+  preview:SetOutfit({})
+  list:SetMode("sets")
+  assert(ok, err)
+
+  local seen = {}
+  for _, glow in ipairs(ns.Data.Enchants) do
+    eq(seen[glow.id], nil, "listed once: " .. glow.id)
+    seen[glow.id] = true
+    assert(#glow.names + #(glow.twoHanded or {}) > 0, "no names: " .. glow.id)
+  end
+end)
+
 test("mix & match keeps pieces from the previous outfit", function()
   ns.db.ui.mixMode = true
   ns.UI.OutfitList:Select("d1-valor")

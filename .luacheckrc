@@ -24,7 +24,7 @@ read_globals = {
   "strsplit", "tinsert", "wipe", "time", "geterrorhandler", "issecretvalue",
 
   -- C_ namespaces
-  "C_AddOns", "C_Container", "C_EncounterJournal", "C_EventUtils", "C_Item", "C_Map", "C_SuperTrack",
+  "C_AddOns", "C_Container", "C_EncounterJournal", "C_EventUtils", "C_Item", "C_Map", "C_MerchantFrame", "C_SuperTrack",
   "C_Timer", "C_TransmogCollection", "C_TransmogSets",
 
   -- Frames, mixins and widgets
@@ -43,7 +43,7 @@ read_globals = {
   "GetMerchantNumItems", "GetNumLootItems", "GetNumQuestChoices",
   "GetNumQuestRewards", "GetQuestItemLink", "GetRealZoneText", "GetTitleText",
   "IsAddOnLoaded", "IsControlKeyDown", "IsInInstance", "IsShiftKeyDown", "UnitClassification",
-  "UnitClass", "UnitGUID", "UnitName",
+  "UnitClass", "UnitGUID", "UnitIsPlayer", "UnitName",
 
   -- Constants and global strings
   "ITEM_QUALITY_COLORS", "LOCALIZED_CLASS_NAMES_MALE", "RAID_CLASS_COLORS",

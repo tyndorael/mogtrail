@@ -35,7 +35,9 @@ function Util.Matches(haystack, needle)
   return haystack ~= nil and haystack:lower():find(needle, 1, true) ~= nil
 end
 
+--- Item ID in a link; nil for anything else, secrets included.
 function Util.ItemIDFromLink(link)
+  link = ns.Compat.Plain(link)
   if type(link) ~= "string" then return nil end
   local itemID = link:match("item:(%d+)")
   return itemID and tonumber(itemID)

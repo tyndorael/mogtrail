@@ -125,6 +125,16 @@ function Compat.GetSlotTexture(slotName)
   return 134400
 end
 
+--- Price in copper of a vendor's item, or nil when the client cannot say.
+--- Modern clients answer through C_MerchantFrame, with a table.
+function Compat.GetMerchantItemPrice(index)
+  if C_MerchantFrame and C_MerchantFrame.GetItemInfo then
+    local info = C_MerchantFrame.GetItemInfo(index)
+    return info and Compat.Plain(info.price)
+  end
+  return GetMerchantItemInfo and Compat.Plain((select(3, GetMerchantItemInfo(index)))) or nil
+end
+
 --- Item ID the player wears in an inventory slot, or nil.
 function Compat.GetWornItemID(inventorySlot)
   return GetInventoryItemID and Compat.Plain(GetInventoryItemID("player", inventorySlot)) or nil
@@ -142,15 +152,16 @@ function Compat.OpenWorldMap(mapID)
   return true
 end
 
---- Player's map position as mapID, x, y (0-1). nil inside instances.
+--- Player's map position as mapID, x, y (0-1). nil inside instances, and
+--- for anything that is a secret.
 function Compat.GetPlayerMapPosition()
   if not (C_Map and C_Map.GetBestMapForUnit) then return nil end
-  local mapID = C_Map.GetBestMapForUnit("player")
+  local mapID = Compat.Plain(C_Map.GetBestMapForUnit("player"))
   if not mapID then return nil end
   local position = C_Map.GetPlayerMapPosition(mapID, "player")
   if not position then return mapID end
   local x, y = position:GetXY()
-  return mapID, x, y
+  return mapID, Compat.Plain(x), Compat.Plain(y)
 end
 
 --- True on clients with the modern minimap, which has the addon compartment.

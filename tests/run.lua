@@ -23,6 +23,8 @@ local Mock = require("mock_wow")
 local passed, failed = 0, 0
 local function test(name, fn)
   local ok, err = xpcall(fn, debug.traceback)
+  if ok and #Mock.errors > 0 then ok, err = false, table.concat(Mock.errors, "\n") end
+  wipe(Mock.errors)
   if ok then
     passed = passed + 1
     print("  ok   " .. name)
@@ -52,6 +54,8 @@ local slashBefore = keysOf(SlashCmdList)
 local ns = Mock.LoadAddon(".", "Mogtrail")
 Mock.FireEvent("ADDON_LOADED", "Mogtrail")
 Mock.FireEvent("PLAYER_LOGIN")
+
+test("the addon loads without errors", function() end) -- test() checks Mock.errors
 
 -- Every real theme has outfits, so the empty-theme states get one no
 -- outfit uses.
@@ -546,6 +550,151 @@ test("vendors record price and coordinates; map waypoint works", function()
   eq(ns.Sources:Describe(entry), "Sold by Test Vendor · Stormwind City · 42.0, 65.0  12345c", "describe vendor")
   eq(ns.Waypoints:Navigate(entry, "Item 20000"), true, "navigate")
   eq(#Mock.waypoints, 1, "map pin set")
+
+  -- Clients without C_MerchantFrame have the global function.
+  local merchantFrame = C_MerchantFrame
+  C_MerchantFrame = nil
+  GetMerchantItemInfo = function() return "x", 1, 77 end
+  local price = ns.Compat.GetMerchantItemPrice(1)
+  C_MerchantFrame, GetMerchantItemInfo = merchantFrame, nil
+  eq(price, 77, "price from the older API")
+end)
+
+test("a quest shared by a player keeps neither their name nor the position", function()
+  Mock.inInstance, Mock.zone = false, "Westfall"
+  Mock.units = { npc = { guid = "Player-1-0ABC", name = "Someone", isPlayer = true } }
+  Mock.questRewards = { Mock.ItemLink(20030) }
+  Mock.FireEvent("QUEST_DETAIL")
+  local key, entry = next(ns.db.learned[20030])
+  eq(entry.quest, "The Test Quest", "the quest is still a source")
+  eq(entry.npc, nil, "no player name")
+  eq(key:find("Someone", 1, true), nil, "nor in the key")
+  eq(entry.x or entry.mapID or entry.zone, nil, "no position")
+
+  Mock.units = { npc = { guid = "Creature-0-1-2-3-5001-1", name = "Quest Giver" } }
+  Mock.questRewards = { Mock.ItemLink(20031) }
+  Mock.FireEvent("QUEST_DETAIL")
+  entry = learnedEntries(20031)[1]
+  eq(entry.npc, "Quest Giver", "an NPC's name is kept")
+  eq(entry.zone, "Westfall", "and the place")
+  Mock.units, Mock.questRewards = {}, {}
+end)
+
+test("one failing handler does not stop the others, and is reported", function()
+  local reached = 0
+  ns:RegisterEvent("MOGTRAIL_TEST_EVENT", function() error("broken handler") end)
+  ns:RegisterEvent("MOGTRAIL_TEST_EVENT", function(_, _, last) reached = reached + last end)
+  Mock.FireEvent("MOGTRAIL_TEST_EVENT", nil, 1) -- arguments after a nil arrive too
+  ns:On("TEST_MESSAGE", function() error("broken listener") end)
+  ns:On("TEST_MESSAGE", function(_, last) reached = reached + last end)
+  ns:Fire("TEST_MESSAGE", nil, 1)
+  eq(reached, 2, "the second handler and listener ran")
+  eq(#Mock.errors, 2, "both errors reported")
+  wipe(Mock.errors)
+end)
+
+test("secret links, items and places are skipped everywhere", function()
+  local function count(t)
+    local n = 0
+    for _ in pairs(t) do n = n + 1 end
+    return n
+  end
+  local sets, entrances = count(ns.db.learnedSets), count(ns.db.entrances)
+  eq(ns.Util.ItemIDFromLink(Mock.Secret()), nil, "no item ID from a secret link")
+  eq(ns.ItemSets:Observe(Mock.Secret()), false, "a secret item ID teaches nothing")
+  GameTooltip._lines = {}
+  Mock.tooltipPostCalls[1](GameTooltip, { id = Mock.Secret() })
+  eq(#GameTooltip._lines, 0, "no tooltip lines")
+
+  Mock.inInstance = false
+  ns.Entrances:Sample()
+  Mock.inInstance, Mock.zone = true, Mock.Secret()
+  Mock.FireEvent("PLAYER_ENTERING_WORLD", false, false)
+  Mock.inInstance, Mock.zone = false, "Elwynn Forest"
+  eq(count(ns.db.entrances), entrances, "no entrance under a secret name")
+
+  local x = Mock.position.x
+  Mock.position.x = Mock.Secret()
+  local _, secretX = ns.Compat.GetPlayerMapPosition()
+  Mock.position.x = x
+  eq(secretX, nil, "secret coordinates are dropped")
+  eq(count(ns.db.learnedSets), sets, "no sets learned")
+end)
+
+-- Loads a second copy of the addon on `db`, as after a /reload, and puts
+-- the first one back. Returns the copy's namespace.
+local function reloadWith(db)
+  local names = {
+    "Mogtrail", "MogtrailDB", "Mogtrail_OnAddonCompartmentClick", "MogtrailMinimapButton", "MogtrailMainFrame",
+  }
+  local saved = {}
+  for _, name in ipairs(names) do saved[name] = _G[name] end
+  local events, postCalls, slash = Mock.events, Mock.tooltipPostCalls, SlashCmdList.MOGTRAIL
+  Mock.events, Mock.tooltipPostCalls = {}, {}
+  MogtrailDB = db
+  local copy = Mock.LoadAddon(".", "Mogtrail")
+  Mock.FireEvent("ADDON_LOADED", "Mogtrail")
+  Mock.FireEvent("PLAYER_LOGIN")
+  Mock.events, Mock.tooltipPostCalls, SlashCmdList.MOGTRAIL = events, postCalls, slash
+  for _, name in ipairs(names) do _G[name] = saved[name] end
+  return copy
+end
+
+test("damaged saved data is repaired, not fatal", function()
+  local copy = reloadWith({
+    version = 2,
+    settings = { minimapAngle = "north" },
+    learnedSets = { [9999] = { name = "No items" } },
+    customOutfits = {
+      { id = "custom-3" },
+      "not a look",
+      { id = "custom-1", name = "Good", items = { { id = 16731, slot = "HEAD" }, { slot = "CHEST" }, 7 } },
+    },
+  })
+  eq(copy.db.settings.minimapAngle, 215, "a wrong type gets its default")
+  eq(copy.db.learnedSets[9999], nil, "a set without pieces is dropped")
+  local looks = copy.db.customOutfits
+  eq(#looks, 2, "only what is not a look is dropped")
+  eq(looks[1].name, "My outfit", "a missing name is filled in")
+  eq(#looks[1].items, 0, "and missing pieces")
+  eq(#looks[2].items, 1, "readable pieces are kept")
+  eq(#copy.Outfits:Query("", {}) > 100, true, "the outfits are listed")
+
+  eq(type(reloadWith("garbage").db.settings), "table", "data that is not a table starts over")
+end)
+
+test("data from a newer version keeps its version number", function()
+  eq(reloadWith({ version = 99 }).db.version, 99, "version kept")
+end)
+
+test("updating removes player names stored as quest givers", function()
+  local copy = reloadWith({
+    version = 1,
+    learned = {
+      [20040] = { ["quest:Someone:Westfall"] = { kind = "quest", quest = "Shared", npc = "Someone" } },
+      [20041] = {
+        ["quest:Marshal Gryan:Westfall"] = { kind = "quest", quest = "Real", npc = "Marshal Gryan" },
+        ["vendor:5:Westfall"] = { kind = "vendor", npc = "Vendor", npcID = 5 },
+      },
+    },
+  })
+  eq(copy.db.version, 2, "migrated")
+  eq(copy.db.learned[20040], nil, "the player's name is gone")
+  eq(copy.db.learned[20041]["quest:Marshal Gryan:Westfall"] ~= nil, true, "NPC givers stay")
+  eq(copy.db.learned[20041]["vendor:5:Westfall"] ~= nil, true, "so do vendors")
+end)
+
+test("a learned set the catalogue now has is listed once", function()
+  local copy = reloadWith({
+    learnedSets = {
+      [189] = { name = "Battlegear of Valor", items = { HEAD = 16731 } },
+      [9998] = { name = "Still New", items = { HEAD = 300002 } },
+    },
+    favorites = { ["set-189"] = true },
+  })
+  eq(copy.Outfits:Get("set-189"), nil, "no second copy")
+  eq(copy.Outfits:Get("set-9998") ~= nil, true, "other learned sets stay")
+  eq(copy.Outfits:IsFavorite("d1-valor"), true, "its favorite moves to the catalogue's")
 end)
 
 test("learning can be turned off", function()

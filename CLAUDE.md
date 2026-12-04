@@ -44,6 +44,9 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
 - **Events:** `ns:RegisterEvent(event, handler)` returns false instead of
   erroring when the client does not know the event (`C_EventUtils.IsEventValid`).
   Use it for anything that may not exist on Forever.
+- **Errors:** event handlers, message listeners and modules run through
+  `safeCall` (`Core/Init.lua`): an error goes to the game's error handler and
+  the rest still run. In tests it lands in `Mock.errors`, which fails the test.
 - **Messages:** services never touch frames. They `ns:Fire` / `ns:FireDebounced`
   and the UI listens with `ns:On`: `OUTFIT_SELECTED`, `PREVIEW_CHANGED`,
   `OUTFITS_CHANGED`, `COLLECTION_CHANGED`, `SOURCES_CHANGED`, `SCAN_CHANGED`.
@@ -51,7 +54,7 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
   transmog collection, map position, AddOns API).
 - **Strings:** every user-facing string is in `Locales/enUS.lua` as `L.KEY`.
   Missing keys return the key itself, never nil.
-- **Saved variables:** `MogtrailDB`, `DB_VERSION = 1` in `Core/Init.lua`.
+- **Saved variables:** `MogtrailDB`, `DB_VERSION = 2` in `Core/Init.lua`.
   Defaults are filled on load; add a `MIGRATIONS[n]` function and bump
   `DB_VERSION` for any schema change.
 - **Lazy UI:** the main window is built on first open (`UI/MainFrame.lua`).
@@ -202,7 +205,8 @@ errors on an `Interface...` path without them.
 - *Learned:* recorded in game, labelled "seen", stored in
   `MogtrailDB.learned[itemID][key]`. Up to 6 entries per item; the oldest is evicted.
   Triggers: `LOOT_READY` (creatures and containers), `MERCHANT_SHOW`
-  (with price), `QUEST_DETAIL` / `QUEST_COMPLETE`. Only items with a
+  (with price), `QUEST_DETAIL` / `QUEST_COMPLETE` (for a quest shared by a
+  player, `npc` is that player: no name or position is stored). Only items with a
   transmog slot are recorded. No coordinates are stored inside instances.
 - *Boss vs trash* for creature loot (commit `bc957ea`): a corpse counts as
   a boss when its GUID was a `boss1`-`boss5` unit (captured on
@@ -251,6 +255,7 @@ the catalogue are stored in `MogtrailDB.learnedSets[setID]` (name from
 slot, first wins). `Outfits:All()` appends them as `category = "discovered"`
 outfits with id `set-<setID>`; `Outfits:Rebuild()` refreshes the indexes.
 Follows the "learn sources" option; `/mogtrail forget` clears them too.
+Learned sets an update has added to the catalogue are dropped on load.
 `/mogtrail scan` (`ItemSets:StartScan`, `scan stop` ends it) learns every
 set at once: it walks item IDs 1 to max(300000, highest catalogue ID +
 20000) with `GetItemInfoInstant` (local data, 4000 IDs per 0.1 s step) to

@@ -28,16 +28,32 @@ local BAG_IDS = { 0, 1, 2, 3, 4 }
 local SCAN_DELAY = 2         -- seconds after login before the first scan
 
 local outfits = {}           -- discovered outfits, rebuilt when sets change
-local catalogueSets          -- [setID] = true for sets the catalogue has
+local catalogueSets          -- [setID] = ID of the catalogue's outfit for it
 
-local function isInCatalogue(setID)
+local function catalogueOutfit(setID)
   if not catalogueSets then
     catalogueSets = {}
     for _, outfit in ipairs(ns.Data.Outfits) do
-      if outfit.itemSet then catalogueSets[outfit.itemSet] = true end
+      if outfit.itemSet then catalogueSets[outfit.itemSet] = outfit.id end
     end
   end
-  return catalogueSets[setID] == true
+  return catalogueSets[setID]
+end
+
+-- Drops learned sets an update has added to the catalogue (a favorite moves
+-- to the catalogue's outfit), and any whose saved data is damaged.
+local function pruneLearnedSets()
+  local db = ns.db
+  for setID, set in pairs(db.learnedSets) do
+    local outfitID = catalogueOutfit(setID)
+    if outfitID and db.favorites["set-" .. setID] then
+      db.favorites["set-" .. setID] = nil
+      db.favorites[outfitID] = true
+    end
+    if outfitID or type(set) ~= "table" or type(set.items) ~= "table" then
+      db.learnedSets[setID] = nil
+    end
+  end
 end
 
 local function outfitFor(setID, set)
@@ -83,7 +99,7 @@ end
 -- does not have; true when something new was learned. Does not rebuild.
 local function record(itemID)
   local setID = Compat.GetItemSetID(itemID)
-  if not setID or isInCatalogue(setID) then return false end
+  if not setID or catalogueOutfit(setID) then return false end
   local _, _, _, equipLoc = Compat.GetItemInfoInstant(itemID)
   local slot = ns.Data.Slots.FromEquipLoc(equipLoc)
   if not slot then return false end
@@ -111,6 +127,7 @@ end
 --- Records `itemID` if it is a transmog piece of a set the catalogue does
 --- not have. Returns true when something new was learned.
 function ItemSets:Observe(itemID)
+  itemID = Compat.Plain(itemID)
   if not (itemID and ns.db.settings.learnSources) then return false end
   local learned = record(itemID)
   if learned then changed() end
@@ -150,6 +167,7 @@ local function onMerchantShow()
 end
 
 function ItemSets:OnInitialize()
+  pruneLearnedSets()
   rebuild()
 end
 

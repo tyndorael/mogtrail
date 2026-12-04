@@ -40,7 +40,7 @@ function Tooltip:OnEnable()
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
       if tooltip == GameTooltip or tooltip == ItemRefTooltip then
-        local itemID = data and data.id
+        local itemID = ns.Compat.Plain(data and data.id)
         ns.ItemSets:Observe(itemID) -- any item you look at can teach a set
         addLines(tooltip, itemID)
       end

@@ -34,7 +34,7 @@ function Entrances:Sample()
   if IsInInstance() then return end
   local mapID, x, y = Compat.GetPlayerMapPosition()
   if not (mapID and x and y) then return end
-  lastSample = { mapID = mapID, x = x, y = y, zone = GetRealZoneText(), time = GetTime() }
+  lastSample = { mapID = mapID, x = x, y = y, zone = Compat.Plain(GetRealZoneText()), time = GetTime() }
 end
 
 local function spotKey(sample)
@@ -93,8 +93,9 @@ local function onEnteringWorld(_, isInitialLogin, isReloadingUi)
   if not sample or GetTime() - sample.time > MAX_SAMPLE_AGE then return end
 
   local name, _, _, _, _, _, _, instanceID = GetInstanceInfo()
+  name = Compat.Plain(name)
   if name and name ~= "" then
-    Entrances:Record(name, instanceID, sample)
+    Entrances:Record(name, Compat.Plain(instanceID), sample)
   end
 end
 

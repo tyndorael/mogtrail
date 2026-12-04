@@ -71,10 +71,35 @@ local function rebuildIndexes()
   end
 end
 
-function Outfits:OnInitialize()
-  for _, outfit in ipairs(ns.db.customOutfits) do
-    outfit.custom = true
+-- Pieces of a saved look that can be read.
+local function readablePieces(items)
+  local pieces = {}
+  for _, item in ipairs(type(items) == "table" and items or {}) do
+    if type(item) == "table" and type(item.id) == "number" and ns.Data.Slots.INFO[item.slot or ""] then
+      pieces[#pieces + 1] = item
+    end
   end
+  return pieces
+end
+
+-- Repairs saved looks with damaged data, and drops what is not a look at
+-- all: one bad look must not take the whole list down.
+local function repairCustomOutfits()
+  local saved = ns.db.customOutfits
+  for index = #saved, 1, -1 do
+    local outfit = saved[index]
+    if type(outfit) == "table" and type(outfit.id) == "string" then
+      outfit.custom = true
+      outfit.name = type(outfit.name) == "string" and outfit.name or L.MY_OUTFIT
+      outfit.items = readablePieces(outfit.items)
+    else
+      table.remove(saved, index)
+    end
+  end
+end
+
+function Outfits:OnInitialize()
+  repairCustomOutfits()
   rebuildIndexes()
 end
 

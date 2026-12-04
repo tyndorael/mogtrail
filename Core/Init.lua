@@ -31,14 +31,17 @@ function ns:NewModule(name)
   return module
 end
 
+-- Runs fn(...) and reports an error to the game's handler instead of
+-- raising it, so one broken module cannot stop the others.
+-- (Lua 5.1's xpcall passes no arguments on, hence the closure.)
+local function safeCall(fn, ...)
+  local count, args = select("#", ...), { ... }
+  xpcall(function() fn(unpack(args, 1, count)) end, geterrorhandler())
+end
+
 local function callModules(method)
-  local handler = geterrorhandler()
   for _, module in ipairs(moduleOrder) do
-    local fn = module[method]
-    if fn then
-      -- One broken module must not stop the others from loading.
-      xpcall(function() fn(module) end, handler)
-    end
+    if module[method] then safeCall(module[method], module) end
   end
 end
 
@@ -78,7 +81,7 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
   local handlers = eventHandlers[event]
   if not handlers then return end
   for i = 1, #handlers do
-    handlers[i](event, ...)
+    safeCall(handlers[i], event, ...)
   end
 end)
 
@@ -101,7 +104,7 @@ function ns:Fire(message, ...)
   local list = listeners[message]
   if not list then return end
   for i = 1, #list do
-    list[i](...)
+    safeCall(list[i], ...)
   end
 end
 
@@ -119,7 +122,7 @@ end
 ---------------------------------------------------------------------------
 -- Saved variables
 ---------------------------------------------------------------------------
-local DB_VERSION = 1
+local DB_VERSION = 2
 
 local DEFAULTS = {
   version = DB_VERSION,
@@ -153,17 +156,31 @@ local DEFAULTS = {
 }
 
 -- [targetVersion] = function(db) ... end. Add one per schema change.
-local MIGRATIONS = {}
+local MIGRATIONS = {
+  -- Version 1 stored whoever shared a quest as its giver, at the player's own
+  -- position. Player names are one word, so quest entries with a one-word
+  -- giver go; a real NPC among them is learned again at the next visit.
+  [2] = function(db)
+    if type(db.learned) ~= "table" then return end
+    for itemID, entries in pairs(db.learned) do
+      for key, entry in pairs(entries) do
+        if entry.kind == "quest" and entry.npc and not entry.npc:find(" ", 1, true) then
+          entries[key] = nil
+        end
+      end
+      if next(entries) == nil then db.learned[itemID] = nil end
+    end
+  end,
+}
 
+--- Fills in what is missing, and replaces values of the wrong type.
 local function applyDefaults(target, defaults)
   for key, value in pairs(defaults) do
+    if type(target[key]) ~= type(value) then
+      target[key] = type(value) == "table" and {} or value
+    end
     if type(value) == "table" then
-      if type(target[key]) ~= "table" then
-        target[key] = {}
-      end
       applyDefaults(target[key], value)
-    elseif target[key] == nil then
-      target[key] = value
     end
   end
 end
@@ -172,10 +189,12 @@ local function migrate(db)
   local from = tonumber(db.version) or DB_VERSION
   for version = from + 1, DB_VERSION do
     if MIGRATIONS[version] then
-      MIGRATIONS[version](db)
+      safeCall(MIGRATIONS[version], db)
     end
   end
-  db.version = DB_VERSION
+  -- Data from a newer Mogtrail keeps its version, or updating again would
+  -- migrate it a second time.
+  db.version = math.max(from, DB_VERSION)
 end
 
 ---------------------------------------------------------------------------
@@ -183,7 +202,7 @@ end
 ---------------------------------------------------------------------------
 ns:RegisterEvent("ADDON_LOADED", function(_, loadedName)
   if loadedName ~= addonName then return end
-  MogtrailDB = MogtrailDB or {}
+  if type(MogtrailDB) ~= "table" then MogtrailDB = {} end
   migrate(MogtrailDB)
   applyDefaults(MogtrailDB, DEFAULTS)
   ns.db = MogtrailDB

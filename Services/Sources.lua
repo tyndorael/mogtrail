@@ -315,12 +315,9 @@ local function onMerchantShow()
   local vendor = unitName("npc")
   local _, npcID = npcIDFromGUID(unitGUID("npc"))
   for index = 1, GetMerchantNumItems() do
-    local link = GetMerchantItemLink(index)
+    local link = Plain(GetMerchantItemLink(index))
     if link then
-      local price
-      if GetMerchantItemInfo then
-        price = select(3, GetMerchantItemInfo(index))
-      end
+      local price = Compat.GetMerchantItemPrice(index)
       Sources:Record(link, withLocation({ kind = "vendor", npc = vendor, npcID = npcID, price = price }))
     end
   end
@@ -328,12 +325,16 @@ end
 
 local function onQuestShown()
   local questName = Plain(GetTitleText())
-  local giver = unitName("npc")
+  -- For a quest shared by a group member, "npc" is that player: their name is
+  -- not ours to keep, and we are not where the quest is given.
+  local isPlayer = Plain(UnitIsPlayer("npc"))
+  local giver = isPlayer == false and unitName("npc") or nil
   local function record(kind, count)
     for index = 1, count do
       local link = Plain(GetQuestItemLink(kind, index))
       if link then
-        Sources:Record(link, withLocation({ kind = "quest", quest = questName, npc = giver }))
+        local entry = { kind = "quest", quest = questName, npc = giver }
+        Sources:Record(link, isPlayer and entry or withLocation(entry))
       end
     end
   end

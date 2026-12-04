@@ -16,7 +16,12 @@ function strsplit(sep, text)
   for part in (text .. sep):gmatch("(.-)" .. sep:gsub("%p", "%%%0")) do parts[#parts + 1] = part end
   return unpack(parts)
 end
-function geterrorhandler() return function(err) error(err, 0) end end
+-- Errors the addon reports instead of raising (event handlers, messages,
+-- modules). run.lua fails the test that caused them.
+Mock.errors = {}
+function geterrorhandler()
+  return function(err) table.insert(Mock.errors, debug.traceback(tostring(err), 2)) end
+end
 
 ---------------------------------------------------------------------------
 -- Frames
@@ -314,6 +319,7 @@ function issecretvalue(value) return secrets[value] == true end
 Mock.units = {}
 function UnitGUID(unit) return Mock.units[unit] and Mock.units[unit].guid end
 function UnitName(unit) return Mock.units[unit] and Mock.units[unit].name end
+function UnitIsPlayer(unit) return (Mock.units[unit] and Mock.units[unit].isPlayer) or false end
 function UnitClassification(unit) return Mock.units[unit] and (Mock.units[unit].classification or "normal") end
 Mock.zone, Mock.inInstance = "Elwynn Forest", false
 function GetRealZoneText() return Mock.zone end
@@ -340,7 +346,7 @@ function GetLootSourceInfo(slot) return Mock.loot[slot] and Mock.loot[slot].guid
 Mock.merchant = {}
 function GetMerchantNumItems() return #Mock.merchant end
 function GetMerchantItemLink(i) return Mock.merchant[i] and Mock.merchant[i].link end
-function GetMerchantItemInfo(i) return "x", 1, Mock.merchant[i].price end
+C_MerchantFrame = { GetItemInfo = function(i) return { price = Mock.merchant[i].price } end }
 Mock.questTitle = "The Test Quest"
 Mock.questRewards = {} -- item links
 function GetTitleText() return Mock.questTitle end

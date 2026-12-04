@@ -287,6 +287,13 @@ Catalogue.Add {
     { 5327,  "LEGS",  "Greasy Tinker's Pants" },
     { 7189,  "FEET",  "Goblin Rocket Boots", ENGINEERING },
   }),
+  mix({ id = "look-steamworks-welder", name = "Steamworks Welder", themes = { "tinker", "fire" } }, {
+    { 10500, "HEAD",  "Fire Goggles", ENGINEERING },
+    { 3428,  "SHIRT", "Common Gray Shirt" },
+    { 1944,  "HANDS", "Metalworking Gloves", boss("Goblin Craftsman") },
+    { 2166,  "LEGS",  "Foreman's Leggings", boss("Foreman Thistlenettle") },
+    { 2168,  "FEET",  "Foreman's Boots", boss("Foreman Thistlenettle") },
+  }),
   mix({ id = "look-spellpower-engineer", name = "Spellpower Engineer", themes = { "tinker", "arcane" } }, {
     { 10502, "HEAD",     "Spellpower Goggles Xtreme", ENGINEERING },
     { 9536,  "SHOULDER", "Fairywing Mantle" },
@@ -389,7 +396,7 @@ Catalogue.Add {
     { 10462, "WAIST", "Shadowy Belt" },
     { 6903,  "LEGS",  "Gaze Dreamer Pants", boss("Twilight Lord Kelris", "BFD") },
   }),
-  mix({ id = "look-burning-blade-invoker", name = "Burning Blade Invoker", themes = { "cultist", "fire" } }, {
+  mix({ id = "look-burning-blade-invoker", name = "Burning Blade Invoker", themes = { "cultist", "fire", "fel" } }, {
     { 4323,  "HEAD",  "Shadow Hood", TAILORING },
     { 14150, "CHEST", "Robe of Evocation", boss("Jergosh the Invoker", "RFC") },
     { 14148, "WRIST", "Crystalline Cuffs", boss("Taragaman the Hungerer", "RFC") },
@@ -468,6 +475,188 @@ Catalogue.Add {
     { 2114,  "CHEST", "Snowy Robe", boss("Starving Winter Wolf") },
     { 2899,  "WAIST", "Wendigo Collar", boss("Old Icebeard") },
     { 6173,  "FEET",  "Snow Boots" },
+  }),
+
+  -- Fel
+  mix({ id = "look-demon-binder", name = "Demon Binder", themes = { "fel", "shadow" } }, {
+    { 10630, "HEAD",     "Soulcatcher Halo" },
+    { 18757, "SHOULDER", "Diabolic Mantle", boss("Lord Hel'nurath", "DIREMAUL") },
+    { 18385, "CHEST",    "Robe of Everlasting Night", boss("Immol'thar", "DIREMAUL") },
+    { 13181, "HANDS",    "Demonskin Gloves", boss("Burning Felguard") },
+    { 14108, "FEET",     "Felcloth Boots", TAILORING },
+  }),
+  mix({ id = "look-felhunter", name = "Felhunter", themes = { "fel", "assassin" } }, {
+    { 18325, "HEAD",     "Felhide Cap", boss("Lethtendris", "DIREMAUL") },
+    { 18374, "SHOULDER", "Flamescarred Shoulders", boss("Magister Kalendris", "DIREMAUL") },
+    { 15390, "CHEST",    "Jadefire Chestguard", WORLD_DROP },
+    { 18377, "HANDS",    "Quickdraw Gloves", boss("Immol'thar", "DIREMAUL") },
+    { 18391, "WAIST",    "Eyestalk Cord", boss("Immol'thar", "DIREMAUL") },
+    { 13210, "FEET",     "Pads of the Dread Wolf", boss("Halycon", "LBRS") },
+  }),
+  mix({ id = "look-demonforged-knight", name = "Demonforged Knight", themes = { "fel", "knight" } }, {
+    { 18313, "HEAD",     "Helm of Awareness", boss("Zevrim Thornhoof", "DIREMAUL") },
+    { 18384, "SHOULDER", "Bile-etched Spaulders", boss("Immol'thar", "DIREMAUL") },
+    { 12628, "CHEST",    "Demon Forged Breastplate" },
+    { 18754, "WRIST",    "Fel Hardened Bracers", boss("Lord Hel'nurath", "DIREMAUL") },
+    { 13259, "FEET",     "Ribsteel Footguards", boss("Urok Doomhowl", "UBRS") },
+  }),
+  mix({ id = "look-felmail-ravager", name = "Felmail Ravager", themes = { "fel", "barbarian" } }, {
+    { 18319, "HEAD",     "Fervent Helm", boss("Zevrim Thornhoof", "DIREMAUL") },
+    { 18320, "SHOULDER", "Demondash Spaulders", boss("Pusillin", "DIREMAUL") },
+    { 18304, "CHEST",    "Greenroot Mail", boss("Pusillin", "DIREMAUL") },
+    { 18394, "WRIST",    "Demon Howl Wristguards", boss("Immol'thar", "DIREMAUL") },
+    { 18379, "FEET",     "Odious Greaves", boss("Immol'thar", "DIREMAUL") },
+  }),
+  mix({ id = "look-shadowfang-summoner", name = "Shadowfang Summoner", themes = { "fel", "spooky" } }, {
+    { 3556,  "HEAD",  "Dread Mage Hat" },
+    { 6324,  "CHEST", "Robes of Arugal", boss("Archmage Arugal", "SFK") },
+    { 5943,  "WRIST", "Rift Bracers", boss("Arugal's Voidwalker", "SFK") },
+    { 6392,  "WAIST", "Belt of Arugal", boss("Archmage Arugal", "SFK") },
+  }),
+
+  -- Pirates and the sea
+  mix({ id = "look-blackwater-raider", name = "Blackwater Raider", themes = { "pirate", "bandit" } }, {
+    { 11735, "HEAD",  "Ragefury Eyepatch", boss("Hurley Blackbreath", "BRD") },
+    { 4336,  "SHIRT", "Black Swashbuckler's Shirt", TAILORING },
+    { 10186, "HANDS", "Swashbuckler's Gloves", WORLD_DROP },
+    { 9636,  "WAIST", "Swashbuckler Sash" },
+    { 10188, "LEGS",  "Swashbuckler's Leggings", WORLD_DROP },
+    { 10183, "FEET",  "Swashbuckler's Boots", WORLD_DROP },
+  }),
+  mix({ id = "look-southsea-freebooter", name = "Southsea Freebooter", themes = { "pirate", "beach" } }, {
+    { 10261, "HEAD",  "Adventurer's Bandana", WORLD_DROP },
+    { 5107,  "SHIRT", "Deckhand's Shirt" },
+    { 3563,  "LEGS",  "Seafarer's Pantaloons", boss("Large Loch Crocolisk") },
+    { 13111, "FEET",  "Sandals of the Insurgent" },
+  }),
+  mix({ id = "look-privateer-captain", name = "Privateer Captain", themes = { "pirate", "noble" } }, {
+    { 7491,  "SHOULDER", "Captain's Shoulderguards", WORLD_DROP },
+    { 6795,  "SHIRT",    "White Swashbuckler's Shirt", TAILORING },
+    { 3330,  "CHEST",    "Dargol's Hauberk", boss("Captain Dargol") },
+    { 7489,  "HANDS",    "Captain's Gauntlets", WORLD_DROP },
+    { 7487,  "LEGS",     "Captain's Leggings", WORLD_DROP },
+    { 7490,  "FEET",     "Captain's Boots", WORLD_DROP },
+  }),
+  mix({ id = "look-shipwright", name = "Shipwright", themes = { "pirate", "commoner" } }, {
+    { 3342,  "SHIRT", "Captain Sander's Shirt" },
+    { 1945,  "HANDS", "Woodworking Gloves", boss("Goblin Woodcarver") },
+    { 1943,  "LEGS",  "Goblin Mail Leggings", boss("Goblin Shipbuilder") },
+    { 2949,  "FEET",  "Mariner Boots" },
+  }),
+  mix({ id = "look-tidewater-smuggler", name = "Tidewater Smuggler", themes = { "pirate", "bandit" } }, {
+    { 15167, "HEAD",  "Imposing Bandana", WORLD_DROP },
+    { 10182, "CHEST", "Swashbuckler's Breastplate", WORLD_DROP },
+    { 4509,  "HANDS", "Seawolf Gloves" },
+    { 10403, "WAIST", "Blackened Defias Belt", boss("Captain Greenskin", "DM") },
+    { 5310,  "LEGS",  "Sea Dog Britches" },
+  }),
+  mix({ id = "look-tidecaller", name = "Tidecaller", themes = { "beach", "storm" } }, {
+    { 13131, "SHOULDER", "Sparkleshell Mantle" },
+    { 8346,  "HANDS",    "Gauntlets of the Sea" },
+    { 4976,  "LEGS",     "Mistspray Kilt" },
+    { 2949,  "FEET",     "Mariner Boots" },
+  }),
+  mix({ id = "look-island-shaman", name = "Island Shaman", themes = { "beach", "summer", "tribal" } }, {
+    { 5819,  "HEAD",  "Sunblaze Coif" },
+    { 15400, "WRIST", "Clamshell Bracers" },
+    { 4832,  "LEGS",  "Mystic Sarong" },
+    { 4139,  "FEET",  "Junglewalker Sandals" },
+  }),
+  mix({ id = "look-sarong-sunset", name = "Sarong Sunset", themes = { "beach", "summer", "romance" } }, {
+    { 10056, "SHIRT", "Orange Mageweave Shirt", TAILORING },
+    { 14324, "LEGS",  "Resplendent Sarong" },
+    { 14374, "FEET",  "Sanguine Sandals" },
+  }),
+
+  -- Summer
+  mix({ id = "look-sunlit-farmhand", name = "Sunlit Farmhand", themes = { "summer", "commoner" } }, {
+    { 1561,  "CHEST", "Harvester's Robe" },
+    { 5606,  "HANDS", "Gardening Gloves" },
+    { 4261,  "LEGS",  "Solliden's Trousers", boss("Farmer Solliden") },
+    { 2569,  "FEET",  "Linen Boots", TAILORING },
+  }),
+  mix({ id = "look-bright-summer", name = "Bright Summer Robes", themes = { "summer", "arcane" } }, {
+    { 4661,  "SHOULDER", "Bright Mantle" },
+    { 3069,  "CHEST",    "Bright Robe" },
+    { 3066,  "HANDS",    "Bright Gloves" },
+    { 4708,  "WAIST",    "Bright Belt" },
+    { 3065,  "FEET",     "Bright Boots" },
+  }),
+  mix({ id = "look-rose-garden", name = "Rose Garden", themes = { "summer", "romance" } }, {
+    { 5274,  "SHOULDER", "Rose Mantle" },
+    { 10055, "SHIRT",    "Pink Mageweave Shirt", TAILORING },
+    { 6241,  "CHEST",    "White Linen Robe", TAILORING },
+    { 983,   "WAIST",    "Red Linen Sash" },
+  }),
+
+  -- Autumn
+  mix({ id = "look-westfall-harvest", name = "Westfall Harvest", themes = { "autumn", "commoner" } }, {
+    { 2575,  "SHIRT", "Red Linen Shirt", TAILORING },
+    { 2041,  "CHEST", "Tunic of Westfall" },
+    { 9704,  "HANDS", "Rustler Gloves" },
+    { 3578,  "LEGS",  "Harvester's Pants" },
+  }),
+  mix({ id = "look-scarecrow", name = "Scarecrow", themes = { "autumn", "spooky" } }, {
+    { 4344,  "SHIRT", "Brown Linen Shirt", TAILORING },
+    { 1486,  "CHEST", "Tree Bark Jacket" },
+    { 4767,  "HANDS", "Coppercloth Gloves", boss("Dalaran Miner") },
+    { 4434,  "LEGS",  "Scarecrow Trousers", boss("Foe Reaper 4000") },
+  }),
+
+  -- Storm
+  mix({ id = "look-windrunner-skirmisher", name = "Windrunner Skirmisher", themes = { "storm", "ranger" } }, {
+    { 13538, "SHOULDER", "Windshrieker Pauldrons", boss("Baroness Anastari", "STRAT") },
+    { 12632, "HANDS",    "Storm Gauntlets", BLACKSMITHING },
+    { 12978, "WAIST",    "Stormbringer Belt" },
+    { 13130, "LEGS",     "Windrunner Legguards" },
+    { 13967, "FEET",     "Windreaver Greaves", boss("Kirtonos the Herald", "SCHOLO") },
+  }),
+  mix({ id = "look-gale-dancer", name = "Gale Dancer", themes = { "storm", "wizard" } }, {
+    { 10032, "HEAD",  "Stormcloth Headband", TAILORING },
+    { 12462, "CHEST", "Embrace of the Wind Serpent", boss("Shade of Hakkar", "ST") },
+    { 11875, "WRIST", "Breezecloud Bracers" },
+    { 13170, "LEGS",  "Skyshroud Leggings", boss("Highlord Omokk", "LBRS") },
+    { 14428, "FEET",  "Windchaser Footpads", WORLD_DROP },
+  }),
+  mix({ id = "look-sky-rider", name = "Sky Rider", themes = { "storm", "explorer" } }, {
+    { 11874, "SHOULDER", "Clouddrift Mantle" },
+    { 9406,  "CHEST",    "Spirewind Fetter" },
+    { 5630,  "HANDS",    "Windfelt Gloves" },
+    { 13252, "WAIST",    "Cloudrunner Girdle", boss("Quartermaster Zigris", "LBRS") },
+    { 9652,  "LEGS",     "Gryphon Rider's Leggings" },
+  }),
+  mix({ id = "look-thunder-brave", name = "Thunder Brave", themes = { "storm", "tribal" } }, {
+    { 6688,  "HEAD",  "Whisperwind Headdress", boss("Earthcaller Halmgar", "RFK") },
+    { 6794,  "HANDS", "Stormfire Gauntlets" },
+    { 6719,  "WAIST", "Windborne Belt" },
+    { 10842, "LEGS",  "Windscale Sarong" },
+  }),
+
+  -- Earth
+  mix({ id = "look-mountain-guard", name = "Mountain Guard", themes = { "earth", "knight" } }, {
+    { 17734, "HEAD",     "Helm of the Mountain", boss("Landslide", "MARA") },
+    { 11632, "SHOULDER", "Earthslag Shoulders", boss("Lord Roccor", "BRD") },
+    { 9410,  "HANDS",    "Cragfists", boss("Ancient Stone Keeper", "ULDA") },
+    { 11703, "WAIST",    "Stonewall Girdle", boss("Grizzle", "BRD") },
+    { 17711, "LEGS",     "Elemental Rockridge Leggings", boss("Princess Theradras", "MARA") },
+  }),
+  mix({ id = "look-rockshard-sentinel", name = "Rockshard Sentinel", themes = { "earth", "tribal" } }, {
+    { 9411,  "SHOULDER", "Rockshard Pauldrons", boss("Ancient Stone Keeper", "ULDA") },
+    { 7688,  "CHEST",    "Ironspine's Ribcage", boss("Ironspine", "SM") },
+    { 17714, "WRIST",    "Bracers of the Stone Princess", boss("Princess Theradras", "MARA") },
+    { 17736, "HANDS",    "Rockgrip Gauntlets", boss("Landslide", "MARA") },
+  }),
+  mix({ id = "look-stoneweaver", name = "Stoneweaver", themes = { "earth", "scholar" } }, {
+    { 2624,  "HEAD",     "Thinking Cap", boss("Dustbelcher Shaman") },
+    { 13185, "SHOULDER", "Sunderseer Mantle", boss("Crystal Fang", "STRAT") },
+    { 4785,  "WAIST",    "Brimstone Belt", boss("Digger Flameforge") },
+    { 9407,  "LEGS",     "Stoneweaver Leggings", boss("Ironaya", "ULDA") },
+  }),
+  mix({ id = "look-deepmine-prospector", name = "Deepmine Prospector", themes = { "earth", "explorer" } }, {
+    { 9375,  "HEAD",  "Expert Goldminer's Helmet", boss("Digmaster Shovelphlange") },
+    { 2167,  "HANDS", "Foreman's Gloves", boss("Foreman Thistlenettle") },
+    { 1934,  "LEGS",  "Stonemason Trousers", boss("Defias Blackguard") },
+    { 9382,  "FEET",  "Tromping Miner's Boots", boss("Digmaster Shovelphlange") },
   }),
 
   -- Commoners

@@ -32,6 +32,8 @@ local MODES = {
     icon = "Interface\\Icons\\INV_Chest_Cloth_17" },
   { key = "themes", label = L.MODE_THEMES, hint = L.MODE_THEMES_HINT, search = L.SEARCH_THEMES,
     icon = "Interface\\Icons\\INV_Misc_Flower_02" },
+  { key = "events", label = L.MODE_EVENTS, hint = L.MODE_EVENTS_HINT, search = L.SEARCH_EVENTS,
+    icon = "Interface\\Icons\\INV_Misc_PocketWatch_01" },
   { key = "places", label = L.MODE_PLACES, hint = L.MODE_PLACES_HINT, search = L.SEARCH_PLACES,
     icon = "Interface\\Icons\\INV_Misc_Map_01" },
   { key = "pieces", label = L.MODE_PIECES, hint = L.MODE_PIECES_HINT, search = L.SEARCH_SLOTS,
@@ -54,6 +56,8 @@ local THEME_GROUPS = {
   { key = "style", label = L.GROUP_STYLES },
   { key = "element", label = L.GROUP_ELEMENTS },
 }
+-- Categories too long to scan get one group per armor type in Sets.
+local SPLIT_BY_ARMOR = { crafted = true, world = true }
 local PLACE_GROUPS = {
   { key = "dungeon", label = L.PLACES_DUNGEONS },
   { key = "raid", label = L.PLACES_RAIDS },
@@ -139,6 +143,15 @@ local function placeSubtitle(key, place)
   local badge = statusBadge(ns.Outfits:GetPlaceStatus(key), place.opens)
   if badge then parts[#parts + 1] = badge end
   return table.concat(parts, " · ")
+end
+
+--- When an event is on, or when it starts.
+local function eventSubtitle(entry)
+  if entry.active then
+    return ("|T%s:0|t "):format(UI.ICONS.collected)
+      .. Util.Colorize(L.EVENT_ACTIVE:format(Util.ShortDate(entry.to)), "ff66d973")
+  end
+  return entry.from and L.EVENT_STARTS:format(Util.ShortDate(entry.from)) or L.EVENT_NO_DATE
 end
 
 local PIECE_STATUS = {
@@ -381,6 +394,13 @@ local function updateRow(row, entry)
     row.name:SetText(entry.theme.name)
     row.sub:SetText(countText(entry))
     if entry.count == 0 then row.name:SetTextColor(unpack(UI.COLORS.muted)) end
+  elseif entry.kind == "event" then
+    row.icon:SetTexture(entry.event.icon)
+    row.icon:SetDesaturated(entry.count == 0)
+    row.name:SetText(entry.event.name)
+    row.sub:SetText(eventSubtitle(entry))
+    row.progress:SetText(countText(entry))
+    if entry.count == 0 then row.name:SetTextColor(unpack(UI.COLORS.muted)) end
   elseif entry.kind == "place" then
     local place = entry.place
     row.icon:SetTexture(place.kind == "raid" and ICON_RAID or ICON_DUNGEON)
@@ -435,20 +455,54 @@ local function outfitEntries(outfits)
 end
 
 local function buildSets(results)
-  local byCategory = {}
+  local groups = {} -- [group key] = outfits
   for _, outfit in ipairs(results) do
     local category = outfit.category or "look"
-    byCategory[category] = byCategory[category] or {}
-    table.insert(byCategory[category], outfit)
+    local key = "sets:" .. category
+    if SPLIT_BY_ARMOR[category] and outfit.armor then key = key .. ":" .. outfit.armor end
+    groups[key] = groups[key] or {}
+    table.insert(groups[key], outfit)
   end
   local entries = {}
+  local function add(key, label)
+    if groups[key] then addGroup(entries, key, label, outfitEntries(groups[key])) end
+  end
   for _, category in ipairs(Catalogue.CATEGORIES) do
-    local outfits = byCategory[category]
-    if outfits then
-      addGroup(entries, "sets:" .. category, ns.Outfits.CategoryLabel(category), outfitEntries(outfits))
+    local key, label = "sets:" .. category, ns.Outfits.CategoryLabel(category)
+    for _, armor in ipairs(Catalogue.ARMOR) do
+      add(key .. ":" .. armor, L.GROUP_ARMOR:format(label, L["ARMOR_" .. armor]))
     end
+    add(key, label)
   end
   return entries
+end
+
+--- Event tiles matching `needle`, the current or next one first. Returns
+--- entries, tile count.
+local function buildEvents(needle, filters, openFilters)
+  local counts = ns.Outfits:EventCounts(filters)
+  local allCounts = ns.Outfits:EventCounts(openFilters)
+  local entries = {}
+  for _, item in ipairs(ns.GameEvents:List()) do
+    local event = item.event
+    if needle == "" or Util.Matches(event.name, needle) then
+      entries[#entries + 1] = {
+        kind = "event", event = event, from = item.from, to = item.to, active = item.active,
+        count = counts[event.key] or 0, hidden = hiddenOf(counts, allCounts, event.key),
+      }
+    end
+  end
+  return entries, #entries
+end
+
+--- One event's outfits: its own clothes, then what goes with it.
+local function addEventGroups(entries, results, eventKey)
+  local groups = { own = {}, fits = {} }
+  for _, outfit in ipairs(results) do
+    table.insert(groups[ns.GameEvents:GetMatch(outfit, eventKey)], outfit)
+  end
+  if #groups.own > 0 then addGroup(entries, "events:own", L.EVENT_OWN, outfitEntries(groups.own)) end
+  if #groups.fits > 0 then addGroup(entries, "events:fits", L.EVENT_FITS, outfitEntries(groups.fits)) end
 end
 
 --- Theme tiles matching `needle`, grouped. Returns entries, tile count.
@@ -641,7 +695,7 @@ function OutfitList:SyncControls()
   local mode = MODE_BY_KEY[browse.mode]
   self.heading:SetText(mode.label)
   local inRoot = (browse.mode == "themes" and not browse.theme) or (browse.mode == "places" and not browse.place)
-    or (browse.mode == "pieces" and not browse.slot)
+    or (browse.mode == "pieces" and not browse.slot) or (browse.mode == "events" and not browse.event)
   local inside = browse.mode == "pieces" and L.SEARCH_PIECES or L.SEARCH_PLACEHOLDER
   self.search.hint:SetText(inRoot and mode.search or inside)
 
@@ -667,11 +721,13 @@ function OutfitList:SetMode(modeKey)
   self:Refresh()
 end
 
---- Opens a theme (themes mode) or a place (places mode); nil goes back.
+--- Opens a theme, event, place or slot, as the mode has it; nil goes back.
 function OutfitList:Open(key)
   local browse = ns.db.ui.browse
   if browse.mode == "themes" then
     browse.theme = key
+  elseif browse.mode == "events" then
+    browse.event = key
   elseif browse.mode == "places" then
     browse.place = key
   elseif browse.mode == "pieces" then
@@ -734,6 +790,8 @@ function OutfitList:Activate(entry)
     self:Select(entry.outfit.id)
   elseif entry.kind == "theme" then
     self:Open(entry.theme.key)
+  elseif entry.kind == "event" then
+    self:Open(entry.event.key)
   elseif entry.kind == "slot" then
     self:Open(entry.slot)
   elseif entry.kind == "piece" then
@@ -788,10 +846,14 @@ function OutfitList:QueryFilters()
   }
   if browse.mode == "sets" then
     filters.builtIn = true
+    -- Suggested looks are not game sets; they show here only in a search.
+    filters.noLooks = Util.Normalize(self.query) == ""
   elseif browse.mode == "mine" then
     filters.mine = true
   elseif browse.mode == "themes" then
     filters.theme = browse.theme
+  elseif browse.mode == "events" then
+    filters.event = browse.event
   elseif browse.mode == "places" then
     filters.instance = browse.place
   elseif browse.mode == "pieces" then
@@ -825,6 +887,14 @@ function OutfitList:Refresh(keepScroll)
     entries, shown = buildThemes(needle, filters, withoutFilters(filters))
     label = L.THEME_COUNT:format(shown)
     self:SetEmpty(shown == 0, L.EMPTY_THEMES_SEARCH, L.CLEAR_SEARCH, function()
+      clearSearch(self)
+      self:Refresh()
+    end)
+  elseif browse.mode == "events" and not browse.event then
+    local shown
+    entries, shown = buildEvents(needle, filters, withoutFilters(filters))
+    label = L.EVENT_COUNT:format(shown)
+    self:SetEmpty(shown == 0, L.EMPTY_EVENTS_SEARCH, L.CLEAR_SEARCH, function()
       clearSearch(self)
       self:Refresh()
     end)
@@ -872,12 +942,19 @@ function OutfitList:Refresh(keepScroll)
       if browse.mode == "themes" then
         local theme = ns.Data.ThemesByKey[browse.theme]
         title, backLabel, emptyText = theme and theme.name or browse.theme, L.BACK_TO_THEMES, L.EMPTY_THEME
+      elseif browse.mode == "events" then
+        local event = ns.Data.EventsByKey[browse.event]
+        title, backLabel, emptyText = event and event.name or browse.event, L.BACK_TO_EVENTS, L.EMPTY_EVENT
       else
         local place = ns.Data.Instances[browse.place]
         title, backLabel, emptyText = place and place.name or browse.place, L.BACK_TO_PLACES, L.EMPTY_PLACE
       end
       entries = { { kind = "back", label = backLabel, title = title .. " · " .. countText({ count = #results }) } }
-      for _, entry in ipairs(outfitEntries(results)) do entries[#entries + 1] = entry end
+      if browse.mode == "events" then
+        addEventGroups(entries, results, browse.event)
+      else
+        for _, entry in ipairs(outfitEntries(results)) do entries[#entries + 1] = entry end
+      end
       self:SetEmpty(#results == 0, emptyText, backLabel, back)
     end
     label = #results == 1 and L.OUTFIT_COUNT_ONE or L.OUTFIT_COUNT:format(#results)

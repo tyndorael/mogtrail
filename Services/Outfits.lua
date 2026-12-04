@@ -43,6 +43,10 @@ local function buildSearchText(outfit)
     local theme = ns.Data.ThemesByKey[key]
     parts[#parts + 1] = theme and theme.name or key
   end
+  for _, key in ipairs(outfit.events or {}) do
+    local event = ns.Data.EventsByKey[key]
+    parts[#parts + 1] = event and event.name or key
+  end
   for _, item in ipairs(outfit.items) do
     parts[#parts + 1] = sourceText(item.source)
   end
@@ -230,10 +234,16 @@ local function passesFilters(outfit, filters, playerClass)
   if filters.category and outfit.category ~= filters.category then
     return false
   end
+  if filters.noLooks and (outfit.category or "look") == "look" then
+    return false
+  end
   if filters.armor and outfit.armor ~= filters.armor then
     return false
   end
   if filters.theme and not Outfits:HasTheme(outfit, filters.theme) then
+    return false
+  end
+  if filters.event and not ns.GameEvents:GetMatch(outfit, filters.event) then
     return false
   end
   if filters.instance and not (placesOf[outfit] and placesOf[outfit][filters.instance]) then
@@ -251,8 +261,8 @@ end
 
 --- Outfits matching `query` and `filters`, favorites first, then by name.
 --- Filters: myClass, favorites, missing, custom, builtIn, mine (favorite or
---- custom), hideUnavailable (booleans); category, armor, theme, instance
---- (keys; nil means any).
+--- custom), noLooks (no suggested looks), hideUnavailable (booleans);
+--- category, armor, theme, event, instance (keys; nil means any).
 function Outfits:Query(query, filters)
   local needle = Util.Normalize(query)
   local playerClass = Util.PlayerClass()
@@ -277,6 +287,19 @@ function Outfits:ThemeCounts(filters)
   for _, outfit in ipairs(self:Query("", filters)) do
     for _, key in ipairs(outfit.themes or {}) do
       counts[key] = (counts[key] or 0) + 1
+    end
+  end
+  return counts
+end
+
+--- Number of outfits passing `filters` for each event: { [eventKey] = n }.
+function Outfits:EventCounts(filters)
+  local counts = {}
+  for _, outfit in ipairs(self:Query("", filters)) do
+    for _, event in ipairs(ns.Data.Events) do
+      if ns.GameEvents:GetMatch(outfit, event.key) then
+        counts[event.key] = (counts[event.key] or 0) + 1
+      end
     end
   end
   return counts

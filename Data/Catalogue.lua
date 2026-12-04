@@ -18,6 +18,8 @@
     status   = "unannounced",          -- optional, see STATUSES; otherwise
                                        -- taken from `instance`
     themes   = { "knight" },           -- keys in Data/Themes.lua
+    events   = { "winterveil" },       -- optional: its clothes come from these
+                                       -- events (keys in Data/Events.lua)
     tags     = { "Dungeon Set 1" },    -- extra search words
     items    = {
       { id = 16731, slot = "HEAD", source = boss("Darkmaster Gandling", "SCHOLO") },

@@ -19,6 +19,7 @@ Locales\enUS.lua
 Data\Slots.lua
 Data\Instances.lua
 Data\Themes.lua
+Data\Events.lua
 Data\Catalogue.lua
 Data\Sets\Dungeons.lua
 Data\Sets\ForeverDungeons.lua
@@ -33,6 +34,7 @@ Services\Items.lua
 Services\Collection.lua
 Services\ItemSets.lua
 Services\Outfits.lua
+Services\GameEvents.lua
 Services\Entrances.lua
 Services\Sources.lua
 Services\Waypoints.lua

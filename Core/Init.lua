@@ -133,7 +133,7 @@ local DEFAULTS = {
   ui = {
     -- armor (nil = any) is also kept here.
     filters = { myClass = true, missing = false, hideUnavailable = false },
-    browse = { mode = "sets" }, -- also theme / place: the one opened in that mode
+    browse = { mode = "sets" }, -- also theme / event / place / slot: the one opened in that mode
     collapsed = {},             -- [groupKey] = true for folded list groups
     mixMode = false,
     undressed = false,

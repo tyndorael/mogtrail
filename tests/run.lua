@@ -113,11 +113,18 @@ local function fromPlace(key, armor)
     return false
   end)
 end
--- Categories with at least one outfit: one header each in Sets.
-local function categoryCount()
-  local count = 0
-  for _, category in ipairs(ns.Data.Catalogue.CATEGORIES) do
-    if inCategory(category) > 0 then count = count + 1 end
+-- Sets lists everything but suggested looks, with a header per category
+-- (per category and armor type for crafted and world).
+local SETS = #ns.Data.Outfits - inCategory("look")
+local function setsHeaderCount()
+  local seen, count = {}, 0
+  for _, outfit in ipairs(ns.Data.Outfits) do
+    local key = outfit.category
+    if key == "crafted" or key == "world" then key = key .. tostring(outfit.armor) end
+    if key ~= "look" and not seen[key] then
+      seen[key] = true
+      count = count + 1
+    end
   end
   return count
 end
@@ -588,7 +595,7 @@ test("search box filters the list and shows the empty state", function()
   eq(list.empty:IsShown(), true, "empty state visible")
   list:ClearFilters()
   list.search:RunScript("OnTextChanged", true)
-  eq(#list.results, #ns.Data.Outfits, "filters cleared")
+  eq(#list.results, SETS, "filters cleared")
   eq(list.empty:IsShown(), false, "empty state hidden")
 end)
 
@@ -618,17 +625,39 @@ test("sets mode groups outfits by category and groups fold", function()
   eq(header.kind, "header", "group header first")
   eq(header.key, "sets:dungeon", "dungeon group")
   eq(header.count, inCategory("dungeon"), "count in the header")
-  eq(#list.entries, #ns.Data.Outfits + categoryCount(), "a header per category and every set")
+  eq(#list.entries, SETS + setsHeaderCount(), "a header per group and every set")
   eq(list.list.rows[1].heading:GetText(), "-  Dungeon", "header row text")
 
   list:Activate(header)
   eq(ns.db.ui.collapsed["sets:dungeon"], true, "fold saved")
-  eq(#list.entries, #ns.Data.Outfits - inCategory("dungeon") + categoryCount(), "folded group shows only its header")
-  eq(#list.results, #ns.Data.Outfits, "results still counted")
+  eq(#list.entries, SETS - inCategory("dungeon") + setsHeaderCount(), "folded group shows only its header")
+  eq(#list.results, SETS, "results still counted")
   eq(list.list.rows[1].heading:GetText(), "+  Dungeon", "folded marker")
   list:Activate(list.entries[1])
   eq(ns.db.ui.collapsed["sets:dungeon"], nil, "unfolded")
-  eq(#list.entries, #ns.Data.Outfits + categoryCount(), "sets back")
+  eq(#list.entries, SETS + setsHeaderCount(), "sets back")
+end)
+
+test("sets splits world and crafted by armor, and shows looks only in a search", function()
+  local list = ns.UI.OutfitList
+  list:SetMode("sets")
+  local headers = {}
+  for _, entry in ipairs(list.entries) do
+    if entry.kind == "header" then headers[entry.key] = entry end
+  end
+  eq(headers["sets:world"], nil, "no single world group")
+  eq(headers["sets:look"], nil, "no looks")
+  eq(headers["sets:world:CLOTH"].label, "World · Cloth", "label")
+  eq(headers["sets:world:CLOTH"].count, countOutfits(function(outfit)
+    return outfit.category == "world" and outfit.armor == "CLOTH"
+  end), "cloth world sets")
+
+  list.query = "goldshire farmhand"
+  list:Refresh()
+  eq(#list.results, 1, "a search still finds a look")
+  eq(list.entries[1].key, "sets:look", "in its own group")
+  list.query = ""
+  list:Refresh()
 end)
 
 test("the armor button cycles armor types; right-click resets", function()
@@ -647,7 +676,7 @@ test("the armor button cycles armor types; right-click resets", function()
   button:RunScript("OnClick", "LeftButton")
   button:RunScript("OnClick", "RightButton")
   eq(ns.db.ui.filters.armor, nil, "right-click resets")
-  eq(#list.results, #ns.Data.Outfits, "every set again")
+  eq(#list.results, SETS, "every set again")
 end)
 
 test("themes mode lists theme tiles and opens one", function()
@@ -688,6 +717,93 @@ test("themes mode lists theme tiles and opens one", function()
   eq(list.empty.text:GetText(), L.EMPTY_THEME, "explains")
   list.emptyAction()
   eq(ns.db.ui.browse.theme, nil, "empty state goes back")
+end)
+
+test("every event is valid and has outfits", function()
+  local seen = {}
+  local function day(text) return text:match("^%d%d%d%d%-%d%d%-%d%d$") end
+  for _, event in ipairs(ns.Data.Events) do
+    assert(not seen[event.key], "duplicate event " .. event.key)
+    seen[event.key] = true
+    assert(not event.name:find("^EVENT_"), "event name missing from Locales: " .. event.key)
+    assert(event.yearly or event.dates, "no dates for " .. event.key)
+    for _, text in ipairs(event.yearly or {}) do assert(text:match("^%d%d%-%d%d$"), "yearly day of " .. event.key) end
+    for _, range in ipairs(event.dates or {}) do
+      assert(day(range[1]) and day(range[2]) and range[1] <= range[2], "dates of " .. event.key)
+    end
+    for _, key in ipairs(event.themes) do assert(ns.Data.ThemesByKey[key], "theme " .. key .. " of " .. event.key) end
+    assert((ns.Outfits:EventCounts({})[event.key] or 0) > 0, "no outfits for " .. event.key)
+  end
+  for _, outfit in ipairs(ns.Data.Outfits) do
+    for _, key in ipairs(outfit.events or {}) do assert(seen[key], "unknown event " .. key .. " in " .. outfit.id) end
+  end
+end)
+
+test("events know when they are on, across the new year too", function()
+  local GameEvents, events = ns.GameEvents, ns.Data.EventsByKey
+  local saved = Mock.today
+  local function on(year, month, dayOfMonth)
+    Mock.today = os.time({ year = year, month = month, day = dayOfMonth, hour = 12 })
+  end
+  local function dates(key)
+    local from, to, active = GameEvents:GetDates(events[key])
+    return ("%s %s %s"):format(tostring(from), tostring(to), tostring(active))
+  end
+  local ok, err = pcall(function()
+    on(2026, 12, 3)
+    eq(dates("winterveil"), "2026-12-15 2027-01-02 false", "coming up")
+    eq(GameEvents:List()[1].event.key, "winterveil", "next one first")
+    on(2027, 1, 2)
+    eq(dates("winterveil"), "2026-12-15 2027-01-02 true", "still on in January")
+    on(2027, 1, 3)
+    eq(dates("winterveil"), "2027-12-15 2028-01-02 false", "then next December")
+    eq(GameEvents:List()[1].event.key, "lunar", "Lunar Festival is next")
+    on(2027, 2, 12)
+    eq(dates("lunar"), "2027-02-02 2027-02-16 true", "a listed year")
+    on(2027, 2, 17)
+    eq(dates("lunar"), "nil nil nil", "no later year known")
+    local list = GameEvents:List()
+    eq(list[#list].event.key, "lunar", "no date: last")
+  end)
+  Mock.today = saved
+  assert(ok, err)
+end)
+
+test("events mode lists the next event first and opens one", function()
+  local list, L = ns.UI.OutfitList, ns.L
+  local saved = Mock.today
+  local ok, err = pcall(function()
+    list:SetMode("events")
+    eq(countKind(list, "event"), #ns.Data.Events, "every event listed")
+    eq(list.search.hint:GetText(), L.SEARCH_EVENTS, "searching events")
+    eq(list.entries[1].event.key, "winterveil", "the next one first")
+    eq(list.list.rows[1].sub:GetText(), "Starts Dec 15", "says when")
+    Mock.today = os.time({ year = 2026, month = 12, day = 20, hour = 12 })
+    list:Refresh()
+    eq(list.list.rows[1].sub:GetText():find("On until Jan 2", 1, true) ~= nil, true, "says it is on")
+
+    list.query = "zzz"
+    list:Refresh()
+    eq(list.empty.text:GetText(), L.EMPTY_EVENTS_SEARCH, "no event matches")
+    list.emptyAction()
+
+    local count = list.entries[1].count
+    list:Activate(list.entries[1])
+    eq(ns.db.ui.browse.event, "winterveil", "event opened")
+    eq(#list.results, count, "its outfits")
+    eq(list.entries[1].kind, "back", "back row first")
+    eq(list.entries[2].key, "events:own", "the event's own clothes first")
+    eq(list.entries[2].count, 4, "Winter Veil clothes")
+    local shown = {}
+    for _, outfit in ipairs(list.results) do shown[outfit.id] = true end
+    eq(shown["look-snowbound-trapper"], true, "winter looks go with it")
+    eq(shown["holiday-lunar-dress"], nil, "clothes from another event do not")
+    list:Activate(list.entries[1])
+    eq(ns.db.ui.browse.event, nil, "back to the events")
+  end)
+  Mock.today = saved
+  list:SetMode("sets")
+  assert(ok, err)
 end)
 
 test("a tile the filters empty says how many they hide, not 'no outfits yet'", function()

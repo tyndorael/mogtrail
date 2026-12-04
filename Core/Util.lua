@@ -72,6 +72,13 @@ function Util.Today()
   return date("%Y-%m-%d")
 end
 
+--- "2026-12-15" as "Dec 15".
+function Util.ShortDate(day)
+  local year, month, dayOfMonth = day:match("^(%d+)-(%d+)-(%d+)$")
+  year, month, dayOfMonth = tonumber(year), tonumber(month), tonumber(dayOfMonth)
+  return date("%b", time({ year = year, month = month, day = dayOfMonth, hour = 12 })) .. " " .. dayOfMonth
+end
+
 function Util.PlayerClass()
   local _, classToken = UnitClass("player")
   return classToken

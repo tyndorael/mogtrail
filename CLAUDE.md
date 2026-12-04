@@ -59,8 +59,8 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
 | Folder | Contents |
 |---|---|
 | `Core/` | Init (namespace, modules, events, messages, saved vars), Compat, Util, Commands |
-| `Data/` | `Slots.lua` (slot keys, equipLoc map), `Instances.lua` (dungeons and raids by key), `Themes.lua` (theme registry), `Catalogue.lua` (schema, vocabulary, `Catalogue.Add`, source helpers), `Sets/*.lua` (outfits, data only: Dungeons, ForeverDungeons, Raids, Crafted, World, Holidays, Looks) |
-| `Services/` | Items (async item cache), Collection, ItemSets (learned item sets), Outfits (catalogue, search, favorites, custom outfits), Sources (learned + declared sources), Entrances (learned dungeon entrances), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
+| `Data/` | `Slots.lua` (slot keys, equipLoc map), `Instances.lua` (dungeons and raids by key), `Themes.lua` (theme registry), `Events.lua` (yearly events and their dates), `Catalogue.lua` (schema, vocabulary, `Catalogue.Add`, source helpers), `Sets/*.lua` (outfits, data only: Dungeons, ForeverDungeons, Raids, Crafted, World, Holidays, Looks) |
+| `Services/` | Items (async item cache), Collection, ItemSets (learned item sets), Outfits (catalogue, search, favorites, custom outfits), GameEvents (event dates, which outfits belong to each), Sources (learned + declared sources), Entrances (learned dungeon entrances), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
 | `UI/` | Widgets (design tokens, factories), ScrollList (virtualized list), Preview, OutfitList, ItemList, SourceMap, Options, MainFrame, MinimapButton, Tooltip |
 | `tests/` | `mock_wow.lua` (fake client), `run.lua` (smoke tests), `setup-lua51.sh` |
 
@@ -91,7 +91,8 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
 
 **Catalogue** (`Data/`, `Services/Outfits.lua`). Outfits carry `category`
 (dungeon, raid, pvp, crafted, world, holiday, look), `armor`, `themes`
-(keys in `Data/Themes.lua`), optional `itemSet` (game item set ID, checked
+(keys in `Data/Themes.lua`), optional `events` (keys in `Data/Events.lua`: clothes
+from that event), optional `itemSet` (game item set ID, checked
 by `/mogtrail validate`), `instance` and `status`. Source helpers take
 instance keys (`boss("Baron Rivendare", "STRAT")`, `trash("LBRS", "UBRS")`)
 and fill `instance`, `instances` and the readable `zone`. `Outfits:Query`
@@ -100,16 +101,17 @@ filters by category, armor, theme, instance (any piece from there) and
 later than `Util.Today()`) or unannounced. A test checks every key in the
 catalogue resolves. The mock fixes "today" at 2026-11-27 (`Mock.today`).
 
-**Browse UI** (`UI/OutfitList.lua`). Five modes in `db.ui.browse.mode`:
-sets (built-ins grouped by category), themes (tiles, then one theme's
-outfits), places (instances by kind and level, then outfits with a piece
+**Browse UI** (`UI/OutfitList.lua`). Six modes in `db.ui.browse.mode`:
+sets (built-ins grouped by category, crafted and world also by armor type;
+suggested looks only show there in a search), themes (tiles, then one theme's
+outfits), events (tiles, then one event's outfits), places (instances by kind and level, then outfits with a piece
 there), pieces (slot tiles, then every unique piece for that slot from
 `Outfits:Pieces`; the preview goes solo (`Preview:SetSolo`: own gear off) and a click shows that piece alone, or adds it with Mix & match; hover feeds the source
 map), mine (favorites and saved looks). The list holds entries of kinds
-header / outfit / theme / place / slot / piece / back on fixed 44 px rows;
+header / outfit / theme / event / place / slot / piece / back on fixed 44 px rows;
 `self.results` is only the outfits, `self.pieces` the pieces. Folded groups
-are `db.ui.collapsed[key]`; the opened theme/place/slot is `browse.theme` /
-`browse.place` / `browse.slot`. In pieces the `missing` filter applies per
+are `db.ui.collapsed[key]`; the opened theme/event/place/slot is `browse.theme` /
+`browse.event` / `browse.place` / `browse.slot`. In pieces the `missing` filter applies per
 piece, not per outfit. Filters: my class, missing,
 available now (`hideUnavailable`), armor (cycle button, right-click resets).
 My class also hides armor the class cannot transmog (`Slots.CLASS_ARMOR`:
@@ -129,6 +131,17 @@ reads "N hidden by filters", never "No outfits yet" (seen in game
 2026-12-03: Beach and Winter looked empty under My class + Armor).
 Hovering an outfit row lists every piece with slot and status
 (`showOutfitTooltip`; repaints once when names load).
+
+**Events** (`Data/Events.lua`, `Services/GameEvents.lua`, 2026-12-03). Seven
+holidays sorted by `GameEvents:List`: on now, then next to start, then no
+known date. `yearly` dates repeat; `dates` lists single years for holidays
+that move (Lunar Festival, Noblegarden, Harvest Festival: only 2027 is known,
+add later years). Dates come from the Forever client's holiday table via
+foreverdb.net/events and endgametools.com. `GameEvents:GetMatch` is "own"
+(outfit's `events`) or "fits" (shares one of the event's `themes`); clothes
+from one event never fit another. Only Winter Veil and Lunar Festival have
+own clothes so far. Children's Week and Darkmoon Faire are left out (no
+clothes known). Not yet seen in game.
 
 **Window** (`UI/MainFrame.lua`). Position, size and scale live in
 `db.ui.window` (empty = 1110×640, centered, 100%), saved on drag stop and

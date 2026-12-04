@@ -68,6 +68,7 @@ Catalogue.Add {
   look {
     id = "look-winter-veil-cheer",
     name = "Winter Veil Cheer",
+    events = { "winterveil" },
     themes = { "festive", "winter" },
     items = {
       { id = 21524, slot = "HEAD",  name = "Red Winter Hat", source = world("Feast of Winter Veil") },

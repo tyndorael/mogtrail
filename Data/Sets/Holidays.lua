@@ -27,6 +27,7 @@ Catalogue.Add {
     id = "holiday-lunar-dress",
     name = "Lantern Night Dress",
     themes = { "festive", "romance" },
+    events = { "lunar" },
     tags = { "Lunar Festival" },
     items = {
       { id = 21154, slot = "CHEST", name = "Festival Dress", source = LUNAR },
@@ -37,6 +38,7 @@ Catalogue.Add {
     id = "holiday-lunar-suit",
     name = "Elder's Festival Suit",
     themes = { "festive", "noble" },
+    events = { "lunar" },
     tags = { "Lunar Festival" },
     items = {
       { id = 21542, slot = "CHEST", name = "Festival Suit", source = LUNAR },
@@ -47,6 +49,7 @@ Catalogue.Add {
     id = "holiday-lunar-pink",
     name = "Blossom Festival Dress",
     themes = { "festive", "romance" },
+    events = { "lunar" },
     tags = { "Lunar Festival" },
     items = {
       { id = 10219, slot = "HEAD",  name = "Elegant Circlet", source = world() },
@@ -59,6 +62,7 @@ Catalogue.Add {
     id = "holiday-lunar-purple",
     name = "Moonglade Evening Dress",
     themes = { "festive", "arcane" },
+    events = { "lunar" },
     tags = { "Lunar Festival" },
     items = {
       { id = 21539, slot = "CHEST", name = "Festive Purple Dress", source = LUNAR },
@@ -69,6 +73,7 @@ Catalogue.Add {
     id = "holiday-lunar-teal",
     name = "Teal Festival Suit",
     themes = { "festive", "noble" },
+    events = { "lunar" },
     tags = { "Lunar Festival" },
     items = {
       { id = 21543, slot = "CHEST", name = "Festive Teal Pant Suit", source = LUNAR },
@@ -79,6 +84,7 @@ Catalogue.Add {
     id = "holiday-lunar-black",
     name = "Midnight Festival Suit",
     themes = { "festive", "shadow" },
+    events = { "lunar" },
     tags = { "Lunar Festival" },
     items = {
       { id = 21541, slot = "CHEST", name = "Festive Black Pant Suit", source = LUNAR },
@@ -89,6 +95,7 @@ Catalogue.Add {
     id = "holiday-evergreen",
     name = "Evergreen Holiday Dress",
     themes = { "festive", "winter" },
+    events = { "lunar", "winterveil" },
     tags = { "Lunar Festival", "Feast of Winter Veil" },
     items = {
       { id = 21525, slot = "HEAD",  name = "Green Winter Hat", source = WINTER_VEIL },
@@ -100,6 +107,7 @@ Catalogue.Add {
     id = "holiday-greatfather-helper",
     name = "Greatfather's Helper",
     themes = { "festive", "winter" },
+    events = { "winterveil" },
     tags = { "Feast of Winter Veil" },
     items = {
       { id = 21525, slot = "HEAD",  name = "Green Winter Hat", source = WINTER_VEIL },
@@ -113,6 +121,7 @@ Catalogue.Add {
     id = "holiday-winter-veil-red",
     name = "Winter Veil Reds",
     themes = { "festive", "winter" },
+    events = { "winterveil" },
     tags = { "Feast of Winter Veil" },
     items = {
       { id = 21524, slot = "HEAD",     name = "Red Winter Hat", source = WINTER_VEIL },

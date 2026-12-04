@@ -219,7 +219,7 @@ Catalogue.Add {
     { 13871, "LEGS", "Frostweave Pants" },
   }),
   tailored({ id = "tailored-felcloth", name = "Felcloth Attire", armor = "CLOTH",
-      themes = { "fel", "shadow" } }, {
+      themes = { "fel", "shadow", "cultist" } }, {
     { 14111, "HEAD", "Felcloth Hood" },
     { 14112, "SHOULDER", "Felcloth Shoulders" },
     { 14106, "CHEST", "Felcloth Robe" },

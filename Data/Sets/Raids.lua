@@ -39,7 +39,7 @@ Catalogue.Add {
           itemSet = 2098, themes = { "arcane" } },
         { 280455, 280454, 280450, 280451, 280453, 280452 }),
   hyjal({ id = "t1-demonheart", name = "Demonheart Raiment", class = "WARLOCK", armor = "CLOTH",
-          itemSet = 2100, themes = { "fel" } },
+          itemSet = 2100, themes = { "fel", "cultist" } },
         { 280887, 280882, 280883, 280888, 280886, 280889 }),
   hyjal({ id = "t1-conviction-vestments", name = "Vestments of Conviction", class = "PRIEST", armor = "CLOTH",
           itemSet = 2104, spec = "Holy", themes = { "holy" } },

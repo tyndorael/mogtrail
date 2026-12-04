@@ -142,7 +142,7 @@ Catalogue.Add {
     category = "dungeon",
     armor = "CLOTH",
     itemSet = 181,
-    themes = { "arcane", "scholar" },
+    themes = { "arcane", "scholar", "frost" },
     tags = DUNGEON_SET_1,
     items = {
       { id = 16686, slot = "HEAD",     source = boss("Darkmaster Gandling", "SCHOLO") },
@@ -182,7 +182,7 @@ Catalogue.Add {
     category = "dungeon",
     armor = "CLOTH",
     itemSet = 183,
-    themes = { "fel" },
+    themes = { "fel", "cultist" },
     tags = DUNGEON_SET_1,
     items = {
       { id = 16698, slot = "HEAD",     source = boss("Darkmaster Gandling", "SCHOLO") },
@@ -261,7 +261,7 @@ Catalogue.Add {
        itemSet = 514, themes = { "holy", "noble" } },
      { 22080, 22082, 22083, 22079, 22081, 22078, 22085, 22084 }),
   d2({ id = "d2-deathmist", name = "Deathmist Raiment", class = "WARLOCK", armor = "CLOTH",
-       itemSet = 518, themes = { "fel", "undead" } },
+       itemSet = 518, themes = { "fel", "undead", "cultist" } },
      { 22074, 22073, 22075, 22071, 22077, 22070, 22072, 22076 }),
 }
 

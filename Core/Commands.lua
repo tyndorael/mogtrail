@@ -28,6 +28,8 @@ local COMMANDS = {
       onAccept = function()
         ns.Sources:ForgetAll()
         ns.ItemSets:ForgetAll()
+        ns.Entrances:ForgetAll()
+        ns.Diagnostics:ForgetAll()
         Util.Print(L.LEARNED_RESET)
       end,
     })

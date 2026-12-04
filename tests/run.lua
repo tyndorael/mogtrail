@@ -621,6 +621,69 @@ test("secret links, items and places are skipped everywhere", function()
   eq(count(ns.db.learnedSets), sets, "no sets learned")
 end)
 
+test("unnamed dungeon loot is shown as the boss the catalogue knows", function()
+  Mock.inInstance, Mock.zone, Mock.units = true, "Scholomance", {}
+  ns.db.learned[16731] = nil
+  loot(16731, "Creature-0-1-2-3-1853-00009") -- Darkmaster Gandling, who cannot be read
+  eq(learnedEntries(16731)[1].kind, "trash", "stored as recorded")
+  local source = ns.Sources:Get(16731)[1]
+  eq(source.learned, true, "the learned entry")
+  eq(source.kind, "boss", "shown as a boss")
+  eq(source.npc, "Darkmaster Gandling", "with the name")
+
+  ns.db.learned[16731] = nil
+  Mock.zone = "Stratholme"
+  loot(16731, "Creature-0-1-2-3-1-00010")
+  eq(ns.Sources:Get(16731)[1].kind, "trash", "not in another dungeon")
+  ns.db.learned[16731] = nil
+  Mock.inInstance, Mock.zone = false, "Elwynn Forest"
+end)
+
+test("a dungeon's entrance is found with or without its The", function()
+  ns.db.entrances.Deadmines = { a = { mapID = 1415, x = 0.4, y = 0.8, count = 1, lastSeen = 1 } }
+  local key
+  for instanceKey, place in pairs(ns.Data.Instances) do
+    if place.name == "The Deadmines" then key = instanceKey end
+  end
+  eq(ns.Entrances:Get(key) ~= nil, true, "found by its key")
+  eq(ns.Entrances:Get("The Deadmines") ~= nil, true, "and by its zone")
+  eq(ns.Entrances:Get("Gnomeregan"), nil, "other dungeons have none")
+  ns.db.entrances.Deadmines = nil
+end)
+
+test("opening a dungeon shows its entrance on the map", function()
+  local list, items = ns.UI.OutfitList, ns.UI.ItemList
+  ns.UI.MainFrame:Show()
+  ns.db.entrances.Scholomance = { a = { mapID = 1422, x = 0.69, y = 0.73, count = 1, lastSeen = 1 } }
+  list:SetMode("places")
+  list:Open("SCHOLO")
+  local map = items.sourceMap
+  eq(map:IsShown(), true, "map shown")
+  eq(map.entry.entrance, "Scholomance", "at the entrance")
+  items:ShowSource({ id = 16731 })
+  items:ShowSource(nil)
+  eq(map.entry.entrance, "Scholomance", "and back there after hovering a piece")
+  ns.db.entrances.Scholomance = nil
+  items:Refresh(true)
+  eq(map.entry, false, "entrance not known")
+  eq(map.message:GetText(), ns.L.MAP_NO_ENTRANCE, "says how to learn it")
+  list:Open(nil)
+  eq(items.placeFocus, nil, "closing the dungeon lets go of it")
+  list:SetMode("sets")
+  ns.UI.MainFrame:Hide()
+end)
+
+test("the world map does not open in combat", function()
+  local opened = 0
+  WorldMapFrame, OpenWorldMap = {}, function() opened = opened + 1 end
+  InCombatLockdown = function() return true end
+  eq(ns.Compat.OpenWorldMap(1429), false, "refused in combat")
+  InCombatLockdown = function() return false end
+  eq(ns.Compat.OpenWorldMap(1429), true, "opens out of combat")
+  WorldMapFrame, OpenWorldMap, InCombatLockdown = nil, nil, nil
+  eq(opened, 1, "opened once")
+end)
+
 -- Loads a second copy of the addon on `db`, as after a /reload, and puts
 -- the first one back. Returns the copy's namespace.
 local function reloadWith(db)
@@ -1385,12 +1448,58 @@ test("slash commands", function()
   eq(ns.UI.Dialog:OpenKey(), "forget", "forget asks first")
   ns.UI.Dialog.frame.cancel:RunScript("OnClick")
   eq(ns.UI.Dialog:OpenKey(), nil, "cancel closes it")
+  ns.db.entrances.Somewhere = {}
+  ns.db.diagnostics.probe = {}
   SlashCmdList.MOGTRAIL("forget")
   ns.UI.Dialog:Accept()
   eq(next(ns.db.learned), nil, "learned wiped")
+  eq(next(ns.db.entrances), nil, "entrances wiped")
+  eq(next(ns.db.diagnostics), nil, "saved reports wiped")
   SlashCmdList.MOGTRAIL("nonsense") -- prints help, must not error
   SlashCmdList.MOGTRAIL("")
   eq(MogtrailMainFrame:IsShown(), false, "empty command toggles window")
+end)
+
+test("a piece that never loads is not asked for forever", function()
+  local list, Compat = ns.UI.OutfitList, ns.Compat
+  local getInfo, create, refresh = Compat.GetItemInfo, Item.CreateFromItemID, list.Refresh
+  local dead, refreshes = 720001, 0
+  Compat.GetItemInfo = function(item) if item ~= dead then return getInfo(item) end end
+  function Item:CreateFromItemID() return { ContinueOnItemLoad = function() end } end
+  ns.UI.MainFrame:Show()
+  list.Refresh = function() refreshes = refreshes + 1 end -- would ask again
+  Mock.deferTimers = true
+  local ok, err = pcall(function()
+    list:LoadPieceNames({ { id = dead } })
+    for _ = 1, 5 do Mock.RunTimers() end
+  end)
+  Mock.deferTimers = false
+  Mock.RunTimers()
+  Compat.GetItemInfo, Item.CreateFromItemID, list.Refresh = getInfo, create, refresh
+  ns.UI.MainFrame:Hide()
+  assert(ok, err)
+  eq(refreshes, 0, "no refresh when nothing arrived")
+end)
+
+test("typing searches once, after a pause", function()
+  local list = ns.UI.OutfitList
+  ns.UI.MainFrame:Show()
+  local refresh, refreshes = list.Refresh, 0
+  list.Refresh = function(...) refreshes = refreshes + 1 return refresh(...) end
+  Mock.deferTimers = true
+  for _, text in ipairs({ "v", "va", "val" }) do
+    list.search:SetText(text)
+    list.search:RunScript("OnTextChanged")
+  end
+  eq(refreshes, 0, "nothing while typing")
+  Mock.deferTimers = false
+  Mock.RunTimers()
+  eq(refreshes, 1, "one search")
+  eq(list.query, "val", "for what was typed")
+  list.Refresh = refresh
+  list:ClearSearch()
+  list:Refresh()
+  ns.UI.MainFrame:Hide()
 end)
 
 test("dragging the minimap button moves it around the minimap", function()

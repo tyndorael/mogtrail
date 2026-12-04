@@ -386,10 +386,6 @@ UI.Dialog = Dialog
 local DIALOG_WIDTH = 360
 local ALERT_ICON = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew"
 
-local function inCombat()
-  return InCombatLockdown and InCombatLockdown() or false
-end
-
 local function buildDialog()
   local frame = CreateFrame("Frame", nil, UIParent, BACKDROP_TEMPLATE)
   frame:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -434,7 +430,7 @@ local function buildDialog()
   -- Esc cancels; every other key goes on to the game.
   frame:SetScript("OnKeyDown", function(self, key)
     local escape = key == "ESCAPE"
-    if not inCombat() then self:SetPropagateKeyboardInput(not escape) end
+    if not ns.Compat.InCombat() then self:SetPropagateKeyboardInput(not escape) end
     if escape then Dialog:Cancel() end
   end)
   return frame
@@ -472,7 +468,7 @@ function Dialog:Show(options)
   end
 
   -- Holding Esc back needs keyboard input, which combat does not allow.
-  local keys = not inCombat()
+  local keys = not ns.Compat.InCombat()
   frame:EnableKeyboard(keys)
   if keys then frame:SetPropagateKeyboardInput(true) end
 

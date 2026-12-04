@@ -90,7 +90,7 @@ Bosses inside dungeons have no world coordinates. Once you have walked into that
 /mogtrail minimap   show or hide the minimap button
 /mogtrail learn     turn source and set learning on or off
 /mogtrail tooltip   turn tooltip source lines on or off
-/mogtrail forget    forget every learned source and set (asks first)
+/mogtrail forget    forget learned sources, sets and entrances, and saved reports (asks first)
 /mogtrail probe     check what this game client supports
 /mogtrail validate  check the outfit catalogue against the game's items
 /mogtrail scan      learn every item set in the game at once (scan stop ends it)
@@ -152,8 +152,8 @@ Locales/enUS.lua     every user-facing string (copy to translate)
 Data/                slots, instances, themes, events, enchants, catalogue schema, Sets/ (outfits; data only)
 Services/            game logic, no UI: Items, Collection, ItemSets, Weapons, Outfits, GameEvents, Sources, Entrances,
                      Waypoints, Diagnostics (/mogtrail probe and validate)
-UI/                  Widgets (design tokens), ScrollList, Preview, OutfitList, ItemList,
-                     Options, MainFrame, MinimapButton, Tooltip
+UI/                  Widgets (design tokens), ScrollList, Preview, OutfitRows, BrowseModes, OutfitList,
+                     ItemList, SourceMap, Options, MainFrame, MinimapButton, Tooltip
 tests/               fake WoW API, smoke tests, Lua 5.1 build script
 docs/TESTING.md      in-game test checklist, Windows setup
 CLAUDE.md            project notes for Claude (architecture, rules, status)
@@ -178,9 +178,16 @@ UX decisions:
 
 ## Known limitations
 
-- Not yet run in the live WoW Forever client. Check the interface number (see above) and report any Lua errors (`/console scriptErrors 1`).
+- Forever hides who creatures are inside dungeons, so boss loot is only named when the outfit catalogue knows that boss drops it there.
 - Dungeon Set 1 and 2 sources are Classic-era data, and Hyjal Tier 1 bosses are unknown until the raid opens. If a row's name doesn't match the outfit, fix the ID in `Data/Sets/Dungeons.lua`; `/mogtrail validate` lists wrong IDs.
 - WoW Forever's new zones and dungeons ship with no data. Mogtrail fills those in as you loot, vendor and quest.
+
+## Releasing
+
+1. Set `## Version` in `Mogtrail.toc` and describe the changes in `CHANGELOG.md`.
+2. Push a tag with that version: `git tag -a v0.1.0 -m v0.1.0`, then `git push origin v0.1.0`.
+
+GitHub Actions runs the checks, packages the addon and creates the GitHub release. To publish on CurseForge and Wago too, add `## X-Curse-Project-ID` and `## X-Wago-ID` to `Mogtrail.toc`, and the secrets `CF_API_TOKEN` and `WAGO_API_TOKEN` to the repository.
 
 ## License
 

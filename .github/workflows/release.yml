@@ -1,0 +1,39 @@
+name: Release
+
+# Pushing a tag like v0.1.0 checks the addon, packages it and publishes it:
+# always as a GitHub release, and to CurseForge and Wago when their project
+# IDs are in Mogtrail.toc and their tokens in the repository's secrets.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # to create the GitHub release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Check the tag matches the version in Mogtrail.toc
+        run: |
+          version="$(sed -n 's/^## Version: *//p' Mogtrail.toc | tr -d '\r')"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match version $version in Mogtrail.toc" >&2
+            exit 1
+          fi
+
+      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+          GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}

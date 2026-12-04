@@ -58,6 +58,22 @@ function Compat.HasTransmogCollection()
       or C_TransmogCollection.PlayerHasTransmog ~= nil)
 end
 
+--- True when the player has collected the look of an item.
+function Compat.PlayerHasTransmog(itemID)
+  local api = C_TransmogCollection
+  if not api then return false end
+  if api.PlayerHasTransmogByItemInfo then
+    local ok, result = pcall(api.PlayerHasTransmogByItemInfo, "item:" .. itemID)
+    if ok and result then return true end
+  end
+  -- By ID, so it can also answer for an item whose info is not loaded.
+  if api.PlayerHasTransmog then
+    local ok, result = pcall(api.PlayerHasTransmog, itemID)
+    if ok and result then return true end
+  end
+  return false
+end
+
 local C_Container = C_Container
 Compat.GetContainerNumSlots = (C_Container and C_Container.GetContainerNumSlots) or GetContainerNumSlots
 Compat.GetContainerItemID = (C_Container and C_Container.GetContainerItemID) or GetContainerItemID
@@ -140,9 +156,30 @@ function Compat.GetWornItemID(inventorySlot)
   return GetInventoryItemID and Compat.Plain(GetInventoryItemID("player", inventorySlot)) or nil
 end
 
---- Opens the world map at `mapID`. Returns false when there is none.
+--- True while the player is in combat, when addons may not open the game's
+--- own panels or hold keys back.
+function Compat.InCombat()
+  return InCombatLockdown and InCombatLockdown() or false
+end
+
+--- Puts the game's own map pin at a position (0-1) and tracks it. Returns
+--- false when the client cannot.
+function Compat.SetMapPin(mapID, x, y)
+  if not (C_Map and C_Map.SetUserWaypoint and UiMapPoint) then return false end
+  if C_Map.CanSetUserWaypointOnMap and not C_Map.CanSetUserWaypointOnMap(mapID) then
+    return false
+  end
+  C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(mapID, x, y))
+  if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
+    C_SuperTrack.SetSuperTrackedUserWaypoint(true)
+  end
+  return true
+end
+
+--- Opens the world map at `mapID`. Returns false when there is none, or in
+--- combat.
 function Compat.OpenWorldMap(mapID)
-  if not WorldMapFrame then return false end
+  if not WorldMapFrame or Compat.InCombat() then return false end
   if OpenWorldMap then
     OpenWorldMap(mapID)
   else

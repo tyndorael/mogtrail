@@ -35,6 +35,13 @@ function Util.Matches(haystack, needle)
   return haystack ~= nil and haystack:lower():find(needle, 1, true) ~= nil
 end
 
+--- True when two names are the same place. The client calls a dungeon
+--- "Deadmines" or "The Deadmines" depending on who asks, so "The" is ignored.
+function Util.SamePlace(a, b)
+  if not (a and b) then return false end
+  return (a:lower():gsub("^the ", "")) == (b:lower():gsub("^the ", ""))
+end
+
 --- Item ID in a link; nil for anything else, secrets included.
 function Util.ItemIDFromLink(link)
   link = ns.Compat.Plain(link)

@@ -29,17 +29,46 @@ local function byRelevance(a, b)
   return (a.lastSeen or 0) > (b.lastSeen or 0)
 end
 
+local function isFrom(declared, zone)
+  for _, key in ipairs(declared.instances or {}) do
+    local place = ns.Data.Instances[key]
+    if place and Util.SamePlace(place.name, zone) then return true end
+  end
+  return false
+end
+
+--- Inside Forever's dungeons the client hides who a creature is, so boss loot
+--- is recorded as trash. When the item is declared there as boss loot only,
+--- the entry is shown as that boss's (no name when several drop it).
+local function withBoss(entry, declared)
+  if entry.kind ~= "trash" then return entry end
+  local found, npc = false, nil
+  for _, source in ipairs(declared) do
+    if isFrom(source, entry.zone) then
+      if source.kind ~= "boss" then return entry end
+      npc = (not found or npc == source.npc) and source.npc or nil
+      found = true
+    end
+  end
+  if not found then return entry end
+  local boss = {}
+  for key, value in pairs(entry) do boss[key] = value end
+  boss.kind, boss.npc = "boss", npc
+  return boss
+end
+
 --- All known sources for an item, best first.
 function Sources:Get(itemID)
   local results = {}
   local learned = ns.db.learned[itemID]
+  local declared = ns.Outfits:GetDeclaredSources(itemID)
   if learned then
     for _, entry in pairs(learned) do
-      results[#results + 1] = entry
+      results[#results + 1] = withBoss(entry, declared)
     end
     table.sort(results, byRelevance)
   end
-  for _, entry in ipairs(ns.Outfits:GetDeclaredSources(itemID)) do
+  for _, entry in ipairs(declared) do
     results[#results + 1] = entry
   end
   return results
@@ -59,7 +88,7 @@ function Sources:ComesFrom(itemID, key)
   local place = ns.Data.Instances[key]
   for _, entry in ipairs(self:Get(itemID)) do
     for _, where in ipairs(placesOfEntry(entry)) do
-      if where == key or (place and where == place.name) then return true end
+      if where == key or (place and Util.SamePlace(where, place.name)) then return true end
     end
   end
   return false

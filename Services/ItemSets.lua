@@ -147,10 +147,8 @@ function ItemSets:Scan()
       end
     end
   end
-  if GetInventoryItemID then
-    for slot = 1, INVENTORY_SLOTS do
-      self:Observe(GetInventoryItemID("player", slot))
-    end
+  for slot = 1, INVENTORY_SLOTS do
+    self:Observe(Compat.GetWornItemID(slot))
   end
 end
 
@@ -176,7 +174,7 @@ function ItemSets:OnEnable()
   ns:RegisterEvent("MERCHANT_SHOW", onMerchantShow)
   ns:RegisterEvent("BAG_UPDATE_DELAYED", function() ItemSets:Scan() end)
   ns:RegisterEvent("PLAYER_EQUIPMENT_CHANGED", function(_, slot)
-    if GetInventoryItemID then ItemSets:Observe(GetInventoryItemID("player", slot)) end
+    ItemSets:Observe(Compat.GetWornItemID(slot))
   end)
   C_Timer.After(SCAN_DELAY, function() ItemSets:Scan() end)
 end

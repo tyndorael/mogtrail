@@ -19,23 +19,15 @@ function Collection:IsTrackingSupported()
   return Compat.HasTransmogCollection()
 end
 
-local function hasTransmog(itemID)
-  local api = C_TransmogCollection
-  if api.PlayerHasTransmogByItemInfo then
-    local ok, result = pcall(api.PlayerHasTransmogByItemInfo, "item:" .. itemID)
-    if ok and result then return true end
-  end
-  -- By ID, so it can also answer for an item whose info is not loaded.
-  if api.PlayerHasTransmog then
-    local ok, result = pcall(api.PlayerHasTransmog, itemID)
-    if ok and result then return true end
-  end
-  return false
+--- True when the look is collected. Cheaper than GetStatus, which also
+--- looks in the bags: use it to count.
+function Collection:IsCollected(itemID)
+  return Compat.PlayerHasTransmog(itemID)
 end
 
 function Collection:GetStatus(itemID)
   local tracking = self:IsTrackingSupported()
-  if tracking and hasTransmog(itemID) then
+  if tracking and self:IsCollected(itemID) then
     return self.COLLECTED
   end
   if (Compat.GetItemCount(itemID, true) or 0) > 0 then
@@ -48,7 +40,7 @@ end
 function Collection:GetProgress(items)
   local collected = 0
   for _, item in ipairs(items) do
-    if self:GetStatus(item.id) == self.COLLECTED then
+    if self:IsCollected(item.id) then
       collected = collected + 1
     end
   end

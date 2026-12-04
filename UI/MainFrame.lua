@@ -138,7 +138,7 @@ local function collectionProgress()
         if not seen[item.id] then
           seen[item.id] = true
           total = total + 1
-          if Collection:GetStatus(item.id) == Collection.COLLECTED then collected = collected + 1 end
+          if Collection:IsCollected(item.id) then collected = collected + 1 end
         end
       end
     end
@@ -304,15 +304,19 @@ local function wireMessages()
 
   ns:On("WEAPONS_CHANGED", function() UI.OutfitList:OnWeaponsChanged() end)
 
-  local function refreshAll()
+  local function refreshPanes()
     if not MainFrame.frame:IsShown() then return end
     UI.OutfitList:Refresh(true)
     UI.ItemList:Refresh(true)
-    MainFrame:UpdateProgress()
+  end
+  -- The bar asks about every piece in the game, so only when it can change.
+  local function refreshAll()
+    refreshPanes()
+    if MainFrame.frame:IsShown() then MainFrame:UpdateProgress() end
   end
   ns:On("OUTFITS_CHANGED", refreshAll)
   ns:On("COLLECTION_CHANGED", refreshAll)
-  ns:On("SOURCES_CHANGED", refreshAll)
+  ns:On("SOURCES_CHANGED", refreshPanes)
 end
 
 function MainFrame:Create()

@@ -220,6 +220,7 @@ L.HINT_CTRL = "Ctrl-click: open in dressing room"
 L.MAP = "Map"
 L.MAP_HINT = "Set a map waypoint to where you got this item."
 L.MAP_NO_POSITION = "No map position for this piece yet. Loot it, buy it or walk into its dungeon, and Mogtrail will remember where."
+L.MAP_NO_ENTRANCE = "Mogtrail does not know where this entrance is yet. Walk in once, and it will remember."
 L.MAP_NO_ART = "This game client cannot draw the map here. Click to set a waypoint instead."
 L.SOURCE_MAP_HINT = "Click: set a waypoint here and open the world map. Hover a piece to see where it comes from."
 L.MAP_HINT_ENTRANCE ="Set a map waypoint to the entrance of %s, where Mogtrail saw you walk in."
@@ -291,8 +292,9 @@ L.MINIMAP_LEFT = "Left-click: open Mogtrail"
 L.MINIMAP_DRAG = "Drag: move this button"
 L.WAYPOINT_SET = "Waypoint set: %s (%s)"
 L.WAYPOINT_FALLBACK = "%s is at %s in %s. Install TomTom for arrow navigation."
-L.LEARNED_RESET = "Forgot all learned item sources and sets."
-L.FORGET_PROMPT = "Forget every item source and set Mogtrail has learned?\nThis cannot be undone."
+L.LEARNED_RESET = "Forgot all learned item sources, sets, dungeon entrances and saved reports."
+L.FORGET_PROMPT = "Forget everything Mogtrail has learned (item sources, sets, dungeon entrances) and its saved reports?\nThis cannot be undone."
+L.MAP_IN_COMBAT = "The world map can only open out of combat."
 L.SETTING_ON = "%s: on"
 L.SETTING_OFF = "%s: off"
 
@@ -365,7 +367,7 @@ L.HELP = {
   "/mogtrail minimap - show or hide the minimap button",
   "/mogtrail learn - turn source learning on or off",
   "/mogtrail tooltip - turn tooltip source lines on or off",
-  "/mogtrail forget - forget every learned item source and set",
+  "/mogtrail forget - forget everything Mogtrail has learned",
   "/mogtrail probe - check what this game client supports",
   "/mogtrail validate - check the outfit catalogue against the game's items",
   "/mogtrail scan - learn every item set in the game at once (scan stop ends it)",

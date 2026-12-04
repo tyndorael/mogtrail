@@ -409,6 +409,10 @@ function Diagnostics:Validate(onDone)
   end)
 end
 
+function Diagnostics:ForgetAll()
+  wipe(ns.db.diagnostics)
+end
+
 ---------------------------------------------------------------------------
 -- Chat output (slash commands)
 ---------------------------------------------------------------------------

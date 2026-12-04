@@ -362,7 +362,7 @@ local function collectPieces(slot, filters)
     for _, item in ipairs(outfit.items) do
       if (slot == nil or item.slot == slot) and not seen[item.id] then
         seen[item.id] = true
-        if (not onlyMissing or ns.Collection:GetStatus(item.id) ~= ns.Collection.COLLECTED)
+        if (not onlyMissing or not ns.Collection:IsCollected(item.id))
             and (not classArmor or classCanWear(item.id, classArmor)) then
           pieces[#pieces + 1] = { id = item.id, slot = item.slot, outfit = outfit, armor = outfit.armor }
         end

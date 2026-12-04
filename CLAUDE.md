@@ -38,8 +38,7 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
   lives on `ns`, never in globals.
 - **Modules** (`Core/Init.lua`): `ns:NewModule(name)` returns a table that may
   define `OnInitialize` (saved variables ready, on `ADDON_LOADED`) and
-  `OnEnable` (on `PLAYER_LOGIN`). Each call is wrapped in `xpcall`, so one
-  broken module does not stop the others. Services, `MinimapButton` and
+  `OnEnable` (on `PLAYER_LOGIN`). Services, `MinimapButton` and
   `Tooltip` are modules; the window panes are plain tables on `ns.UI`.
 - **Events:** `ns:RegisterEvent(event, handler)` returns false instead of
   erroring when the client does not know the event (`C_EventUtils.IsEventValid`).
@@ -64,8 +63,45 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
 | `Core/` | Init (namespace, modules, events, messages, saved vars), Compat, Util, Commands |
 | `Data/` | `Slots.lua` (slot keys, equipLoc map), `Instances.lua` (dungeons and raids by key), `Themes.lua` (theme registry), `Events.lua` (yearly events and their dates), `Enchants.lua` (weapon glows), `Catalogue.lua` (schema, vocabulary, `Catalogue.Add`, source helpers), `Sets/*.lua` (outfits, data only: Dungeons, ForeverDungeons, Raids, Crafted, World, Holidays, Looks) |
 | `Services/` | Items (async item cache), Collection, ItemSets (learned item sets), Weapons (the player's own main-hand weapons), Outfits (catalogue, search, favorites, custom outfits), GameEvents (event dates, which outfits belong to each), Sources (learned + declared sources), Entrances (learned dungeon entrances), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
-| `UI/` | Widgets (design tokens, factories), ScrollList (virtualized list), Preview, OutfitList, ItemList, SourceMap, Options, MainFrame, MinimapButton, Tooltip |
+| `UI/` | Widgets (design tokens, factories), ScrollList (virtualized list), Preview, OutfitRows, BrowseModes, OutfitList, ItemList, SourceMap, Options, MainFrame, MinimapButton, Tooltip |
 | `tests/` | `mock_wow.lua` (fake client), `run.lua` (smoke tests), `setup-lua51.sh` |
+
+## Architecture decisions
+
+Made in the architecture and security review of 2026-12-04. Keep to them, or
+change them here with the reason.
+
+- **One failure stays one failure.** Everything the addon calls back goes
+  through `safeCall`. Before, an error in ItemSets on looting kept Sources from
+  learning anything.
+- **The client is read through `Compat`**, including anything that exists under
+  two names. Vendor prices were never recorded because Sources called
+  `GetMerchantItemInfo` itself; on Forever `C_MerchantFrame` has them.
+  Diagnostics is the exception.
+- **Anything the client says about units, links, places or positions may be a
+  secret:** pass it through `Compat.Plain` before comparing, joining or storing.
+- **No other player's data is stored.** `npc` can be a player (shared quests):
+  check `UnitIsPlayer` before keeping a name or position. The user may send the
+  saved file to others.
+- **Store what was seen, interpret it on reading.** Learned entries stay raw and
+  `Sources:Get` improves them (`withBoss`), so old entries get better as the
+  catalogue grows, with no migration.
+- **Saved data is never trusted.** Wrong types get defaults, damaged looks are
+  repaired rather than deleted, and a newer `version` is never lowered.
+- **Left pane: tables, not if-chains.** A new browse mode is one table in
+  `UI/BrowseModes.lua`; a new row kind is one function in `UPDATE`
+  (`UI/OutfitRows.lua`) and one in `ACTIVATE` (`UI/OutfitList.lua`).
+- **Place names are compared with `Util.SamePlace`**, never `==`.
+- **Collection answers are not cached.** The client says "not collected" until
+  an item has loaded, and it is not confirmed that the transmog events fire, so
+  a cache could stay wrong. Count with `Collection:IsCollected` (no bag lookup),
+  and only when the answer can change: the header bar asks about some 1700
+  pieces. That cost has not been measured in game; measure before optimizing.
+- **Waiting for items ends.** Refresh a list for late names only when some
+  arrived: the client lists thousands of items the server never answers for.
+- **No game panels in combat** (`Compat.InCombat`).
+- **Releases:** GitHub Actions are pinned by commit and have the least
+  permissions that work; only the release job can write.
 
 ## Rules this project keeps
 
@@ -104,7 +140,10 @@ filters by category, armor, theme, instance (any piece from there) and
 later than `Util.Today()`) or unannounced. A test checks every key in the
 catalogue resolves. The mock fixes "today" at 2026-11-27 (`Mock.today`).
 
-**Browse UI** (`UI/OutfitList.lua`). Seven modes in `db.ui.browse.mode`:
+**Browse UI**. `UI/BrowseModes.lua` has one table per mode (what it lists, its
+query filters, its empty states: a new mode goes there), `UI/OutfitRows.lua`
+how each kind of row looks, `UI/OutfitList.lua` the pane: search, filters,
+clicks. Seven modes in `db.ui.browse.mode`:
 sets (built-ins grouped by category, crafted and world also by armor type;
 suggested looks only show there in a search), themes (tiles, then one theme's
 outfits), events (tiles, then one event's outfits), places (instances by kind and level, then outfits with a piece
@@ -214,6 +253,10 @@ errors on an `Interface...` path without them.
   matches a killed encounter (`ENCOUNTER_END`) or a declared boss for that
   item, or its classification is worldboss/rare/rareelite. Everything else
   is trash, stored without npcID so all trash in a zone is one entry.
+- *Boss loot in dungeons* (saved data, 2026-12-04): 49 drops inside dungeons,
+  none recorded as a boss, six of them declared boss loot. The client hides the
+  units, so `Sources:Get` shows such a trash entry as the declared boss's
+  (`withBoss`); what is stored stays as recorded.
 - *Secret values* (seen in a Forever dungeon 2026-11-28): `UnitGUID`,
   `UnitName` and friends can return secrets in instances and combat.
   Addon code may not compare, concatenate or index with them ("attempt to
@@ -243,7 +286,8 @@ negative facing, as in Blizzard's `Model_RotateLeft` (not yet seen in game).
 map art layer of a zone (`Compat.GetMapArt`: tiles in rows, fitted and
 centered) with a pin at `Sources:GetLocatable(item)`: a learned position
 or a learned dungeon entrance. It follows the hovered piece
-(`ItemList:ShowSource`), else the outfit's first piece with a position.
+(`ItemList:ShowSource`), else the entrance of the place open in Places, else
+the outfit's first piece with a position.
 Click: waypoint + `Compat.OpenWorldMap`. Says how to get a position when
 there is none, and keeps the line and click when the client has no art.
 
@@ -280,7 +324,8 @@ Valor") and learned set 2135 "Krol'dok Battlegear" (plate) from a helmet link.
 empty, so entrances are learned: outdoors, the player's position is sampled
 every second (`C_Timer.NewTicker`); on `PLAYER_ENTERING_WORLD` into a
 party/raid instance, a sample under 5 s old becomes an entrance of
-`GetInstanceInfo()`'s name, in `MogtrailDB.entrances[name][spotKey]`
+`GetInstanceInfo()`'s name ("Deadmines", while the zone is "The Deadmines":
+compare places with `Util.SamePlace`), in `MogtrailDB.entrances[name][spotKey]`
 (2% grid, count, running average, 4 spots max). Logins and reloads record
 nothing; the most-used spot wins, so a summon does not stick.
 `Sources:GetLocatable` falls back to the entrance of a declared source's
@@ -306,14 +351,15 @@ instead of screenshots. This module may read `C_*` namespaces directly;
 feature code still goes through Compat. `docs/PLAN.md` is the roadmap these
 results feed (catalogue, themes, browse modes, source map).
 
-## Status (2026-11-27)
+## Status (2026-12-04)
 
 Version `0.1.0`, all work on `main`, pushed to the private GitHub repo
 `tyndorael/mogtrail` (`origin`). No tags yet. GitHub Actions
 (`.github/workflows/ci.yml`, Ubuntu 24.04) runs luacheck (apt `lua-check`
 1.1.2; local brew has 1.2.0) and the smoke tests on Lua 5.1 built by
 `tests/setup-lua51.sh` on every push and pull request.
-Releases are meant to use the BigWigs packager (`.pkgmeta`).
+Pushing a tag `v<version>` releases through `release.yml` (BigWigs packager,
+`.pkgmeta`, `CHANGELOG.md`); see Releasing in `README.md`. Actions are pinned by commit.
 
 Done: outfit browser and filters, preview with mix & match and saved
 custom outfits, collection tracking, source learning, waypoints, tooltips,
@@ -347,19 +393,23 @@ Batch 6 (2026-12-03, same source; validate the same day: 299 outfits, 1757 piece
 - Source learning already recorded a vendor and a trash drop on Zephras Isle.
 
 Still unverified, most important first:
-1. (resolved above)
-2. (resolved above)
-3. **Preview:** does the model fire `OnModelLoaded`? Do pieces appear reliably?
-4. **Encounter events:** the events exist, but do they fire in Forever
-   dungeons, and do `boss1`-`boss5` units exist?
-   Without them, an untargeted boss with no declared data is recorded as trash.
-5. **Tooltips:** the post-call path runs; are lines added once (not twice)?
-6. **Data:** Dungeon Set 1 item IDs are confirmed; the declared sources are
+1. **Preview:** does the model fire `OnModelLoaded`? Do pieces appear reliably?
+2. **Boss loot** the catalogue does not declare is still shown as trash inside
+   dungeons (see Sources). Do the encounter events fire there at all?
+3. **Tooltips:** the post-call path runs; are lines added once (not twice)?
+4. **Data:** Dungeon Set 1 item IDs are confirmed; the declared sources are
    still Classic-era and Forever reworked some dungeons.
+5. **Release workflow:** never run yet.
+
+Seen working in game 2026-12-04: vendor prices, the clean-up of saved data
+(version 2), and the entrance on the map when a dungeon is opened in Places.
+
+Waiting on the user, before a public release: CurseForge and Wago projects (IDs
+in the `.toc`, tokens in the repository's secrets), whether the personal email
+in the commits may become public, and `/mogtrail validate` once Hyjal opens
+(2026-12-09; 84 pieces are not in the client yet).
 
 Smaller known issues, not fixed:
-- `Items:Load` caches `false` (invalid item) if `GetItemInfo` is still nil
-  when the load callback fires, so that item shows as unknown until `/reload`.
 - The trash label is now "Trash drop"; the declared Tier 0 bracers/belts lost
   the "(BoE)" hint that used to be in the label.
 

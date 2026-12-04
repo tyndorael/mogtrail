@@ -14,7 +14,7 @@ local Items = ns:NewModule("Items")
 
 local LOAD_TIMEOUT = 3 -- seconds; never leave the UI waiting on a bad item ID
 
-local cache = {} -- [itemID] = info table, or false for IDs the client rejects
+local cache = {} -- [itemID] = info table, or false for IDs the client does not have
 
 local function readInfo(itemID)
   local name, link, quality, _, _, _, _, _, equipLoc, icon = Compat.GetItemInfo(itemID)
@@ -66,7 +66,7 @@ function Items:Load(itemIDs, onDone)
   end
 
   local function onItemLoaded(itemID)
-    cache[itemID] = readInfo(itemID) or false
+    cache[itemID] = readInfo(itemID) -- nil when not there yet: asked again later
     remaining = remaining - 1
     if queued and remaining == 0 then finish() end
   end

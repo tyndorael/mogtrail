@@ -255,13 +255,20 @@ function ItemList:SetPlaceFocus(key)
   self:Refresh(true)
 end
 
---- Shows `item`'s source on the map; nil shows the outfit's first piece
---- with a known position (or says there is none).
+--- Shows `item`'s source on the map. nil shows the entrance of the place
+--- being browsed, else the outfit's first piece with a known position.
 function ItemList:ShowSource(item)
   local map = self.sourceMap
   if not map then return end
-  map:SetShown(self.outfit ~= nil or item ~= nil) -- item: hovered here or in Pieces
+  local place = self.placeFocus
+  -- item: hovered here or in Pieces
+  map:SetShown(self.outfit ~= nil or item ~= nil or place ~= nil)
   self.hoveredItem = item
+  if not item and place then
+    local target = ns.Entrances:GetTarget(place)
+    map:SetEntry(target, target and target.entrance, L.MAP_NO_ENTRANCE)
+    return
+  end
   if not item then
     for _, piece in ipairs(self.items or {}) do
       if ns.Sources:GetLocatable(piece.id) then item = piece break end

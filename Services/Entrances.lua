@@ -13,11 +13,11 @@
   Stored in MogtrailDB.entrances[instanceName][cellKey] =
     { mapID, x, y, zone, count, lastSeen, instanceID }
   Keyed by the client's instance name, which matches `name` in
-  Data/Instances.lua on English clients.
+  Data/Instances.lua on English clients, give or take a "The".
 ]]
 local _, ns = ...
 
-local Compat = ns.Compat
+local Compat, Util = ns.Compat, ns.Util
 
 local Entrances = ns:NewModule("Entrances")
 
@@ -104,15 +104,30 @@ end
 function Entrances:Get(keyOrName)
   if not keyOrName then return nil end
   local place = ns.Data.Instances[keyOrName]
-  local spots = ns.db.entrances[place and place.name or keyOrName]
+  local name = place and place.name or keyOrName
   local best
-  for _, spot in pairs(spots or {}) do
-    if not best or spot.count > best.count
-        or (spot.count == best.count and spot.lastSeen > best.lastSeen) then
-      best = spot
+  for instanceName, spots in pairs(ns.db.entrances) do
+    for _, spot in pairs(Util.SamePlace(instanceName, name) and spots or {}) do
+      if not best or spot.count > best.count
+          or (spot.count == best.count and spot.lastSeen > best.lastSeen) then
+        best = spot
+      end
     end
   end
   return best
+end
+
+--- The entrance of an instance key as a place to navigate to (Waypoints and
+--- the source map take it), or nil when it is not known.
+function Entrances:GetTarget(key)
+  local place, spot = ns.Data.Instances[key], self:Get(key)
+  if not (place and spot) then return nil end
+  return { entrance = place.name, mapID = spot.mapID, x = spot.x, y = spot.y, zone = spot.zone }
+end
+
+function Entrances:ForgetAll()
+  wipe(ns.db.entrances)
+  ns:Fire("SOURCES_CHANGED")
 end
 
 function Entrances:OnEnable()

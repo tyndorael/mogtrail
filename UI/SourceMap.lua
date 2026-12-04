@@ -11,7 +11,9 @@
 
   Usage:
     local map = UI.CreateSourceMap(parent)
-    map:SetEntry(entry, title) -- entry from Sources:GetLocatable, or nil
+    map:SetEntry(entry, title, missing)
+      entry    from Sources:GetLocatable or Entrances:GetTarget, or nil
+      missing  what to say without one (optional)
 ]]
 local _, ns = ...
 
@@ -41,9 +43,10 @@ end
 --- Shows `entry` (nil: no known position). `title` names the waypoint.
 --- Empty fields hold false, not nil: on a frame, a missing field would
 --- fall through to the widget API (and the test mock answers every name).
-function SourceMapMixin:SetEntry(entry, title)
+function SourceMapMixin:SetEntry(entry, title, missing)
   self.entry = hasPosition(entry) and entry or false
   self.title = title or false
+  self.missing = missing or L.MAP_NO_POSITION
   self:Render()
 end
 
@@ -55,7 +58,7 @@ function SourceMapMixin:Render()
   local entry = self.entry
   if not entry then
     self.label:SetText("")
-    self.message:SetText(L.MAP_NO_POSITION)
+    self.message:SetText(self.missing)
     self.message:Show()
     return
   end
@@ -104,7 +107,9 @@ end
 function SourceMapMixin:Navigate()
   if not self.entry then return false end
   ns.Waypoints:Navigate(self.entry, self.title or "")
-  Compat.OpenWorldMap(self.entry.mapID)
+  if not Compat.OpenWorldMap(self.entry.mapID) and Compat.InCombat() then
+    Util.Print(L.MAP_IN_COMBAT)
+  end
   return true
 end
 

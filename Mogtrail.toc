@@ -25,6 +25,7 @@ Data\Catalogue.lua
 Data\Sets\Dungeons.lua
 Data\Sets\ForeverDungeons.lua
 Data\Sets\Raids.lua
+Data\Sets\PvP.lua
 Data\Sets\Crafted.lua
 Data\Sets\World.lua
 Data\Sets\Holidays.lua

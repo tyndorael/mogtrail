@@ -99,8 +99,16 @@ local function onEnteringWorld(_, isInitialLogin, isReloadingUi)
   end
 end
 
+-- The entrance Data/Instances.lua has for an instance name, if any.
+local function shippedEntrance(name)
+  for _, place in pairs(ns.Data.Instances) do
+    if place.entrance and Util.SamePlace(place.name, name) then return place.entrance end
+  end
+end
+
 --- Best-known entrance for an instance key (Data/Instances.lua) or an
---- instance name, or nil: { mapID, x, y, zone, count, ... }.
+--- instance name, or nil: { mapID, x, y, zone, ... }. One the player has
+--- used comes before the one Mogtrail ships with.
 function Entrances:Get(keyOrName)
   if not keyOrName then return nil end
   local place = ns.Data.Instances[keyOrName]
@@ -114,7 +122,7 @@ function Entrances:Get(keyOrName)
       end
     end
   end
-  return best
+  return best or shippedEntrance(name)
 end
 
 --- The entrance of an instance key as a place to navigate to (Waypoints and

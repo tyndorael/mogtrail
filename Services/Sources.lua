@@ -129,7 +129,7 @@ function Sources:Describe(entry)
   elseif entry.kind == "vendor" then
     what = L.SOURCE_VENDOR:format(entry.npc or L.UNKNOWN_VENDOR)
   elseif entry.kind == "quest" then
-    what = L.SOURCE_QUEST:format(entry.quest or "?")
+    what = entry.quest and L.SOURCE_QUEST:format(entry.quest) or L.SOURCE_QUEST_UNKNOWN
   elseif entry.kind == "crafted" then
     local profession = entry.profession or "?"
     if entry.skill then profession = profession .. " " .. entry.skill end

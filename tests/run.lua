@@ -181,11 +181,18 @@ test("the catalogue, instances and themes are consistent", function()
     assert(place.kind == "dungeon" or place.kind == "raid", "instance kind " .. key)
     assert(place.origin == "classic" or place.origin == "forever", "instance origin " .. key)
     assert(place.status == nil or statuses[place.status], "instance status " .. key)
+    local entrance = place.entrance
+    assert(entrance == nil or (entrance.mapID and entrance.x < 1 and entrance.y < 1 and entrance.zone),
+      "entrance " .. key)
     assert(place.opens == nil or place.opens:match("^%d%d%d%d%-%d%d%-%d%d$"), "instance opens date " .. key)
   end
 
-  local seenIDs = {}
+  local seenIDs, seenSets = {}, {}
   for _, outfit in ipairs(ns.Data.Outfits) do
+    for _, setID in ipairs({ outfit.itemSet, unpack(outfit.copies or {}) }) do
+      assert(not seenSets[setID], "item set " .. setID .. " is listed twice")
+      seenSets[setID] = true
+    end
     local id = tostring(outfit.id)
     assert(type(outfit.id) == "string" and not seenIDs[id], "missing or duplicate outfit id " .. id)
     seenIDs[id] = true
@@ -645,10 +652,16 @@ test("a dungeon's entrance is found with or without its The", function()
   for instanceKey, place in pairs(ns.Data.Instances) do
     if place.name == "The Deadmines" then key = instanceKey end
   end
-  eq(ns.Entrances:Get(key) ~= nil, true, "found by its key")
-  eq(ns.Entrances:Get("The Deadmines") ~= nil, true, "and by its zone")
+  local learned = ns.db.entrances.Deadmines.a
+  eq(ns.Entrances:Get(key), learned, "found by its key")
+  eq(ns.Entrances:Get("The Deadmines"), learned, "and by its zone")
   eq(ns.Entrances:Get("Gnomeregan"), nil, "other dungeons have none")
   ns.db.entrances.Deadmines = nil
+
+  local shipped = ns.Data.Instances[key].entrance
+  eq(ns.Entrances:Get(key), shipped, "before walking in: the one Mogtrail ships with")
+  eq(ns.Entrances:Get("Deadmines"), shipped, "by name too")
+  eq(ns.Entrances:GetTarget(key).mapID, 1415, "and it can be navigated to")
 end)
 
 test("opening a dungeon shows its entrance on the map", function()
@@ -1914,6 +1927,8 @@ test("pieces of sets the catalogue lacks are learned as Discovered outfits", fun
 
     Mock.itemSets[16731] = 189
     eq(ItemSets:Observe(16731), false, "sets in the catalogue are not learned again")
+    Mock.itemSets[300004], Mock.equipLocs[300004] = 1778, "INVTYPE_HEAD"
+    eq(ItemSets:Observe(300004), false, "nor are copies of them")
 
     -- No name yet: a placeholder, then the real name once the client has it.
     Mock.itemSets[300010] = 9002

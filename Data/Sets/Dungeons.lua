@@ -237,7 +237,7 @@ end
 -- Pieces:                                  head   shoulder chest  wrist  hands  waist  legs   feet
 Catalogue.Add {
   d2({ id = "d2-heroism", name = "Battlegear of Heroism", class = "WARRIOR", armor = "PLATE",
-       itemSet = 511, themes = { "knight" } },
+       itemSet = 511, copies = { 1778 }, themes = { "knight" } },
      { 21999, 22001, 21997, 21996, 21998, 21994, 22000, 21995 }),
   d2({ id = "d2-soulforge", name = "Soulforge Armor", class = "PALADIN", armor = "PLATE",
        itemSet = 516, themes = { "knight", "holy" } },
@@ -246,23 +246,56 @@ Catalogue.Add {
        itemSet = 519, themes = { "storm" } },
      { 22097, 22101, 22102, 22095, 22099, 22098, 22100, 22096 }),
   d2({ id = "d2-beastmaster", name = "Beastmaster Armor", class = "HUNTER", armor = "MAIL",
-       itemSet = 515, themes = { "ranger", "tribal" } },
+       itemSet = 515, copies = { 1669 }, themes = { "ranger", "tribal" } },
      { 22013, 22016, 22060, 22011, 22015, 22010, 22017, 22061 }),
   d2({ id = "d2-darkmantle", name = "Darkmantle Armor", class = "ROGUE", armor = "LEATHER",
-       itemSet = 512, themes = { "assassin" } },
+       itemSet = 512, copies = { 1676 }, themes = { "assassin" } },
      { 22005, 22008, 22009, 22004, 22006, 22002, 22007, 22003 }),
   d2({ id = "d2-feralheart", name = "Feralheart Raiment", class = "DRUID", armor = "LEATHER",
-       itemSet = 513, themes = { "nature", "tribal" } },
+       itemSet = 513, copies = { 1667 }, themes = { "nature", "tribal" } },
      { 22109, 22112, 22113, 22108, 22110, 22106, 22111, 22107 }),
   d2({ id = "d2-sorcerer", name = "Sorcerer's Regalia", class = "MAGE", armor = "CLOTH",
-       itemSet = 517, themes = { "arcane", "noble" } },
+       itemSet = 517, copies = { 1671 }, themes = { "arcane", "noble" } },
      { 22065, 22068, 22069, 22063, 22066, 22062, 22067, 22064 }),
   d2({ id = "d2-virtuous", name = "Vestments of the Virtuous", class = "PRIEST", armor = "CLOTH",
        itemSet = 514, themes = { "holy", "noble" } },
      { 22080, 22082, 22083, 22079, 22081, 22078, 22085, 22084 }),
   d2({ id = "d2-deathmist", name = "Deathmist Raiment", class = "WARLOCK", armor = "CLOTH",
-       itemSet = 518, themes = { "fel", "undead", "cultist" } },
+       itemSet = 518, copies = { 1681 }, themes = { "fel", "undead", "cultist" } },
      { 22074, 22073, 22075, 22071, 22077, 22070, 22072, 22076 }),
+}
+
+-- The client has a second version of every Dungeon Set 2, and nobody has said
+-- how to get it. Six look the same but for a piece or two (`copies` above);
+-- these three have a look of their own.
+local function d2SecondLook(outfit, pieces)
+  outfit = d2(outfit, pieces)
+  outfit.status = "unannounced"
+  for _, item in ipairs(outfit.items) do item.source = nil end
+  return outfit
+end
+
+Catalogue.Add {
+  d2SecondLook({ id = "d2-soulforge-2", name = "Soulforge Armor (second look)", class = "PALADIN", armor = "PLATE",
+       itemSet = 1673, themes = { "knight", "holy" } },
+     { 226976, 226969, 226973, 226970, 226975, 226971, 226972, 226974 }),
+  d2SecondLook({ id = "d2-virtuous-2", name = "Vestments of the Virtuous (second look)", class = "PRIEST",
+       armor = "CLOTH", itemSet = 1675, themes = { "holy", "noble" } },
+     { 226947, 226955, 226945, 226949, 226950, 226948, 226946, 226952 }),
+  d2SecondLook({ id = "d2-five-thunders-2", name = "The Five Thunders (second look)", class = "SHAMAN",
+       armor = "MAIL", itemSet = 1679, themes = { "storm" } },
+     { 227002, 227003, 227004, 227001, 227006, 227008, 227005, 227007 }),
+}
+
+Catalogue.Add {
+  {
+    id = "dalrends-arms", name = "Dal'Rend's Arms", category = "dungeon", instance = "UBRS", itemSet = 41,
+    themes = {}, tags = { "Swords" },
+    items = {
+      { id = 12940, slot = "MAINHAND", source = boss("Warchief Rend Blackhand", "UBRS") },
+      { id = 12939, slot = "OFFHAND", source = boss("Warchief Rend Blackhand", "UBRS") },
+    },
+  },
 }
 
 --[[

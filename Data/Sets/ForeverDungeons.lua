@@ -2,9 +2,9 @@
   Mogtrail - outfits from the dungeons new in Forever. Schema:
   Data/Catalogue.lua.
 
-  No full set from these dungeons is published yet (Krol'dok Battlegear,
-  Defias Enforcer's Garb, Violet Sorcerer's Vestments and Rotmender's
-  Raiment each have only two known pieces). Until they are, each outfit
+  Four dungeons have a real item set: two pieces from bosses, three from
+  trash (bosses from Wowhead's Forever tooltips, trash from
+  conquestcapped.com and warcraft.wiki.gg, 2026-12-04). Every other outfit
   here is a dungeon's drops of one armor type, one piece per slot, so the
   Places view has something to show for every new dungeon.
 
@@ -25,7 +25,7 @@ local _, ns = ...
 
 local Catalogue = ns.Data.Catalogue
 local Source = Catalogue.Source
-local boss, quest = Source.boss, Source.quest
+local boss, quest, trash = Source.boss, Source.quest, Source.trash
 
 --- One dungeon collection. `pieces` = { { itemID, slot, name, source } }.
 local function collection(outfit, place, pieces)
@@ -75,8 +75,7 @@ Catalogue.Add {
     }),
 
   -- Krol'dok Stronghold (40-45)
-  -- The helmet and chest are pieces of Krol'dok Battlegear (item set 2135,
-  -- learned in game); its other pieces are not published yet.
+  -- The helmet and chest are also in Krol'dok Battlegear (below).
   collection({ id = "kroldok-plate", name = "Krol'dok Warplate", armor = "PLATE", themes = { "tribal" } },
     "KROLDOK", {
       { 275006, "HEAD", "Krol'dok Warplate Helmet", kroldok("Nar'gurk") },
@@ -116,5 +115,45 @@ Catalogue.Add {
       { 280019, "HEAD", "Dinofrill Casque", shapers("Thunderhoof") },
       { 279904, "SHOULDER", "Crystalline Pauldrons", quest("Crystalline Elements") },
       { 280017, "FEET", "Octoclaw Chain Boots", shapers("Venomridge") },
+    }),
+}
+
+-- Item sets
+Catalogue.Add {
+  collection({ id = "rotmender", name = "Rotmender's Raiment", armor = "CLOTH",
+      itemSet = 2133, themes = { "undead" } },
+    "RUINS_LORDAERON", {
+      { 286978, "CHEST", "Rotmender's Garb", trash("RUINS_LORDAERON") },
+      { 286979, "HANDS", "Rotmender's Gloves", trash("RUINS_LORDAERON") },
+      { 286980, "WAIST", "Rotmender's Sash", trash("RUINS_LORDAERON") },
+      { 271207, "LEGS", "Rotmender's Leggings", boss("The Abandoned", "RUINS_LORDAERON") },
+      { 271214, "FEET", "Rotmender's Treads", boss("Rath'mael", "RUINS_LORDAERON") },
+    }),
+  collection({ id = "violet-sorcerer", name = "Violet Sorcerer's Vestments", armor = "CLOTH",
+      itemSet = 2134, themes = { "arcane" } },
+    "DALARAN", {
+      { 273051, "SHOULDER", "Violet Sorcerer's Mantle", boss("Shade of the Archmage", "DALARAN") },
+      { 273044, "CHEST", "Violet Sorcerer's Robes", boss("Arcanic Enigma", "DALARAN") },
+      { 286989, "HANDS", "Violet Sorcerer's Wraps", trash("DALARAN") },
+      { 286988, "LEGS", "Violet Sorcerer's Leggings", trash("DALARAN") },
+      { 286987, "FEET", "Violet Sorcerer's Sandals", trash("DALARAN") },
+    }),
+  collection({ id = "kroldok-battlegear", name = "Krol'dok Battlegear", armor = "PLATE",
+      itemSet = 2135, themes = { "tribal" } },
+    "KROLDOK", {
+      { 275006, "HEAD", "Krol'dok Warplate Helmet", boss("Nar'gurk", "KROLDOK") },
+      { 287014, "SHOULDER", "Krol'dok Warplate Pauldrons", trash("KROLDOK") },
+      { 275005, "CHEST", "Krol'dok Warplate Chest", boss("Nar'gurk", "KROLDOK") },
+      { 287012, "HANDS", "Krol'dok Warplate Gauntlets", trash("KROLDOK") },
+      { 287013, "LEGS", "Krol'dok Warplate Legplates", trash("KROLDOK") },
+    }),
+  collection({ id = "defias-enforcer", name = "Defias Enforcer's Garb", armor = "LEATHER",
+      itemSet = 2136, themes = { "bandit" } },
+    "ALCAZ_PRISON", {
+      { 287019, "HEAD", "Defias Enforcer's Mask", trash("ALCAZ_PRISON") },
+      { 276741, "SHOULDER", "Defias Enforcer's Shoulderpads", boss("The Questioner", "ALCAZ_PRISON") },
+      { 287020, "CHEST", "Defias Enforcer's Chest", trash("ALCAZ_PRISON") },
+      { 276746, "LEGS", "Defias Enforcer's Legguards", boss("Blazeroar", "ALCAZ_PRISON") },
+      { 287021, "FEET", "Defias Enforcer's Prowlers", trash("ALCAZ_PRISON") },
     }),
 }

@@ -65,7 +65,7 @@ Put the printed number in the first line of `Mogtrail.toc` (`## Interface: <numb
 | See it on you | Click an outfit; it is tried on automatically. Click **Try on all** to reset it |
 | Try one piece | Click the piece's row or its checkbox |
 | Know where a piece drops | Read the row's second line, or hover the row for every known source |
-| See where | The small map under the pieces shows where the hovered piece (or the outfit's first known one) comes from, with a pin; for dungeon drops it is the entrance once you have walked in |
+| See where | The small map under the pieces shows where the hovered piece (or the outfit's first known one) comes from, with a pin; for dungeon drops it is the entrance, once you have walked in (a few are known from the start) |
 | Go there | Click the small map, or **Map** on a row (visible once Mogtrail knows coordinates), to set a waypoint |
 | Combine outfits | Tick **Mix & match**, click several outfits or pieces, then **Save look** |
 | Link / dress-up a piece | Shift-click a row to link it in chat; Ctrl-click it to open the Blizzard dressing room |
@@ -98,7 +98,7 @@ Bosses inside dungeons have no world coordinates. Once you have walked into that
 
 ## Adding outfits
 
-Outfits live in `Data/Sets/` (one file per kind: dungeons, raids, crafted, world drops, holidays, suggested looks). The schema is documented in `Data/Catalogue.lua`; places are keys in `Data/Instances.lua`, themes in `Data/Themes.lua` and events in `Data/Events.lua`:
+Outfits live in `Data/Sets/` (one file per kind: dungeons, raids, PvP, crafted, world drops, holidays, suggested looks). The schema is documented in `Data/Catalogue.lua`; places are keys in `Data/Instances.lua`, themes in `Data/Themes.lua` and events in `Data/Events.lua`:
 
 ```lua
 Catalogue.Add {

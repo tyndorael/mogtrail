@@ -667,4 +667,10 @@ Catalogue.Add {
     { 7280,  "LEGS",  "Rugged Leather Pants", LEATHERWORKING },
     { 796,   "FEET",  "Rough Leather Boots", LEATHERWORKING },
   }),
+
+  -- A Forever item set; bosses from Wowhead's Forever tooltips
+  mix({ id = "rider-of-the-plaguelands", name = "Rider of the Plaguelands", itemSet = 2130, themes = { "undead" } }, {
+    { 284100, "BACK",     "Horseman's Unyielding Shroud", boss("Baron Bloodbane") },
+    { 284101, "MAINHAND", "Blade of Senseless Slaughter", boss("Duke Ragereaver") },
+  }),
 }

@@ -1101,3 +1101,17 @@ Catalogue.Add {
     { 20407, "CHEST", "Twilight Cultist Robe" },
   }),
 }
+
+-- Found in game with /mogtrail scan (2026-12-03)
+Catalogue.Add {
+  {
+    id = "blessed-plate", name = "Blessed Plate", category = "world", armor = "PLATE",
+    status = "unannounced", itemSet = 1968, themes = { "knight", "holy" }, tags = {},
+    items = {
+      { id = 250593, slot = "HEAD" }, { id = 250586, slot = "SHOULDER" },
+      { id = 250594, slot = "CHEST" }, { id = 250590, slot = "WRIST" },
+      { id = 250588, slot = "HANDS" }, { id = 250592, slot = "WAIST" },
+      { id = 250591, slot = "LEGS" }, { id = 250587, slot = "FEET" },
+    },
+  },
+}

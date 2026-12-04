@@ -61,7 +61,7 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
 | Folder | Contents |
 |---|---|
 | `Core/` | Init (namespace, modules, events, messages, saved vars), Compat, Util, Commands |
-| `Data/` | `Slots.lua` (slot keys, equipLoc map), `Instances.lua` (dungeons and raids by key), `Themes.lua` (theme registry), `Events.lua` (yearly events and their dates), `Enchants.lua` (weapon glows), `Catalogue.lua` (schema, vocabulary, `Catalogue.Add`, source helpers), `Sets/*.lua` (outfits, data only: Dungeons, ForeverDungeons, Raids, Crafted, World, Holidays, Looks) |
+| `Data/` | `Slots.lua` (slot keys, equipLoc map), `Instances.lua` (dungeons and raids by key), `Themes.lua` (theme registry), `Events.lua` (yearly events and their dates), `Enchants.lua` (weapon glows), `Catalogue.lua` (schema, vocabulary, `Catalogue.Add`, source helpers), `Sets/*.lua` (outfits, data only: Dungeons, ForeverDungeons, Raids, PvP, Crafted, World, Holidays, Looks) |
 | `Services/` | Items (async item cache), Collection, ItemSets (learned item sets), Weapons (the player's own main-hand weapons), Outfits (catalogue, search, favorites, custom outfits), GameEvents (event dates, which outfits belong to each), Sources (learned + declared sources), Entrances (learned dungeon entrances), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
 | `UI/` | Widgets (design tokens, factories), ScrollList (virtualized list), Preview, OutfitRows, BrowseModes, OutfitList, ItemList, SourceMap, Options, MainFrame, MinimapButton, Tooltip |
 | `tests/` | `mock_wow.lua` (fake client), `run.lua` (smoke tests), `setup-lua51.sh` |
@@ -321,7 +321,8 @@ Confirmed in game 2026-11-27: the client names sets (set 189 "Battlegear of
 Valor") and learned set 2135 "Krol'dok Battlegear" (plate) from a helmet link.
 
 **Entrances** (`Services/Entrances.lua`). Forever's encounter journal is
-empty, so entrances are learned: outdoors, the player's position is sampled
+empty, so entrances are learned (a few known ones ship as `entrance` in
+`Data/Instances.lua`, used until the player has walked in): outdoors, the player's position is sampled
 every second (`C_Timer.NewTicker`); on `PLAYER_ENTERING_WORLD` into a
 party/raid instance, a sample under 5 s old becomes an entrance of
 `GetInstanceInfo()`'s name ("Deadmines", while the zone is "The Deadmines":
@@ -364,12 +365,13 @@ Pushing a tag `v<version>` releases through `release.yml` (BigWigs packager,
 Done: outfit browser and filters, preview with mix & match and saved
 custom outfits, collection tracking, source learning, waypoints, tooltips,
 minimap button, options, key binding, slash commands (`/mogtrail`, `/mtrail`).
-Catalogue: Dungeon Set 1 (9 sets) and Dungeon Set 2 (9, quest upgrades) in `Data/Sets/Dungeons.lua`; Hyjal Tier 1 (14 sets, no druid yet, bosses unknown until the raid opens 2026-12-09) in `Data/Sets/Raids.lua`. Validate (2026-11-27): all 144 D1 and D2 pieces match IDs, slots and item sets; all 84 Hyjal pieces are not in the client yet (raid opens 2026-12-09; Wowhead item pages 404 too), so validate counts them as `notReleased` and the pieces pane says "Not in the game yet". Re-run validate after the raid opens.
+Catalogue: Dungeon Set 1 (9 sets) and Dungeon Set 2 (9, quest upgrades) in `Data/Sets/Dungeons.lua`; Hyjal Tier 1 (18 sets, bosses unknown until the raid opens 2026-12-09) in `Data/Sets/Raids.lua`. Validate (2026-11-27): all 144 D1 and D2 pieces match IDs, slots and item sets; all 84 Hyjal pieces are not in the client yet (raid opens 2026-12-09; Wowhead item pages 404 too), so validate counts them as `notReleased` and the pieces pane says "Not in the game yet". Re-run validate after the raid opens.
 Batch 2 (validated in game 2026-11-27: every piece exists; Black Dragonscale Boots dropped as not in their item set; the sash name fixed to the client spelling): 9 classic dungeon sets for any class of an armor type (Deadmines, Wailing Caverns, Scarlet Monastery, BRD, Ironweave, four Scholomance sets), 8 classic crafted sets in `Data/Sets/Crafted.lua`, and 5 suggested looks in `Data/Sets/Looks.lua` (beach, pirate, noble, Winter Veil, commoner). Look pieces carry `name`; validate compares it with the client's name on English clients. Themes with no outfit yet: autumn, spooky, desert.
-Batch 3 (validated in game 2026-11-27, no problems): `Data/Sets/ForeverDungeons.lua` groups each new Forever dungeon's drops into one outfit per armor type (Hall of Thanes, Excavation Site, Krol'dok, Blackmaw Hold, Shaper's Terrace; 10 outfits, every piece named for validate). The guides listed some plate as mail; validate's armor check found 9 such pieces and the outfits were regrouped by the client's armor types (Alcaz Prison has no outfit with 3 pieces of one type). No full set from the new dungeons is published yet. No verified classic items found for autumn, spooky or desert looks.
+Batch 3 (validated in game 2026-11-27, no problems): `Data/Sets/ForeverDungeons.lua` groups each new Forever dungeon's drops into one outfit per armor type (Hall of Thanes, Excavation Site, Krol'dok, Blackmaw Hold, Shaper's Terrace; 10 outfits, every piece named for validate). The guides listed some plate as mail; validate's armor check found 9 such pieces and the outfits were regrouped by the client's armor types (Alcaz Prison has no outfit with 3 pieces of one type). No verified classic items found for autumn, spooky or desert looks.
 Batch 4 (2026-12-03, validated in game the same day with batch 5): 11 new themes (jungle, romance, wizard, bandit, barbarian, explorer, tinker, cultist, shadow, frost, earth; every theme now has outfits, so the tests add an unused `emptytest` theme for empty states). `Data/Sets/World.lua`: 97 classic world-drop green families ("Silksand", "Bonecaster's"...; one piece per slot, `category = "world"`) plus Twilight Trappings (set 492). `Data/Sets/Crafted.lua`: 41 crafted families (Shadoweave, Turtle Scale, Ornate Mithril...), Stormcloth Regalia (set 1972, new in Forever), Garb of Thero-shan (221) and the five Zul'Gurub crafted sets (`status = "unannounced"`). `Data/Sets/Holidays.lua`: Lunar Festival dresses and suits, Winter Veil looks. `Looks.lua`: 31 more mixed looks. `Dungeons.lua`: The Postmaster (81). Every piece's ID, name, slot and armor type came from Wowhead's Forever tooltip endpoint (`https://nether.wowhead.com/forever/tooltip/item/<id>`, JSON with `name` and tooltip HTML holding slot, armor type, item set and "Dropped by"); a scan of IDs 1-24500 found 16715 items. Sources not confirmed were left out (the addon learns them). The endpoint for `classic` works too; Wowhead's search pages answer 403 to scripts.
 Batch 5 (2026-12-03, same source): 21 more looks in `Looks.lua` for the thinnest themes (7 tinker, mostly Gnomeregan and Fineous Darkvire; 7 cultist; 7 frost, mostly Ras Frostwhisper and Amnennar), and theme tags on existing sets: Dreadmist, Deathmist, Demonheart and Felcloth are also cultist, Magister's Regalia also frost. Now tinker 11, cultist 16, frost 13 outfits. Validate (2026-12-03, 272 outfits, 1634 pieces): only two pieces had no transmog appearance (Pirate's Eye Patch 19986, a fishing prize; Exotic Silk Dress 7066, common quality); they were swapped for Swashbuckler's Eyepatch and Wizardweave Robe. Wowhead's tooltip does not say whether an item has an appearance, so only validate catches this.
 Batch 6 (2026-12-03, same source; validate the same day: 299 outfits, 1757 pieces, no problems): 27 more looks in `Looks.lua` so every theme has at least 12 outfits: fel (Dire Maul demons, Arugal), pirate, beach, summer, storm, earth (Maraudon, Uldaman, BRD), autumn and one more tinker; Burning Blade Invoker is also fel.
+Batch 7 (2026-12-04; validate the same day: 426 outfits, 2424 pieces, no problems, 108 Hyjal pieces not in the game yet, 115 not loaded so their item set was not checked): the sets one player had learned with `/mogtrail scan`, so nobody has to scan for them. 127 new outfits: PvP (`Data/Sets/PvP.lua`, 76), Zul'Gurub, Ahn'Qiraj and Naxxramas (36, "unannounced"), the druid Hyjal sets, the four item sets of the new dungeons and a few others. `copies` lists item sets that look the same and cannot be got (as far as anyone has said), so they are neither listed nor learned. Six sets with one transmog piece each were left out (65, 533-536, 2132). The client's own tables answer most questions: `https://wago.tools/db2/<table>/csv?build=1.60.1.71139` with `ItemSet` (members), `Item` (slot, armor), `ItemModifiedAppearance` + `ItemAppearance` (whether a piece has a look, and which pieces share it).
 
 **First live run (2026-11-27, `/mogtrail probe` + `validate`)** on client
 1.60.1 build 71139:
@@ -384,7 +386,7 @@ Batch 6 (2026-12-03, same source; validate the same day: 299 outfits, 1757 piece
   in-window source map is feasible.
 - `C_EncounterJournal` and the `EJ_*` functions exist, but a second run
   found 0 journal instances and 0 dungeon entrances (from Zephras Isle), so
-  `Data/Instances.lua` still has no coordinates.
+  coordinates have to be learned by walking in.
 - All 9 Dungeon Set 1 item set IDs (181-189) match the client.
 - All 9 events Mogtrail registers exist; tooltips use
   `TooltipDataProcessor` post-calls.
@@ -407,7 +409,7 @@ Seen working in game 2026-12-04: vendor prices, the clean-up of saved data
 Waiting on the user, before a public release: CurseForge and Wago projects (IDs
 in the `.toc`, tokens in the repository's secrets), whether the personal email
 in the commits may become public, and `/mogtrail validate` once Hyjal opens
-(2026-12-09; 84 pieces are not in the client yet).
+(2026-12-09; 108 pieces are not in the client yet).
 
 Smaller known issues, not fixed:
 - The trash label is now "Trash drop"; the declared Tier 0 bracers/belts lost

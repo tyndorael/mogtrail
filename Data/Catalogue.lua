@@ -13,6 +13,8 @@
     itemSet  = 189,                    -- optional: the game's item set ID
                                        -- (wowhead.com/forever/item-set=189);
                                        -- /mogtrail validate checks it
+    copies   = { 1778 },               -- optional: item sets that look the same
+                                       -- and are not listed on their own
     instance = "HYJAL",                -- optional: the one place it all comes
                                        -- from (key in Data/Instances.lua)
     status   = "unannounced",          -- optional, see STATUSES; otherwise

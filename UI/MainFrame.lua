@@ -347,6 +347,8 @@ function MainFrame:Show()
   self.frame:Show()
   -- Refresh in case collection or sources changed while closed.
   UI.OutfitList:Refresh(true)
+  -- Nothing selected (a filter or mode let it go): the first one listed.
+  if not UI.OutfitList.selectedID then UI.OutfitList:SelectInitial() end
   UI.ItemList:Refresh(true)
   self:UpdateProgress()
 end

@@ -223,18 +223,49 @@ local function classCanWear(itemID, classArmor)
   return armor == nil or classArmor == nil or armor == classArmor
 end
 
---- Outfits of one armor type need the class's type; mixed looks need at
---- least one piece the class can wear, or no armor pieces at all.
+-- Slots with no armor type: every class wears them.
+local NO_ARMOR_SLOT = { BACK = true, SHIRT = true, TABARD = true, MAINHAND = true, OFFHAND = true, RANGED = true }
+
+--- Armor type of one piece: "CLOTH".."PLATE", false when it has none
+--- (cloaks, shirts, tabards, weapons), or the outfit's type when the client
+--- does not know the item (raids not out yet); nil when nobody can tell.
+local function pieceArmor(item, outfitArmor)
+  if NO_ARMOR_SLOT[item.slot] then return false end
+  local armor = ns.Compat.GetArmorType(item.id)
+  if armor then return armor end
+  if ns.Compat.IsItemKnown(item.id) then return false end
+  return outfitArmor
+end
+
+--- The armor filter: an outfit of one type needs that type; a mixed look
+--- needs at least one piece of it and none of another, so choosing plate
+--- never shows cloth.
+local function matchesArmor(outfit, armor)
+  if outfit.armor then return outfit.armor == armor end
+  local any = false
+  for _, item in ipairs(outfit.items) do
+    local itemArmor = pieceArmor(item, nil)
+    if itemArmor == armor then
+      any = true
+    elseif itemArmor ~= false then
+      return false -- another type, or one nobody can tell
+    end
+  end
+  return any
+end
+
+--- My class: an outfit of one armor type needs the class's type; a mixed
+--- look must have no piece of another type, as the class could not
+--- transmog it (cloaks, shirts, tabards, weapons and pieces nobody can
+--- tell pass).
 local function suitsClassArmor(outfit, classArmor)
   if not classArmor then return true end
   if outfit.armor then return outfit.armor == classArmor end
-  local anyArmor = false
   for _, item in ipairs(outfit.items) do
-    local armor = ns.Compat.GetArmorType(item.id)
-    if armor == classArmor then return true end
-    anyArmor = anyArmor or armor ~= nil
+    local armor = pieceArmor(item, nil)
+    if armor and armor ~= classArmor then return false end
   end
-  return not anyArmor
+  return true
 end
 
 local function passesFilters(outfit, filters, playerClass)
@@ -262,7 +293,7 @@ local function passesFilters(outfit, filters, playerClass)
   if filters.noLooks and (outfit.category or "look") == "look" then
     return false
   end
-  if filters.armor and outfit.armor ~= filters.armor then
+  if filters.armor and not matchesArmor(outfit, filters.armor) then
     return false
   end
   if filters.theme and not Outfits:HasTheme(outfit, filters.theme) then
@@ -348,12 +379,14 @@ end
 
 --- Unique pieces (by item ID) for `slot` (nil: every slot) from outfits
 --- passing `filters`. The `missing` filter applies to each piece rather
---- than to the whole outfit, and so does myClass's armor type (a mixed
---- look's leather boots are not a mage's). Entries: { id, slot, outfit, armor }.
+--- than to the whole outfit, and so do the armor filter and myClass's armor
+--- type (a mixed look's leather boots are not a mage's, and a plate set's
+--- cloak is no plate). Entries: { id, slot, outfit, armor } (armor: the
+--- piece's own type, nil for none).
 local function collectPieces(slot, filters)
   local outfitFilters = {}
   for key, value in pairs(filters) do outfitFilters[key] = value end
-  outfitFilters.missing = nil
+  outfitFilters.missing, outfitFilters.armor = nil, nil
   local onlyMissing = filters.missing and ns.Collection:IsTrackingSupported()
   local classArmor = filters.myClass and ns.Data.Slots.CLASS_ARMOR[Util.PlayerClass() or ""]
 
@@ -362,9 +395,11 @@ local function collectPieces(slot, filters)
     for _, item in ipairs(outfit.items) do
       if (slot == nil or item.slot == slot) and not seen[item.id] then
         seen[item.id] = true
+        local armor = pieceArmor(item, outfit.armor)
         if (not onlyMissing or not ns.Collection:IsCollected(item.id))
-            and (not classArmor or classCanWear(item.id, classArmor)) then
-          pieces[#pieces + 1] = { id = item.id, slot = item.slot, outfit = outfit, armor = outfit.armor }
+            and (not classArmor or classCanWear(item.id, classArmor))
+            and (not filters.armor or armor == false or armor == filters.armor) then
+          pieces[#pieces + 1] = { id = item.id, slot = item.slot, outfit = outfit, armor = armor or nil }
         end
       end
     end

@@ -375,7 +375,7 @@ test("my class hides armor the class cannot transmog", function()
     eq(shown["world-archer"], nil, "no leather world sets")
     eq(shown["world-alabaster"], nil, "no plate world sets")
     eq(shown["look-icebound-warden"], nil, "a look with no cloth piece is hidden")
-    eq(shown["look-coldbringer"], true, "a look with a cloth piece stays")
+    eq(shown["look-coldbringer"], nil, "a cloth robe does not let its plate helm through")
 
     local heads = ids(ns.Outfits:Pieces("", { slot = "HEAD", myClass = true }))
     eq(heads[10763], nil, "its plate helm is not a mage's piece")
@@ -2330,6 +2330,127 @@ test("rotate buttons turn the model a step, and keep turning while held", functi
   preview.rotateLeft:RunScript("OnMouseUp", "LeftButton")
   eq(preview.facing < stopped, true, "left turns back")
   preview:ResetView()
+end)
+
+-- Reviewed 2026-12-06: the armor chip on Plate still listed looks with
+-- cloth, and the client files cloaks as cloth.
+test("a cloak is no cloth, and the armor filter never shows another type", function()
+  local Outfits, Compat = ns.Outfits, ns.Compat
+  local plate, mixed, cloth
+  local ok, err = pcall(function()
+    Mock.itemArmor[910001], Mock.itemArmor[910002] = 4, 4
+    Mock.itemArmor[910003], Mock.equipLocs[910003] = 1, "INVTYPE_CLOAK"
+    Mock.itemArmor[910011], Mock.itemArmor[910012] = 4, 1
+    plate = Outfits:SaveCustom("Plate look", { HEAD = 910001, CHEST = 910002, BACK = 910003 })
+    mixed = Outfits:SaveCustom("Mixed look", { HEAD = 910011, CHEST = 910012 })
+    cloth = Outfits:SaveCustom("Cloth look", { CHEST = 910012, BACK = 910003 })
+    plate.class, mixed.class, cloth.class = nil, nil, nil -- saved by a warrior; any class here
+    local function ids(list)
+      local set = {}
+      for _, entry in ipairs(list) do set[entry.id] = true end
+      return set
+    end
+
+    eq(Compat.GetArmorType(910003), nil, "a cloak has no armor type")
+    eq(Compat.GetArmorType(910001), "PLATE", "a plate helm has")
+
+    local platePick = ids(Outfits:Query("", { custom = true, armor = "PLATE" }))
+    eq(platePick[plate.id], true, "all plate (and a cloak): plate")
+    eq(platePick[mixed.id], nil, "plate and cloth: not plate")
+    local clothPick = ids(Outfits:Query("", { custom = true, armor = "CLOTH" }))
+    eq(clothPick[plate.id], nil, "its cloak does not make it cloth")
+    eq(clothPick[mixed.id], nil, "nor is the mixed look cloth")
+
+    Mock.playerClass = "MAGE"
+    local mage = ids(Outfits:Query("", { custom = true, myClass = true }))
+    eq(mage[plate.id], nil, "a plate look with a cloak is not a mage's")
+    eq(mage[mixed.id], nil, "nor one with a plate helm over a cloth robe")
+    eq(mage[cloth.id], true, "a cloth robe and a cloak are")
+    Mock.playerClass = "WARRIOR"
+
+    local cloaks = ids(Outfits:Pieces("", { slot = "BACK", armor = "CLOTH" }))
+    eq(cloaks[910003], true, "cloaks pass any armor type")
+    eq(Outfits:Pieces("", { slot = "BACK", armor = "PLATE" })[1].armor, nil, "and are labelled with none")
+    local plateHeads = ids(Outfits:Pieces("", { slot = "HEAD", armor = "PLATE" }))
+    eq(plateHeads[910011], true, "a mixed look's plate helm is a plate piece")
+    eq(ids(Outfits:Pieces("", { slot = "HEAD", armor = "CLOTH" }))[910011], nil, "and not a cloth one")
+    eq(ids(Outfits:Pieces("", { slot = "CHEST", armor = "CLOTH" }))[910012], true, "its robe is")
+  end)
+  Mock.playerClass = "WARRIOR"
+  if plate then Outfits:DeleteCustom(plate.id) end
+  if mixed then Outfits:DeleteCustom(mixed.id) end
+  if cloth then Outfits:DeleteCustom(cloth.id) end
+  wipe(Mock.itemArmor)
+  Mock.equipLocs[910003] = nil
+  assert(ok, err)
+end)
+
+test("the pieces pane and preview only show an outfit the list shows", function()
+  local list, items, preview, MainFrame = ns.UI.OutfitList, ns.UI.ItemList, ns.UI.Preview, ns.UI.MainFrame
+  local Dialog = ns.UI.Dialog
+  local ok, err = pcall(function()
+    MainFrame:Show()
+    ns.db.ui.mixMode = false
+    ns.db.ui.browse.theme = nil
+    list:SetMode("sets")
+    list:ClearFilters()
+
+    list:Select("d1-valor") -- plate
+    eq(items.outfit.id, "d1-valor", "pieces pane shows it")
+    list:CycleArmor() -- cloth
+    eq(list.selectedID, nil, "a cloth filter lets the plate set go")
+    eq(items.outfit, nil, "the pieces pane too")
+    eq(preview:IsEmpty(), true, "and the preview")
+    eq(preview.title:GetText(), "", "no title left")
+    list:CycleArmor(true)
+
+    ns.db.ui.mixMode = true
+    list:Select("d1-valor")
+    list:CycleArmor()
+    eq(list.selectedID, nil, "with Mix & match the selection goes too...")
+    eq(preview:GetSlots().HEAD, 16731, "...but the pieces stay on")
+    list:CycleArmor(true)
+    ns.db.ui.mixMode = false
+
+    list:Select("d1-valor")
+    list:ToggleGroup("sets:dungeon")
+    eq(list.selectedID, "d1-valor", "folding its group keeps it")
+    list:ToggleGroup("sets:dungeon")
+    list:SetMode("themes")
+    eq(list.selectedID, nil, "theme tiles list no outfit: nothing selected")
+    eq(items.outfit, nil, "and the pieces pane is empty")
+
+    list:SetMode("pieces")
+    list:Open("HEAD")
+    list:TogglePiece(list.pieces[1])
+    eq(preview:IsEmpty(), false, "a piece on")
+    list:SetMode("sets")
+    eq(preview:IsEmpty(), true, "leaving Pieces takes it off")
+    ns.db.ui.browse.slot = nil
+
+    MainFrame:Hide()
+    MainFrame:Show()
+    eq(list.selectedID ~= nil, true, "reopening selects the first listed")
+
+    -- Saving a look the filters would hide in Mine turns them off.
+    list:CycleArmor() -- cloth: the plate look would be hidden
+    list:Select("d1-valor")
+    ns.UI.ItemList:PromptSave()
+    Dialog.frame.input:SetText("Hidden by filters")
+    Dialog.frame.input:RunScript("OnEnterPressed")
+    local custom = ns.db.customOutfits[1]
+    eq(custom.name, "Hidden by filters", "saved")
+    eq(ns.db.ui.browse.mode, "mine", "shown under Mine")
+    eq(ns.db.ui.filters.armor, nil, "the armor filter went off")
+    eq(list.selectedID, custom.id, "selected")
+    eq(items.outfit.id, custom.id, "in the pieces pane")
+    ns.Outfits:DeleteCustom(custom.id)
+  end)
+  ns.db.ui.mixMode = false
+  list:ClearFilters()
+  list:SetMode("sets")
+  MainFrame:Hide()
+  assert(ok, err)
 end)
 
 -- Runs last, once every file has loaded and the window and minimap button exist.

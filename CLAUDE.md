@@ -161,9 +161,26 @@ available now (`hideUnavailable`), armor (cycle button, right-click resets).
 My class also hides armor the class cannot transmog (`Slots.CLASS_ARMOR`:
 one type per class, as on the modern client; seen in game 2026-12-03, a
 mage was shown leather and plate): an outfit with `armor` needs that type,
-a mixed look needs one piece of it (or no armor pieces), and in pieces mode
+a mixed look may have no piece of another type (strict since 2026-12-06,
+asked by the user; before, one piece of the class's type was enough), and in pieces mode
 each piece is checked by `Compat.GetArmorType` (cloaks, shirts, tabards pass).
 Not yet confirmed that Forever restricts transmog by armor type this way.
+The Armor chip is strict (2026-12-06, the user asked that choosing one type
+never shows another): an outfit with `armor` needs that type, a mixed look
+needs a piece of it and none of another (`matchesArmor`), and in pieces mode
+it applies per piece (`pieceArmor`: cloaks, shirts, tabards and weapons pass
+any type; an item the client does not know takes its outfit's type). The
+client files cloaks as cloth, so `Compat.GetArmorType` returns nil for
+`INVTYPE_CLOAK` (before, a cloak made a plate look a mage's).
+**The selection follows the list** (2026-12-06): when a filter, search or
+mode leaves the selected outfit out of `self.results`, `DropUnlistedSelection`
+lets it go and empties the pieces pane and the preview (Mix & match keeps
+the pieces on); a folded group still counts as listed. Tile views, Pieces
+and Enchants list no outfits, so nothing is selected there. Leaving Pieces
+takes its pieces off, as entering does. Opening the window with nothing
+selected selects the first listed outfit; `SelectInitial` no longer falls
+back to one that is not listed. Saving a look the filters would hide in
+Mine turns them off (`Reveal`).
 In places mode `ItemList:SetPlaceFocus` dims pieces not from that place
 (`Sources:ComesFrom`). Saving a look switches to Mine (`Reveal`).
 The count top right adds "· N hidden" in lists (not tiles): the same query
@@ -433,10 +450,25 @@ Still unverified, most important first:
 Seen working in game 2026-12-04: vendor prices, the clean-up of saved data
 (version 2), and the entrance on the map when a dungeon is opened in Places.
 
+The author is published as **Tyndorael** (`.toc`, `LICENSE`, store pages):
+the user's real name and email must not appear in any shipped or public file
+(decided 2026-12-06). The commits still carry them: rewriting the history was
+offered and declined for now (2026-12-06); bring it up again only if the GitHub
+repo is about to go public.
+
+Release prep (2026-12-06): BigWigs packager v2.7.0 maps interface `16xxx` to
+WoW Forever and uploads to CurseForge (game type 88568) and Wago (patch
+1.60.1, checked against `addons.wago.io/api/data/game`); WoWInterface has no
+Forever category and is skipped. The zip is `Mogtrail-v<version>-forever.zip`.
+`CHANGELOG.md` has one `0.1.0` section (nothing was released before). The
+texts and steps for the project pages are in `docs/STORE.md`.
+
 Waiting on the user, before a public release: CurseForge and Wago projects (IDs
-in the `.toc`, tokens in the repository's secrets), whether the personal email
-in the commits may become public, and `/mogtrail validate` once Hyjal opens
-(2026-12-09; 108 pieces are not in the client yet).
+in the `.toc`, tokens in the repository's secrets), screenshots for both pages,
+and `/mogtrail validate` once Hyjal opens
+(2026-12-09; 108 pieces are not in the client yet). The Telar look, Events and
+Enchants views have not been fully seen in game: check them after a game
+restart before tagging.
 
 Smaller known issues, not fixed:
 - The trash label is now "Trash drop"; the declared Tier 0 bracers/belts lost

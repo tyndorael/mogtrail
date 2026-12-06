@@ -96,12 +96,20 @@ function Compat.GetItemSetName(setID)
 end
 
 --- "CLOTH", "LEATHER", "MAIL" or "PLATE" for an armor item, else nil.
+--- Cloaks are nil too: the client files them as cloth, but every class
+--- wears them.
 local ARMOR_BY_SUBCLASS = { [1] = "CLOTH", [2] = "LEATHER", [3] = "MAIL", [4] = "PLATE" }
 local ARMOR_CLASS_ID = 4
 function Compat.GetArmorType(itemID)
-  local _, _, _, _, _, classID, subclassID = Compat.GetItemInfoInstant(itemID)
-  if classID ~= ARMOR_CLASS_ID then return nil end
+  local _, _, _, equipLoc, _, classID, subclassID = Compat.GetItemInfoInstant(itemID)
+  if classID ~= ARMOR_CLASS_ID or equipLoc == "INVTYPE_CLOAK" then return nil end
   return ARMOR_BY_SUBCLASS[subclassID]
+end
+
+--- True when the client knows the item locally (GetItemInfoInstant).
+function Compat.IsItemKnown(itemID)
+  local _, _, _, _, _, classID = Compat.GetItemInfoInstant(itemID)
+  return classID ~= nil
 end
 
 --- True when the client has the transmog sets API (wardrobe Sets tab).

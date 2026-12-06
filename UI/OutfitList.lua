@@ -187,11 +187,12 @@ end
 
 function OutfitList:SetMode(modeKey)
   if not MODE_BY_KEY[modeKey] then return end
-  local entering = modeKey == "pieces" and ns.db.ui.browse.mode ~= "pieces"
+  local from = ns.db.ui.browse.mode
   ns.db.ui.browse.mode = modeKey
   self.choosing = false
-  -- Pieces starts from a bare character (Mix & match keeps what is on).
-  if entering and not ns.db.ui.mixMode and UI.Preview.model then
+  -- Pieces starts from a bare character and leaves none of its pieces on
+  -- (Mix & match keeps what is on).
+  if (modeKey == "pieces") ~= (from == "pieces") and not ns.db.ui.mixMode and UI.Preview.model then
     UI.Preview:SetOutfit({})
   end
   self:ClearSearch()
@@ -312,14 +313,19 @@ function OutfitList:Activate(entry)
   if entry then ACTIVATE[entry.kind](self, entry) end
 end
 
---- Turns every filter off; also clears the search unless `keepSearch`.
-function OutfitList:ClearFilters(keepSearch)
+--- Turns every filter off and unticks the chips; the caller refreshes.
+function OutfitList:ResetFilters()
   local filters = ns.db.ui.filters
   for key, check in pairs(self.filterChecks) do
     filters[key] = false
     check:SetChecked(false)
   end
   filters.armor = nil
+end
+
+--- Turns every filter off; also clears the search unless `keepSearch`.
+function OutfitList:ClearFilters(keepSearch)
+  self:ResetFilters()
   if not keepSearch then
     self:ClearSearch()
   end
@@ -381,6 +387,7 @@ function OutfitList:Refresh(keepScroll)
   MODE_BY_KEY[browse.mode].build(view, browse, self)
 
   self.entries, self.results, self.pieces = view.entries, view.results, view.pieces
+  self:DropUnlistedSelection()
   self:SetEmpty(view.empty)
   self.list:SetData(view.entries, keepScroll)
   local hidden = math.max(0, view.hidden)
@@ -427,18 +434,49 @@ function OutfitList:Select(outfitID)
   ns:Fire("OUTFIT_SELECTED", ns.Outfits:Get(outfitID))
 end
 
---- Shows a saved outfit where it lives (Mine) and selects it.
+--- The pieces pane and the preview show only an outfit the list shows: when
+--- a filter, search or mode hides the selected one, it is let go, and the
+--- preview takes it off (Mix & match keeps what is on). A folded group
+--- still lists its outfits.
+function OutfitList:DropUnlistedSelection()
+  local selected = self.selectedID
+  if not selected then return end
+  for _, outfit in ipairs(self.results) do
+    if outfit.id == selected then return end
+  end
+  self.selectedID = nil
+  if not ns.db.ui.mixMode and UI.Preview.model then UI.Preview:SetOutfit({}) end
+  ns:Fire("OUTFIT_SELECTED", nil)
+end
+
+--- Shows a saved outfit where it lives (Mine) and selects it. Filters that
+--- would hide it there go off, as it was just made to be seen.
 function OutfitList:Reveal(outfitID)
   local outfit = ns.Outfits:Get(outfitID)
-  if outfit and outfit.custom and ns.db.ui.browse.mode ~= "mine" then
-    self:SetMode("mine")
+  if outfit and outfit.custom then
+    local saved = ns.db.ui.filters
+    local inMine = ns.Outfits:Query("", {
+      mine = true, myClass = saved.myClass, missing = saved.missing,
+      hideUnavailable = saved.hideUnavailable, armor = saved.armor,
+    })
+    local listed = false
+    for _, shown in ipairs(inMine) do listed = listed or shown.id == outfitID end
+    if not listed then self:ResetFilters() end
+    self.selectedID = outfitID -- listed in Mine: the switch keeps it on
+    if ns.db.ui.browse.mode ~= "mine" then
+      self:SetMode("mine")
+    else
+      self:ClearSearch()
+      self:SyncControls()
+      self:Refresh()
+    end
   end
   self:Select(outfitID)
 end
 
 --- Selects the saved outfit if it is listed, else the first one listed
---- (top of the list, not first by name), else keeps showing the saved one,
---- so the window never opens blank.
+--- (top of the list, not first by name), else nothing: the pieces pane
+--- never shows an outfit the list does not.
 function OutfitList:SelectInitial()
   local wanted = ns.db.ui.lastOutfitID
   local firstShown
@@ -454,9 +492,9 @@ function OutfitList:SelectInitial()
   local first = firstShown or (self.results and self.results[1])
   if first then
     self:Select(first.id)
-  elseif ns.Outfits:Get(wanted) then
-    self:Select(wanted)
   else
+    self.selectedID = nil
+    self.list:Render()
     ns:Fire("OUTFIT_SELECTED", nil)
   end
 end

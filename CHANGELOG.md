@@ -3,6 +3,7 @@
 ## Unreleased
 
 - New look, "Telar": deep plum panels, saffron for what is selected, teal for what you have, rounded panes and pill-shaped controls. Browse modes are tabs at the top, so the lists are wider. Filters are chips. Collection progress is a ring in the header.
+- New status icons (collected, in your bags, missing, upcoming, not announced) round rotate buttons in the preview and a new back arrow in the lists. Each status has its own shape as well as its own colour.
 - Mogtrail now ships its own fonts, Outfit and Nunito (SIL Open Font License). Korean, Chinese and Russian clients keep the game fonts.
 
 ## 0.1.0

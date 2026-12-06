@@ -64,7 +64,7 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
 | `Data/` | `Slots.lua` (slot keys, equipLoc map), `Instances.lua` (dungeons and raids by key), `Themes.lua` (theme registry), `Events.lua` (yearly events and their dates), `Enchants.lua` (weapon glows), `Catalogue.lua` (schema, vocabulary, `Catalogue.Add`, source helpers), `Sets/*.lua` (outfits, data only: Dungeons, ForeverDungeons, Raids, PvP, Crafted, World, Holidays, Looks) |
 | `Services/` | Items (async item cache), Collection, ItemSets (learned item sets), Weapons (the player's own main-hand weapons), Outfits (catalogue, search, favorites, custom outfits), GameEvents (event dates, which outfits belong to each), Sources (learned + declared sources), Entrances (learned dungeon entrances), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
 | `UI/` | Widgets (design tokens, factories), ScrollList (virtualized list), Preview, OutfitRows, BrowseModes, OutfitList, ItemList, SourceMap, Options, MainFrame, MinimapButton, Tooltip |
-| `Media/` | `Fonts/` (Outfit, Nunito, OFL licences), `Textures/` (`Circle.tga` for rounded shapes and dots, `Weave.tga` for the header band) |
+| `Media/` | `Fonts/` (Outfit, Nunito, OFL licences), `Textures/` (`Circle.tga` for rounded shapes and dots, `Weave.tga` for the header band, `Status*.tga` status icons, `Rotate.tga` the preview arrow, `Back.tga` the back row) |
 | `tests/` | `mock_wow.lua` (fake client), `run.lua` (smoke tests), `setup-lua51.sh` |
 
 ## Architecture decisions
@@ -229,10 +229,15 @@ static TTFs in `Media/Fonts` with their OFL licences, set with
 names callers pass as a type scale (`TEXT_STYLES`). Korean, Chinese and
 Russian clients keep the game fonts (`UI.OWN_FONTS`), as Outfit has no
 glyphs for them. Nunito Sans (in the mockup) has no static files, and WoW
-does not load variable fonts. Rounded shapes: `UI.CreateShape` draws
+does not load variable fonts. In game, text set once in these fonts can
+stay blank (2026-12-05, after `/reload`: most button labels), so
+`UI.SetFont` keeps every font string it styles, the fonts are used once
+at load, and the window, Options and the dialog set all that text again
+when they show (`UI.RepaintOnShow` → `UI.RepaintText`). Rounded shapes: `UI.CreateShape` draws
 seven textures from `Media/Textures/Circle.tga` (quarters as corners,
 bands between); with `edge`, an opaque fill over an edge layer. TGAs are
-made by a Node script (64×64 disc, 64×4 weave); keep power-of-two sizes.
+made by a Node script (64×64 disc, 64×4 weave, 32×32 icons); keep
+power-of-two sizes.
 Controls: `UI.CreateButton` (pill, `"primary"` style saffron, width
 `"auto"` follows the label), `UI.CreateTab` / `UI.SetTabSelected`,
 `UI.CreateChip` (filter toggle answering like a checkbox, wraps
@@ -240,7 +245,12 @@ Controls: `UI.CreateButton` (pill, `"primary"` style saffron, width
 / `CreateCheckbox` (rounded box, the game's tick), `UI.CreateInput`,
 `UI.CreateCloseButton` (round, X from two rotated lines, `UI.DrawCross`),
 `UI.CreateRing`, `UI.CreateIcon(parent, size, round)` (masked to a
-disc). Status icons and tooltips stay the game's. Not yet seen in game;
+disc). Status icons are our own (`UI.ICONS.collected` teal disc with a
+tick, `owned` rose ring with a dot, `missing` empty ring, `upcoming`
+saffron clock, `unannounced` ring with a dash): colours are baked in,
+as they also show inline (`|T...|t`), and shape differs as well as colour.
+The rotate buttons are round with `Rotate.tga` (white, tinted; mirrored
+for right). The back row's icon is `Back.tga` (saffron arrow). Tooltips and Diagnostics' chat icons stay the game's. Not yet seen in game;
 new media files load only after a game restart, not `/reload`.
 
 **Dialog** (`UI.Dialog` in `UI/Widgets.lua`). One modal for save look,

@@ -130,6 +130,11 @@ local function checkTexturePath(path)
 end
 function FrameMethods:SetTexture(path) checkTexturePath(path) self._texture = path end
 function FrameMethods:GetTexture() return self._texture end
+function FrameMethods:SetVertexColor(r, g, b, a) self._vertex = { r, g, b, a or 1 } end
+function FrameMethods:GetVertexColor()
+  local color = self._vertex or { 1, 1, 1, 1 }
+  return color[1], color[2], color[3], color[4]
+end
 function FrameMethods:SetNormalTexture(path) checkTexturePath(path) end
 function FrameMethods:SetCheckedTexture(path) checkTexturePath(path) end
 

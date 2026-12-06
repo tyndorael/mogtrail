@@ -2219,7 +2219,7 @@ test("Telar widgets: filter chips, rounded shapes and shipped media", function()
     if handle then handle:close() end
     return handle ~= nil
   end
-  for _, key in ipairs({ "circle", "weave" }) do
+  for _, key in ipairs({ "circle", "weave", "collected", "owned", "missing", "upcoming", "unannounced", "rotate", "back" }) do
     eq(shipped(UI.ICONS[key]), true, "texture " .. key)
   end
   for role, path in pairs(UI.FONTS) do
@@ -2287,16 +2287,39 @@ test("the count says how many outfits the filters hide; a click clears them", fu
   list:ClearFilters()
 end)
 
+test("labels in our fonts are set again when the window shows", function()
+  -- In game, labels set once stayed blank until set again (2026-12-05).
+  local MainFrame = ns.UI.MainFrame
+  local label = MainFrame.header.options.label
+  local before = label:GetText()
+  local sets = 0
+  label.SetText = function(self, text)
+    sets = sets + 1
+    self._text = text or ""
+  end
+  MainFrame:Hide()
+  MainFrame:Show()
+  label.SetText = nil -- back to the mock's
+  eq(sets >= 2, true, "Options label set again on show")
+  eq(label:GetText(), before, "and keeps its text")
+  eq(ns.UI.RepaintText() > 20, true, "every label in our fonts is known")
+end)
+
 test("rotate buttons turn the model a step, and keep turning while held", function()
   local preview = ns.UI.Preview
   preview:ResetView()
   preview.rotateRight:RunScript("OnMouseDown", "LeftButton")
   local stepped = preview.facing
   eq(stepped > 0, true, "a click turns one step")
+  local arrow = preview.rotateRight.arrow
+  eq(arrow:GetTexture(), ns.UI.ICONS.rotate, "Telar arrow, not the game's")
+  eq(select(1, arrow:GetVertexColor()), ns.UI.COLORS.onAccent[1], "the arrow darkens on saffron while held")
+  eq(preview.rotateRight.shape.fill[1]:GetVertexColor(), ns.UI.COLORS.accent[1], "the button turns saffron")
   preview.model:RunScript("OnUpdate", 0.5)
   eq(preview.facing > stepped, true, "holding keeps turning")
   eq(preview.model._facing, preview.facing, "the model follows")
   preview.rotateRight:RunScript("OnMouseUp", "LeftButton")
+  eq(select(1, arrow:GetVertexColor()), ns.UI.COLORS.textSoft[1], "and lightens again on release")
   local stopped = preview.facing
   preview.model:RunScript("OnUpdate", 0.5)
   eq(preview.facing, stopped, "letting go stops")

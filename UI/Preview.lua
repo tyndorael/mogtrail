@@ -19,7 +19,7 @@ local DEFAULT_FACING = 0
 local MODEL_LOAD_FALLBACK = 0.5 -- seconds to wait for OnModelLoaded
 local SPIN_STEP = math.pi / 12 -- one click of a rotate button
 local SPIN_SPEED = 2.5         -- radians per second while it is held
-local ROTATE_TEXTURE = "Interface\\Buttons\\UI-Rotation%s-Button-%s"
+local ROTATE_SIZE = 30
 
 ---------------------------------------------------------------------------
 -- State
@@ -227,18 +227,38 @@ end
 ---------------------------------------------------------------------------
 
 --- Rotate button, like the dressing room's: a click turns a step, holding
---- it keeps turning (the model's OnUpdate reads `spin`).
-local function createRotateButton(preview, parent, side, direction, label)
+--- it keeps turning (the model's OnUpdate reads `spin`). Round, lighter on
+--- hover, saffron while held. The arrow turns counter-clockwise; mirrored,
+--- it turns the other way.
+local function createRotateButton(preview, parent, direction, label)
+  local colors = UI.COLORS
   local button = CreateFrame("Button", nil, parent)
-  button:SetSize(26, 26)
-  button:SetNormalTexture(ROTATE_TEXTURE:format(side, "Up"))
-  button:SetPushedTexture(ROTATE_TEXTURE:format(side, "Down"))
-  button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  button:SetSize(ROTATE_SIZE, ROTATE_SIZE)
+  button.shape = UI.CreateShape(button, { radius = ROTATE_SIZE / 2, color = colors.raised })
+
+  local arrow = button:CreateTexture(nil, "ARTWORK")
+  arrow:SetTexture(UI.ICONS.rotate)
+  arrow:SetSize(18, 18)
+  arrow:SetPoint("CENTER")
+  if direction > 0 then arrow:SetTexCoord(1, 0, 0, 1) end
+  arrow:SetVertexColor(unpack(colors.textSoft))
+  button.arrow = arrow
+
+  local function paint(held)
+    button.shape:SetColor(held and colors.accent or (button:IsMouseOver() and colors.raisedHover or colors.raised))
+    arrow:SetVertexColor(unpack(held and colors.onAccent or colors.textSoft))
+  end
+  button:SetScript("OnEnter", function() paint(false) end)
+  button:SetScript("OnLeave", function() button.shape:SetColor(colors.raised) end)
   button:SetScript("OnMouseDown", function()
     preview:Rotate(direction)
     preview.spin = direction
+    paint(true)
   end)
-  button:SetScript("OnMouseUp", function() preview.spin = false end)
+  button:SetScript("OnMouseUp", function()
+    preview.spin = false
+    paint(false)
+  end)
   button:SetScript("OnHide", function() preview.spin = false end)
   UI.SetTooltip(button, label, L.ROTATE_HINT)
   return button
@@ -337,10 +357,10 @@ function Preview:Create(parent)
   self.undressButton = undress
 
   -- Rotation without dragging, on the right of the toolbar.
-  local rotateRight = createRotateButton(self, panel, "Right", 1, L.ROTATE_RIGHT)
+  local rotateRight = createRotateButton(self, panel, 1, L.ROTATE_RIGHT)
   rotateRight:SetPoint("BOTTOMRIGHT", -12, 41)
-  local rotateLeft = createRotateButton(self, panel, "Left", -1, L.ROTATE_LEFT)
-  rotateLeft:SetPoint("RIGHT", rotateRight, "LEFT", -2, 0)
+  local rotateLeft = createRotateButton(self, panel, -1, L.ROTATE_LEFT)
+  rotateLeft:SetPoint("RIGHT", rotateRight, "LEFT", -6, 0)
   self.rotateLeft, self.rotateRight = rotateLeft, rotateRight
 
   local mix = UI.CreateCheckbox(panel, L.MIX_MODE, function(checked)

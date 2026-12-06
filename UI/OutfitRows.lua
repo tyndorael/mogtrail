@@ -14,9 +14,9 @@ UI.OutfitRows = Rows
 
 local ICON_DUNGEON = "Interface\\Icons\\INV_Misc_Key_03"
 local ICON_RAID = "Interface\\Icons\\INV_Misc_Head_Dragon_01"
-local ICON_BACK = "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up"
-local ICON_UPCOMING = "|TInterface\\RaidFrame\\ReadyCheck-Waiting:0|t "
-local ICON_UNANNOUNCED = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:0|t "
+local ICON_BACK = UI.ICONS.back
+local ICON_UPCOMING = ("|T%s:0|t "):format(UI.ICONS.upcoming)
+local ICON_UNANNOUNCED = ("|T%s:0|t "):format(UI.ICONS.unannounced)
 
 ---------------------------------------------------------------------------
 -- Text helpers

@@ -96,6 +96,7 @@ function Options:Create(parent, anchor)
   panel:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -8)
   panel:EnableMouse(true) -- swallow clicks so they do not reach the panes
   panel:Hide()
+  UI.RepaintOnShow(panel)
   self.frame = panel
   self.checks = {}
 

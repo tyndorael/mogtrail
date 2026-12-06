@@ -109,6 +109,7 @@ local function createWindow()
   frame:SetScript("OnShow", function()
     PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN)
   end)
+  UI.RepaintOnShow(frame)
   frame:SetScript("OnHide", function()
     PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
     if UI.Options.frame then UI.Options.frame:Hide() end

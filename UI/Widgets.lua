@@ -45,9 +45,14 @@ UI.COLORS = {
 local C = UI.COLORS
 
 UI.ICONS = {
-  collected = "Interface\\RaidFrame\\ReadyCheck-Ready",
-  missing = "Interface\\RaidFrame\\ReadyCheck-NotReady",
-  owned = "Interface\\RaidFrame\\ReadyCheck-Waiting",
+  -- Status: shape and colour both differ, and a label always goes with them.
+  collected = MEDIA .. "Textures\\StatusCollected", -- teal disc, tick
+  owned = MEDIA .. "Textures\\StatusOwned",         -- rose ring, dot
+  missing = MEDIA .. "Textures\\StatusMissing",     -- empty ring
+  upcoming = MEDIA .. "Textures\\StatusUpcoming",   -- saffron clock
+  unannounced = MEDIA .. "Textures\\StatusUnannounced", -- ring, dash
+  rotate = MEDIA .. "Textures\\Rotate",             -- white, counter-clockwise
+  back = MEDIA .. "Textures\\Back",                 -- saffron arrow on mauve
   favorite = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1",
   white = "Interface\\Buttons\\WHITE8X8",
   logo = "Interface\\Icons\\INV_Chest_Cloth_17",
@@ -72,6 +77,13 @@ UI.FONTS = {
 local LATIN_ONLY = { koKR = true, zhCN = true, zhTW = true, ruRU = true }
 UI.OWN_FONTS = not LATIN_ONLY[GetLocale()]
 
+-- Text set once in one of our fonts can stay blank in game (seen
+-- 2026-12-05 after /reload: Options, My class, Undress, Reset and the map
+-- buttons were empty while labels set again later showed). So every font
+-- is used once when the addon loads, and the window, the options and the
+-- dialog set their text again when they show (UI.RepaintOnShow).
+local fontStrings = setmetatable({}, { __mode = "k" })
+
 --- Sets one of Mogtrail's fonts (`role` in UI.FONTS). Where the client has
 --- no such letters, or cannot load the file, the font string keeps the
 --- game font it was created with.
@@ -81,7 +93,46 @@ function UI.SetFont(fontString, role, size)
     return
   end
   local ok = fontString:SetFont(UI.FONTS[role] or UI.FONTS.body, size, "")
-  if ok == false then fontString:SetFontObject("GameFontHighlight") end
+  if ok == false then
+    fontString:SetFontObject("GameFontHighlight")
+  else
+    fontStrings[fontString] = true
+  end
+end
+
+if UI.OWN_FONTS then
+  local preload = CreateFrame("Frame", nil, UIParent)
+  preload:SetSize(1, 1)
+  preload:SetPoint("TOPLEFT")
+  preload:SetAlpha(0)
+  for _, path in pairs(UI.FONTS) do
+    local text = preload:CreateFontString(nil, "BACKGROUND", "GameFontHighlight")
+    text:SetFont(path, 12, "")
+    text:SetText("Mogtrail")
+  end
+end
+
+--- Sets the text of every font string in our fonts again, so none stays
+--- blank. Returns how many it set.
+function UI.RepaintText()
+  local count = 0
+  for fontString in pairs(fontStrings) do
+    local text = fontString:GetText()
+    if type(text) == "string" and text ~= "" then
+      fontString:SetText("")
+      fontString:SetText(text)
+      count = count + 1
+    end
+  end
+  return count
+end
+
+--- Repaints the text when `frame` shows, and once more on the next frame.
+function UI.RepaintOnShow(frame)
+  frame:HookScript("OnShow", function()
+    UI.RepaintText()
+    C_Timer.After(0, UI.RepaintText)
+  end)
 end
 
 --- Heading text: Outfit, light, for titles and pane headings.
@@ -651,6 +702,7 @@ local function buildDialog()
   frame:SetWidth(DIALOG_WIDTH)
   frame.shape = UI.CreateShape(frame, { radius = 14, color = C.popover, edge = C.border })
   frame:Hide()
+  UI.RepaintOnShow(frame)
 
   local title = UI.CreateText(frame, "GameFontNormalLarge", "CENTER")
   UI.SetHeadingFont(title, 18)

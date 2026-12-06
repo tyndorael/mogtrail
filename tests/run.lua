@@ -2120,21 +2120,22 @@ test("the window remembers where it was moved, its size and scale", function()
   rawset(frame, "GetPoint", nil)
 end)
 
-test("the sidebar switches modes and the header shows collection progress", function()
+test("the header tabs switch modes and the header shows collection progress", function()
   local MainFrame, list = ns.UI.MainFrame, ns.UI.OutfitList
   local before = ns.db.ui.browse.mode
   local ok, err = pcall(function()
     list.tabs.themes:RunScript("OnClick")
-    eq(ns.db.ui.browse.mode, "themes", "sidebar click opens the mode")
+    eq(ns.db.ui.browse.mode, "themes", "tab click opens the mode")
     eq(list.heading:GetText(), "Themes", "the pane heading names it")
-    eq(list.tabs.themes._highlightLocked, true, "open entry marked")
+    eq(list.tabs.themes._highlightLocked, true, "open tab marked")
     eq(list.tabs.sets._highlightLocked, false, "others not")
-    eq(list.tabs.themes.selected:IsShown(), true, "with the gold edge")
+    eq(list.tabs.themes.selected:IsShown(), true, "as a saffron pill")
+    eq(list.tabs.sets.selected:IsShown(), false, "the others plain")
 
     local optionsFrame = ns.UI.Options.frame
-    MainFrame.sidebar.options:RunScript("OnClick")
-    eq(optionsFrame:IsShown(), true, "Options sits at the bottom of the sidebar")
-    MainFrame.sidebar.options:RunScript("OnClick")
+    MainFrame.header.options:RunScript("OnClick")
+    eq(optionsFrame:IsShown(), true, "Options opens from the header")
+    MainFrame.header.options:RunScript("OnClick")
     eq(optionsFrame:IsShown(), false, "and closes again")
 
     MainFrame:UpdateProgress()
@@ -2166,9 +2167,65 @@ test("the sidebar switches modes and the header shows collection progress", func
     MainFrame:UpdateProgress()
     C_TransmogCollection = api
     eq(header.progress:GetText(), ns.L.HEADER_NO_TRACKING, "says when the client cannot tell")
+    eq(header.bar:GetValue(), 0, "and the ring is empty")
   end)
   list:SetMode(before)
   assert(ok, err)
+end)
+
+test("Telar widgets: filter chips, rounded shapes and shipped media", function()
+  local UI, list = ns.UI, ns.UI.OutfitList
+
+  -- A chip answers like a checkbox and shows its state with a tick too.
+  local chip = list.filterChecks.myClass
+  local was = ns.db.ui.filters.myClass
+  chip:SetChecked(true)
+  eq(chip.tick:IsShown(), true, "on: tick shown")
+  chip:SetChecked(false)
+  eq(chip.tick:IsShown(), false, "off: tick hidden")
+  chip:SetChecked(true) -- the client flips it before OnClick
+  chip:RunScript("OnClick")
+  eq(ns.db.ui.filters.myClass, true, "a click sets the filter")
+  chip:SetChecked(was)
+  chip:RunScript("OnClick")
+  eq(ns.db.ui.filters.myClass, was, "and back")
+
+  -- Button text lives on the button's own label (the client's button text
+  -- drew nothing), and an "auto" button follows it.
+  local frame = CreateFrame("Frame")
+  local button = UI.CreateButton(frame, "Save look", "auto")
+  eq(button.label:GetText(), "Save look", "label shows the text")
+  eq(button:GetText(), "Save look", "and the button answers with it")
+  button:SetText("A much longer label")
+  eq(button.label:GetText(), "A much longer label", "SetText reaches the label")
+  eq(button:GetWidth() > 100, true, "auto width follows the label")
+
+  -- Shapes: seven textures, fourteen with an edge, corners from the disc.
+  local plain = UI.CreateShape(frame, { radius = 8 })
+  eq(#plain.fill, 7, "corners and bands")
+  eq(#plain.edge, 0, "no edge asked")
+  local edged = UI.CreateShape(frame, { radius = 8, edge = UI.COLORS.border })
+  eq(#edged.fill + #edged.edge, 14, "an edge doubles it")
+  eq(plain.fill[1]:GetTexture(), "Interface\\AddOns\\Mogtrail\\Media\\Textures\\Circle", "corner path intact")
+  plain:Hide()
+  eq(plain:IsShown(), false, "hides as one")
+  eq(plain.fill[7]:IsShown(), false, "every part")
+
+  -- Every texture and font the UI names ships with the addon.
+  local function shipped(path)
+    local file = path:gsub("^Interface\\AddOns\\Mogtrail\\", ""):gsub("\\", "/")
+    if not file:find("%.%a+$") then file = file .. ".tga" end
+    local handle = io.open(file, "rb")
+    if handle then handle:close() end
+    return handle ~= nil
+  end
+  for _, key in ipairs({ "circle", "weave" }) do
+    eq(shipped(UI.ICONS[key]), true, "texture " .. key)
+  end
+  for role, path in pairs(UI.FONTS) do
+    eq(shipped(path), true, "font " .. role)
+  end
+  eq(UI.OWN_FONTS, true, "English client uses the shipped fonts")
 end)
 
 test("hovering an outfit lists every piece and whether it is collected", function()

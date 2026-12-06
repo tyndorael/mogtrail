@@ -27,8 +27,9 @@ local FILTERS = {
   { key = "hideUnavailable", label = L.FILTER_HIDE_UNAVAILABLE, hint = L.FILTER_HIDE_UNAVAILABLE_HINT },
 }
 
--- List top: below two lines of filters, or below the weapon type button.
-local LIST_TOP, LIST_TOP_ENCHANTS = -114, -90
+-- List top: below two lines of filter chips, or below the weapon type chip.
+local LIST_TOP, LIST_TOP_ENCHANTS = -128, -102
+local CHIP_TOP, CHIP_LINE, CHIP_GAP = -74, 26, 6
 
 ---------------------------------------------------------------------------
 -- Pane
@@ -41,14 +42,14 @@ function OutfitList:Create(parent)
   self.query = ""
 
   local heading = UI.CreateHeading(panel, L.OUTFITS) -- then the mode's name
-  heading:SetPoint("TOPLEFT", 12, -10)
+  heading:SetPoint("TOPLEFT", 14, -12)
   self.heading = heading
 
   -- "24 outfits · 12 hidden": the hidden part says the filters are at
   -- work, and a click on it clears them (the search stays).
   local countButton = CreateFrame("Button", nil, panel)
-  countButton:SetSize(170, 18)
-  countButton:SetPoint("TOPRIGHT", -8, -11)
+  countButton:SetSize(190, 18)
+  countButton:SetPoint("TOPRIGHT", -12, -13)
   countButton.hidden = 0
   local count = UI.CreateText(countButton, "GameFontDisableSmall", "RIGHT")
   count:SetPoint("RIGHT", -2, 0)
@@ -61,9 +62,9 @@ function OutfitList:Create(parent)
   end)
   -- Hover lights the count up when a click would do something.
   countButton:SetScript("OnEnter", function(button)
-    if button.hidden > 0 then count:SetTextColor(1, 1, 1) end
+    if button.hidden > 0 then count:SetTextColor(unpack(UI.COLORS.accent)) end
   end)
-  countButton:SetScript("OnLeave", function() count:SetTextColor(0.5, 0.5, 0.5) end)
+  countButton:SetScript("OnLeave", function() count:SetTextColor(unpack(UI.COLORS.muted)) end)
   UI.SetTooltip(countButton, function(button)
     return button.hidden > 0 and L.HIDDEN_TITLE:format(button.hidden) or nil
   end, function() return self:ActiveFiltersText() end)
@@ -77,44 +78,47 @@ function OutfitList:Create(parent)
       if self.query == text then self:Refresh() end
     end)
   end)
-  search:SetPoint("TOPLEFT", 16, -36)
-  search:SetPoint("TOPRIGHT", -10, -36)
+  search:SetPoint("TOPLEFT", 12, -38)
+  search:SetPoint("TOPRIGHT", -12, -38)
   self.search = search
 
-  -- Two columns: my class, missing / available now, armor.
+  -- Chips on two lines: my class, missing / available now, armor. Each
+  -- follows the one before it, so a chip that grows when on pushes the next.
   self.filterChecks = {}
+  local previous
   for index, filter in ipairs(FILTERS) do
-    local check = UI.CreateCheckbox(panel, filter.label, function(checked)
+    local chip = UI.CreateChip(panel, filter.label, function(checked)
       db.ui.filters[filter.key] = checked
       self:Refresh()
     end)
-    local column, line = (index - 1) % 2, math.floor((index - 1) / 2)
-    check:SetPoint("TOPLEFT", 8 + column * 128, -62 - line * 24)
-    check:SetChecked(db.ui.filters[filter.key])
-    if filter.hint then UI.SetTooltip(check, filter.label, filter.hint) end
-    self.filterChecks[filter.key] = check
+    if index % 2 == 1 then
+      chip:SetPoint("TOPLEFT", 12, CHIP_TOP - math.floor(index / 2) * CHIP_LINE)
+    else
+      chip:SetPoint("LEFT", previous, "RIGHT", CHIP_GAP, 0)
+    end
+    chip:SetChecked(db.ui.filters[filter.key])
+    if filter.hint then UI.SetTooltip(chip, filter.label, filter.hint) end
+    self.filterChecks[filter.key] = chip
+    previous = chip
   end
 
   local missing = self.filterChecks.missing
   if not ns.Collection:IsTrackingSupported() then
     missing:Disable()
-    missing.label:SetTextColor(unpack(UI.COLORS.muted))
     UI.SetTooltip(missing, L.FILTER_MISSING, L.FILTER_MISSING_UNAVAILABLE)
   end
 
-  local armor = UI.CreateButton(panel, "", 128, function(_, button)
+  local armor = UI.CreateChipButton(panel, "", function(_, button)
     self:CycleArmor(button == "RightButton")
   end)
-  armor:SetHeight(20)
   armor:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  armor:SetPoint("TOPLEFT", 140, -88)
+  armor:SetPoint("LEFT", previous, "RIGHT", CHIP_GAP, 0)
   UI.SetTooltip(armor, L.FILTER_ARMOR_TITLE, L.FILTER_ARMOR_HINT)
   self.armorButton = armor
 
-  -- Enchants has no outfits to filter: one button for the weapon type.
-  local weapon = UI.CreateButton(panel, "", 170, function() self:ToggleWeaponKind() end)
-  weapon:SetHeight(20)
-  weapon:SetPoint("TOPLEFT", 8, -64)
+  -- Enchants has no outfits to filter: one chip for the weapon type.
+  local weapon = UI.CreateChipButton(panel, "", function() self:ToggleWeaponKind() end)
+  weapon:SetPoint("TOPLEFT", 12, CHIP_TOP)
   UI.SetTooltip(weapon, L.WEAPON_KIND_TITLE, L.WEAPON_KIND_HINT)
   self.weaponButton = weapon
 
@@ -123,8 +127,8 @@ function OutfitList:Create(parent)
     createRow = Rows.Create,
     updateRow = Rows.Update,
   })
-  list:SetPoint("TOPLEFT", 4, LIST_TOP)
-  list:SetPoint("BOTTOMRIGHT", -4, 4)
+  list:SetPoint("TOPLEFT", 8, LIST_TOP)
+  list:SetPoint("BOTTOMRIGHT", -6, 8)
   self.list = list
 
   self.empty = UI.CreateEmptyState(list, "", L.EMPTY_RESULTS_ACTION, function()
@@ -135,13 +139,13 @@ function OutfitList:Create(parent)
   return panel
 end
 
---- One sidebar entry per browse mode, in order. MainFrame places them;
+--- One header tab per browse mode, in order. MainFrame places them;
 --- call before Create so the open mode is marked from the start.
 function OutfitList:CreateNav(parent)
   self.tabs = {}
   local buttons = {}
   for _, mode in ipairs(Modes) do
-    local button = UI.CreateNavButton(parent, mode.label, mode.icon, function()
+    local button = UI.CreateTab(parent, mode.label, function()
       self:SetMode(mode.key)
     end)
     UI.SetTooltip(button, mode.label, mode.hint)
@@ -151,12 +155,12 @@ function OutfitList:CreateNav(parent)
   return buttons
 end
 
---- Sidebar, heading, placeholder and armor label follow the saved state.
+--- Tabs, heading, placeholder and armor label follow the saved state.
 function OutfitList:SyncControls()
   local browse = ns.db.ui.browse
   if not MODE_BY_KEY[browse.mode] then browse.mode = "sets" end
   for key, tab in pairs(self.tabs or {}) do
-    UI.SetNavSelected(tab, key == browse.mode)
+    UI.SetTabSelected(tab, key == browse.mode)
   end
   local mode = MODE_BY_KEY[browse.mode]
   self.heading:SetText(mode.label)
@@ -172,7 +176,7 @@ function OutfitList:SyncControls()
   self.armorButton:SetShown(not enchants)
   self.weaponButton:SetShown(enchants)
   self.weaponButton:SetText(L.WEAPON_KIND:format(browse.twoHanded and L.WEAPON_TWO_HANDED or L.WEAPON_ONE_HANDED))
-  self.list:SetPoint("TOPLEFT", 4, enchants and LIST_TOP_ENCHANTS or LIST_TOP)
+  self.list:SetPoint("TOPLEFT", 8, enchants and LIST_TOP_ENCHANTS or LIST_TOP)
 end
 
 --- Empties the search; the caller refreshes.

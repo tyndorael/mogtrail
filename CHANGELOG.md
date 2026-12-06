@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New look, "Telar": deep plum panels, saffron for what is selected, teal for what you have, rounded panes and pill-shaped controls. Browse modes are tabs at the top, so the lists are wider. Filters are chips. Collection progress is a ring in the header.
+- Mogtrail now ships its own fonts, Outfit and Nunito (SIL Open Font License). Korean, Chinese and Russian clients keep the game fonts.
+
 ## 0.1.0
 
 First version, for World of Warcraft: Forever.

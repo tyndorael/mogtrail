@@ -64,6 +64,7 @@ Load order is the `.toc`: Core → Locales → Data → Services → UI → `Cor
 | `Data/` | `Slots.lua` (slot keys, equipLoc map), `Instances.lua` (dungeons and raids by key), `Themes.lua` (theme registry), `Events.lua` (yearly events and their dates), `Enchants.lua` (weapon glows), `Catalogue.lua` (schema, vocabulary, `Catalogue.Add`, source helpers), `Sets/*.lua` (outfits, data only: Dungeons, ForeverDungeons, Raids, PvP, Crafted, World, Holidays, Looks) |
 | `Services/` | Items (async item cache), Collection, ItemSets (learned item sets), Weapons (the player's own main-hand weapons), Outfits (catalogue, search, favorites, custom outfits), GameEvents (event dates, which outfits belong to each), Sources (learned + declared sources), Entrances (learned dungeon entrances), Waypoints (TomTom > map pin > chat), Diagnostics (`/mogtrail probe`, `/mogtrail validate`) |
 | `UI/` | Widgets (design tokens, factories), ScrollList (virtualized list), Preview, OutfitRows, BrowseModes, OutfitList, ItemList, SourceMap, Options, MainFrame, MinimapButton, Tooltip |
+| `Media/` | `Fonts/` (Outfit, Nunito, OFL licences), `Textures/` (`Circle.tga` for rounded shapes and dots, `Weave.tga` for the header band) |
 | `tests/` | `mock_wow.lua` (fake client), `run.lua` (smoke tests), `setup-lua51.sh` |
 
 ## Architecture decisions
@@ -209,23 +210,38 @@ The view itself has not been seen in game.
 resize-grip release; min 1090×550 (narrower squeezes the preview toolbar),
 scale 70-130% in 5% steps from Options, which also has Reset window.
 Resize bounds go through `Compat.SetResizeBounds`. Layout: a header
-(logo, serif title, collection bar over every available built-in and discovered
-piece, `MainFrame:UpdateProgress`), a left sidebar with one entry per
-browse mode (`OutfitList:CreateNav`, called before `OutfitList:Create`;
-`self.tabs[mode]`) and Options at its bottom, then the three panes.
+(logo, title, one pill tab per browse mode on a recessed track
+(`OutfitList:CreateNav`, called before `OutfitList:Create`;
+`self.tabs[mode]`), a ring of dots for collection over every available
+built-in and discovered piece (`MainFrame:UpdateProgress`; `header.bar`
+answers SetValue/GetValue), Options and close), a woven band, then the
+three panes (list 330, pieces 350, preview the rest, 12 px apart). No
+sidebar since 2026-12-05.
 
-**Look** (`UI/Widgets.lua`, 2026-12-03). Warm brown and gold, inspired by
-the Mastercraft addon's style but with nothing of its art: only game
-textures (`UI-Tooltip-Border` tinted gold via `UI.ApplyBackdrop`) and
-`Fonts\\MORPHEUS.TTF` for headings (`UI.SetHeadingFont`). Colours are the
-tokens in `UI.COLORS`; `UI.CreateButton` is a flat backdrop button, not
-`UIPanelButtonTemplate`; `UI.CreateNavButton` / `UI.SetNavSelected` make
-sidebar entries. Seen in game 2026-12-03: icons, font, header and
-sidebar all render. Every control is Mogtrail's own, no Blizzard
-templates: `UI.CreateCheckButton` / `CreateCheckbox` (gold-edged box,
-the game's tick), `UI.CreateInput` (search and dialog field),
-`UI.CreateCloseButton` (an X drawn with two rotated lines,
-`UI.DrawCross`), and the gold scroll thumb. Tooltips stay the game's.
+**Look "Telar"** (`UI/Widgets.lua`, 2026-12-05). Chosen by the user from
+four mockups (canvas "Mogtrail: nuevas direcciones de UI") so the addon no
+longer looks like other addons; it replaced a brown-and-gold look modelled
+on the Mastercraft addon. Plum panels, saffron (`accent`) for selection
+and actions, teal (`success`) for collected, rose (`warning`) for in bags;
+the tokens are `UI.COLORS`. Fonts: Outfit (headings) and Nunito (text),
+static TTFs in `Media/Fonts` with their OFL licences, set with
+`UI.SetFont(fs, role, size)`; `UI.CreateText` reads the game font object
+names callers pass as a type scale (`TEXT_STYLES`). Korean, Chinese and
+Russian clients keep the game fonts (`UI.OWN_FONTS`), as Outfit has no
+glyphs for them. Nunito Sans (in the mockup) has no static files, and WoW
+does not load variable fonts. Rounded shapes: `UI.CreateShape` draws
+seven textures from `Media/Textures/Circle.tga` (quarters as corners,
+bands between); with `edge`, an opaque fill over an edge layer. TGAs are
+made by a Node script (64×64 disc, 64×4 weave); keep power-of-two sizes.
+Controls: `UI.CreateButton` (pill, `"primary"` style saffron, width
+`"auto"` follows the label), `UI.CreateTab` / `UI.SetTabSelected`,
+`UI.CreateChip` (filter toggle answering like a checkbox, wraps
+`SetChecked` to repaint) and `UI.CreateChipButton`, `UI.CreateCheckButton`
+/ `CreateCheckbox` (rounded box, the game's tick), `UI.CreateInput`,
+`UI.CreateCloseButton` (round, X from two rotated lines, `UI.DrawCross`),
+`UI.CreateRing`, `UI.CreateIcon(parent, size, round)` (masked to a
+disc). Status icons and tooltips stay the game's. Not yet seen in game;
+new media files load only after a game restart, not `/reload`.
 
 **Dialog** (`UI.Dialog` in `UI/Widgets.lua`). One modal for save look,
 delete look and `/mogtrail forget`: `Dialog:Show{ key, text, accept,

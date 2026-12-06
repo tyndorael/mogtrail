@@ -1,8 +1,8 @@
 --[[
   Mogtrail - the browse modes of the left pane: what each one lists.
 
-  UI.BrowseModes holds them in sidebar order. A mode is:
-    key, label, hint, icon   the sidebar entry
+  UI.BrowseModes holds them in tab order. A mode is:
+    key, label, hint         the header tab
     search                   search placeholder for its tiles
     searchInside             the same once something is opened (optional)
     opened                   field of db.ui.browse holding what is opened in it
@@ -362,14 +362,13 @@ local function buildMine(view, _, list)
 end
 
 ---------------------------------------------------------------------------
--- The modes, in sidebar order
+-- The modes, in tab order
 ---------------------------------------------------------------------------
 
 local function add(mode) Modes[#Modes + 1] = mode end
 
 add({
   key = "sets", label = L.MODE_SETS, hint = L.MODE_SETS_HINT, search = L.SEARCH_PLACEHOLDER,
-  icon = "Interface\\Icons\\INV_Chest_Cloth_17",
   build = buildSets,
   scope = function(filters, _, searching)
     filters.builtIn = true
@@ -379,37 +378,31 @@ add({
 })
 add({
   key = "themes", label = L.MODE_THEMES, hint = L.MODE_THEMES_HINT, search = L.SEARCH_THEMES,
-  icon = "Interface\\Icons\\INV_Misc_Flower_02",
   opened = "theme", build = buildThemes,
   scope = function(filters, browse) filters.theme = browse.theme end,
 })
 add({
   key = "events", label = L.MODE_EVENTS, hint = L.MODE_EVENTS_HINT, search = L.SEARCH_EVENTS,
-  icon = "Interface\\Icons\\INV_Misc_PocketWatch_01",
   opened = "event", build = buildEvents,
   scope = function(filters, browse) filters.event = browse.event end,
 })
 add({
   key = "places", label = L.MODE_PLACES, hint = L.MODE_PLACES_HINT, search = L.SEARCH_PLACES,
-  icon = "Interface\\Icons\\INV_Misc_Map_01",
   opened = "place", build = buildPlaces,
   scope = function(filters, browse) filters.instance = browse.place end,
 })
 add({
   key = "pieces", label = L.MODE_PIECES, hint = L.MODE_PIECES_HINT, search = L.SEARCH_SLOTS,
-  icon = "Interface\\Icons\\INV_Helmet_03",
   opened = "slot", searchInside = L.SEARCH_PIECES, build = buildPieces,
   scope = function(filters, browse) filters.slot = browse.slot end,
 })
 add({
   key = "enchants", label = L.MODE_ENCHANTS, hint = L.MODE_ENCHANTS_HINT, search = L.SEARCH_ENCHANTS,
-  icon = "Interface\\Icons\\INV_Enchant_FormulaGood_01",
   build = buildEnchants,
   scope = function() end,
 })
 add({
   key = "mine", label = L.MODE_MINE, hint = L.MODE_MINE_HINT, search = L.SEARCH_PLACEHOLDER,
-  icon = "Interface\\Icons\\INV_Misc_Bag_08",
   build = buildMine,
   scope = function(filters) filters.mine = true end,
 })

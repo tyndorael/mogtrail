@@ -127,9 +127,7 @@ function UI.CreateSourceMap(parent)
   art:SetScript("OnSizeChanged", function() frame:Render() end)
   frame.art = art
 
-  local background = art:CreateTexture(nil, "BACKGROUND")
-  background:SetAllPoints()
-  background:SetColorTexture(0, 0, 0, 0.45)
+  UI.CreateShape(art, { radius = 10, color = UI.COLORS.window })
 
   local pin = art:CreateTexture(nil, "OVERLAY")
   pin:SetSize(PIN_SIZE, PIN_SIZE)

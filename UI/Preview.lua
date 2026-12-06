@@ -297,13 +297,13 @@ function Preview:Create(parent)
 
   local title = UI.CreateText(panel, "GameFontNormalLarge", "CENTER")
   UI.SetHeadingFont(title, 18)
-  title:SetPoint("TOPLEFT", 8, -10)
-  title:SetPoint("TOPRIGHT", -8, -10)
+  title:SetPoint("TOPLEFT", 12, -12)
+  title:SetPoint("TOPRIGHT", -12, -12)
   self.title = title
 
   local model = CreateFrame("DressUpModel", nil, panel)
-  model:SetPoint("TOPLEFT", 4, -34)
-  model:SetPoint("BOTTOMRIGHT", -4, 64)
+  model:SetPoint("TOPLEFT", 6, -36)
+  model:SetPoint("BOTTOMRIGHT", -6, 72)
   self.model = model
   setupInteraction(self, model)
 
@@ -313,9 +313,11 @@ function Preview:Create(parent)
 
   -- Toolbar: view controls (left) and preview-mode toggles (right).
   local reset = UI.CreateButton(panel, L.RESET_VIEW, 96, function() self:ResetView() end)
-  reset:SetPoint("BOTTOMLEFT", 8, 36)
+  reset:SetHeight(28)
+  reset:SetPoint("BOTTOMLEFT", 12, 40)
 
   local undress = UI.CreateButton(panel, "", 96)
+  undress:SetHeight(28)
   undress:SetPoint("LEFT", reset, "RIGHT", 6, 0)
   local function refreshUndressLabel()
     undress:SetText(ns.db.ui.undressed and L.MY_GEAR or L.UNDRESS)
@@ -336,7 +338,7 @@ function Preview:Create(parent)
 
   -- Rotation without dragging, on the right of the toolbar.
   local rotateRight = createRotateButton(self, panel, "Right", 1, L.ROTATE_RIGHT)
-  rotateRight:SetPoint("BOTTOMRIGHT", -8, 35)
+  rotateRight:SetPoint("BOTTOMRIGHT", -12, 41)
   local rotateLeft = createRotateButton(self, panel, "Left", -1, L.ROTATE_LEFT)
   rotateLeft:SetPoint("RIGHT", rotateRight, "LEFT", -2, 0)
   self.rotateLeft, self.rotateRight = rotateLeft, rotateRight
@@ -344,7 +346,7 @@ function Preview:Create(parent)
   local mix = UI.CreateCheckbox(panel, L.MIX_MODE, function(checked)
     ns.db.ui.mixMode = checked
   end)
-  mix:SetPoint("BOTTOMLEFT", 8, 8)
+  mix:SetPoint("BOTTOMLEFT", 14, 13)
   mix:SetChecked(ns.db.ui.mixMode)
   UI.SetTooltip(mix, L.MIX_MODE, L.MIX_MODE_HINT)
 

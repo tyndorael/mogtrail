@@ -2,3 +2,6 @@
 # after a Windows checkout.
 * text=auto
 *.sh text eol=lf
+# Fonts and textures are binary: never convert their bytes.
+*.ttf binary
+*.tga binary

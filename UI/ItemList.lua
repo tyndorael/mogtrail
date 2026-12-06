@@ -29,8 +29,8 @@ local function sourceLine(itemID)
   if not best then
     return L.NO_SOURCE, nil
   end
-  local tag = best.learned and ("|cff59d96c" .. L.SOURCE_SEEN .. "|r")
-    or ("|cff9e9ea8" .. L.SOURCE_CLASSIC .. "|r")
+  local tag = best.learned and ("|cff4cc9b0" .. L.SOURCE_SEEN .. "|r")
+    or ("|cffb7a6bc" .. L.SOURCE_CLASSIC .. "|r")
   return ns.Sources:Describe(best), tag, best
 end
 
@@ -59,12 +59,12 @@ local function createRow(row)
   row:RegisterForClicks("LeftButtonUp")
 
   row.check = UI.CreateCheckButton(row, 18)
-  row.check:SetPoint("LEFT", 4, 0)
+  row.check:SetPoint("LEFT", 8, 0)
   row.check:SetScript("OnClick", function(self) togglePreview(self:GetParent()) end)
   UI.SetTooltip(row.check, L.SHOW_ON_MODEL, L.SHOW_ON_MODEL_HINT)
 
-  row.icon = UI.CreateIcon(row, 34)
-  row.icon:SetPoint("LEFT", row.check, "RIGHT", 2, 0)
+  row.icon = UI.CreateIcon(row, 32, true)
+  row.icon:SetPoint("LEFT", row.check, "RIGHT", 6, 0)
 
   row.statusIcon = row:CreateTexture(nil, "ARTWORK")
   row.statusIcon:SetSize(14, 14)
@@ -142,12 +142,12 @@ local function updateRow(row, item)
   end
 
   local text, tag, best = sourceLine(item.id)
-  local slotLabel = "|cff9e9ea8" .. Slots.Label(item.slot) .. "|r"
+  local slotLabel = "|cffb7a6bc" .. Slots.Label(item.slot) .. "|r"
   row.source:SetText(slotLabel .. "  " .. text .. (tag and ("  " .. tag) or ""))
   if not best then
     row.source:SetTextColor(unpack(UI.COLORS.muted))
   else
-    row.source:SetTextColor(1, 1, 1)
+    row.source:SetTextColor(unpack(UI.COLORS.textSoft))
   end
 
   row.locatable = ns.Sources:GetLocatable(item.id)
@@ -167,21 +167,23 @@ function ItemList:Create(parent)
   self.frame = panel
 
   local heading = UI.CreateHeading(panel, L.PIECES)
-  heading:SetPoint("TOPLEFT", 10, -10)
+  heading:SetPoint("TOPLEFT", 14, -12)
 
-  local progressText = UI.CreateText(panel, "GameFontHighlightSmall", "RIGHT")
-  progressText:SetPoint("TOPRIGHT", -10, -14)
+  local progressText = UI.CreateText(panel, "GameFontDisableSmall", "RIGHT")
+  UI.SetFont(progressText, "body", 12)
+  progressText:SetPoint("TOPRIGHT", -14, -15)
   self.progressText = progressText
 
+  -- A teal thread on a mauve track.
   local bar = CreateFrame("StatusBar", nil, panel)
-  bar:SetPoint("TOPLEFT", 10, -36)
-  bar:SetPoint("TOPRIGHT", -10, -36)
-  bar:SetHeight(6)
+  bar:SetPoint("TOPLEFT", 14, -38)
+  bar:SetPoint("TOPRIGHT", -14, -38)
+  bar:SetHeight(4)
   bar:SetStatusBarTexture(UI.ICONS.white)
   bar:SetStatusBarColor(unpack(UI.COLORS.success))
   local barBg = bar:CreateTexture(nil, "BACKGROUND")
   barBg:SetAllPoints()
-  barBg:SetColorTexture(1, 1, 1, 0.08)
+  barBg:SetColorTexture(unpack(UI.COLORS.raised))
   self.progressBar = bar
 
   local list = UI.CreateScrollList(panel, {
@@ -189,32 +191,35 @@ function ItemList:Create(parent)
     createRow = createRow,
     updateRow = updateRow,
   })
-  list:SetPoint("TOPLEFT", 4, -50)
-  list:SetPoint("BOTTOMRIGHT", -4, 40 + UI.SOURCE_MAP_HEIGHT + 6)
+  list:SetPoint("TOPLEFT", 8, -50)
+  list:SetPoint("BOTTOMRIGHT", -6, 46 + UI.SOURCE_MAP_HEIGHT + 6)
   self.list = list
 
   self.empty = UI.CreateEmptyState(list, L.EMPTY_SELECTION)
 
   -- Where the hovered piece (or the outfit's first locatable piece) is.
   local map = UI.CreateSourceMap(panel)
-  map:SetPoint("BOTTOMLEFT", 8, 40)
-  map:SetPoint("BOTTOMRIGHT", -8, 40)
+  map:SetPoint("BOTTOMLEFT", 12, 46)
+  map:SetPoint("BOTTOMRIGHT", -12, 46)
   self.sourceMap = map
 
   -- Footer actions, primary action first.
   local tryAll = UI.CreateButton(panel, L.TRY_ON_ALL, 96, function()
     if self.outfit then ns.UI.Preview:SetOutfit(self.outfit.items) end
   end)
-  tryAll:SetPoint("BOTTOMLEFT", 8, 8)
+  tryAll:SetHeight(28)
+  tryAll:SetPoint("BOTTOMLEFT", 12, 12)
   UI.SetTooltip(tryAll, L.TRY_ON_ALL, L.TRY_ON_ALL_HINT)
   self.tryAll = tryAll
 
-  local save = UI.CreateButton(panel, L.SAVE_LOOK, 96, function() ItemList:PromptSave() end)
+  local save = UI.CreateButton(panel, L.SAVE_LOOK, 96, function() ItemList:PromptSave() end, "primary")
+  save:SetHeight(28)
   save:SetPoint("LEFT", tryAll, "RIGHT", 6, 0)
   UI.SetTooltip(save, L.SAVE_LOOK, L.SAVE_LOOK_HINT)
 
   local delete = UI.CreateButton(panel, L.DELETE, 80, function() ItemList:PromptDelete() end)
-  delete:SetPoint("BOTTOMRIGHT", -8, 8)
+  delete:SetHeight(28)
+  delete:SetPoint("BOTTOMRIGHT", -12, 12)
   UI.SetTooltip(delete, L.DELETE, L.DELETE_HINT)
   self.delete = delete
 

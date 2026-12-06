@@ -14,9 +14,7 @@ ns.L = L
 
 -- Window
 L.TITLE = "Mogtrail"
-L.SUBTITLE = "Transmog outfits for WoW Forever"
 L.OUTFITS = "Outfits"
-L.SIDEBAR_BROWSE = "Browse"
 L.HEADER_COLLECTION = "Collection"
 L.HEADER_PROGRESS = "%d / %d pieces  (%s)"
 L.PERCENT = "%d%%"

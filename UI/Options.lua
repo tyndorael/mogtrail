@@ -88,16 +88,12 @@ local function createScanButton(self, panel, top)
 end
 
 function Options:Create(parent, anchor)
-  local panel = UI.CreatePanel(parent)
+  -- Opaque, with an edge: the panes must not read through. It drops down
+  -- from the Options button in the header.
+  local panel = UI.CreatePanel(parent, UI.COLORS.popover, UI.COLORS.border)
   panel:SetFrameStrata("DIALOG")
-  panel:SetSize(260, 16 + (#OPTIONS + 3) * ROW)
-  panel:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, 4)
-  UI.ApplyBackdrop(panel, UI.COLORS.popover, UI.COLORS.windowEdge)
-  -- A solid fill under the backdrop's: the list must not read through.
-  local fill = panel:CreateTexture(nil, "BACKGROUND", nil, -8)
-  fill:SetPoint("TOPLEFT", 3, -3)
-  fill:SetPoint("BOTTOMRIGHT", -3, 3)
-  fill:SetColorTexture(unpack(UI.COLORS.popover))
+  panel:SetSize(270, 28 + (#OPTIONS + 3) * ROW)
+  panel:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -8)
   panel:EnableMouse(true) -- swallow clicks so they do not reach the panes
   panel:Hide()
   self.frame = panel
@@ -108,14 +104,14 @@ function Options:Create(parent, anchor)
       ns.db.settings[option.key] = checked
       if option.onChange then option.onChange(checked) end
     end)
-    check:SetPoint("TOPLEFT", 8, -8 - (index - 1) * ROW)
+    check:SetPoint("TOPLEFT", 14, -14 - (index - 1) * ROW)
     if option.hint then
       UI.SetTooltip(check, option.label, option.hint)
     end
     self.checks[option.key] = check
   end
-  createWindowControls(self, panel, -8 - #OPTIONS * ROW)
-  createScanButton(self, panel, -8 - (#OPTIONS + 2) * ROW)
+  createWindowControls(self, panel, -14 - #OPTIONS * ROW)
+  createScanButton(self, panel, -14 - (#OPTIONS + 2) * ROW)
   return panel
 end
 

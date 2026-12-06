@@ -60,8 +60,8 @@ Put the printed number in the first line of `Mogtrail.toc` (`## Interface: <numb
 | You want to… | Do this |
 |---|---|
 | Open Mogtrail | Click the minimap button, type `/mogtrail` (or `/mtrail`), or bind a key in *Options › Key Bindings › AddOns* |
-| Browse | Pick a mode in the left sidebar: **Sets** (grouped by dungeon, raid...; click a group title to fold it), **Themes** (beach, winter, knight...), **Events** (holidays, the next one first, with their clothes and outfits that go with them), **Places** (every dungeon and raid; open one to see what drops there), **Pieces** (pick a slot to see every known piece for it; your own gear comes off and a click shows that piece alone, or adds it to the others with **Mix & match**), **Enchants** (weapon enchants that glow; click one to see it on your weapon, or on any weapon in your collection) or **Mine** (favorites and saved looks) |
-| Find an outfit | Type in the search box. Untick **My class** to see every class; tick **Available now** to hide raids that are not open; click **Armor** to pick cloth, leather, mail or plate |
+| Browse | Pick a mode in the tabs at the top: **Sets** (grouped by dungeon, raid...; click a group title to fold it), **Themes** (beach, winter, knight...), **Events** (holidays, the next one first, with their clothes and outfits that go with them), **Places** (every dungeon and raid; open one to see what drops there), **Pieces** (pick a slot to see every known piece for it; your own gear comes off and a click shows that piece alone, or adds it to the others with **Mix & match**), **Enchants** (weapon enchants that glow; click one to see it on your weapon, or on any weapon in your collection) or **Mine** (favorites and saved looks) |
+| Find an outfit | Type in the search box. Turn the **My class** chip off to see every class; turn **Available now** on to hide raids that are not open; click **Armor** to pick cloth, leather, mail or plate |
 | See it on you | Click an outfit; it is tried on automatically. Click **Try on all** to reset it |
 | Try one piece | Click the piece's row or its checkbox |
 | Know where a piece drops | Read the row's second line, or hover the row for every known source |
@@ -70,7 +70,7 @@ Put the printed number in the first line of `Mogtrail.toc` (`## Interface: <numb
 | Combine outfits | Tick **Mix & match**, click several outfits or pieces, then **Save look** |
 | Link / dress-up a piece | Shift-click a row to link it in chat; Ctrl-click it to open the Blizzard dressing room |
 | See why something is missing from the list | Read the count at the top right ("· 12 hidden"); hover it for the filters that are on, click it to turn them off |
-| Resize or scale the window | Drag the grip in the bottom-right corner; **Options › Window scale** −/+; **Options › Reset window** to start over |
+| Resize or scale the window | Drag the grip in the bottom-right corner; **Options** (top right) **› Window scale** −/+; **Options › Reset window** to start over |
 | Mark a favorite | Click the ★ on an outfit row (favorites are listed first, and under **Mine**) |
 | Find sets nobody has published | Just play: when you hover, loot, carry, wear or see at a vendor a piece of a set Mogtrail does not know, it adds the set under **Sets › Discovered** with the pieces seen so far. Or click **Options › Find every item set in the game** (or type `/mogtrail scan`) once to look through every item in the game and add all the sets at once |
 | Close | Esc |
@@ -154,6 +154,7 @@ Services/            game logic, no UI: Items, Collection, ItemSets, Weapons, Ou
                      Waypoints, Diagnostics (/mogtrail probe and validate)
 UI/                  Widgets (design tokens), ScrollList, Preview, OutfitRows, BrowseModes, OutfitList,
                      ItemList, SourceMap, Options, MainFrame, MinimapButton, Tooltip
+Media/               Fonts/ (Outfit, Nunito; SIL Open Font License), Textures/ (Circle, Weave)
 tests/               fake WoW API, smoke tests, Lua 5.1 build script
 docs/TESTING.md      in-game test checklist, Windows setup
 CLAUDE.md            project notes for Claude (architecture, rules, status)
@@ -172,7 +173,7 @@ UX decisions:
 - Status uses **icon + text + colour**, never colour alone.
 - Sources sit on the row itself, so you never have to hover to learn where something drops.
 - Each "nothing here" state says what to do next and gives a button for it.
-- Filters are visible checkboxes, not hidden menus, and clicking a checkbox's label toggles it too.
+- Filters are visible chips, not hidden menus; a chip that is on shows a tick and a saffron edge, not only a colour.
 - Window behaviour is predictable: Esc closes, the first Esc in the search box clears it, and actions that can't be undone (delete, forget) ask first.
 - Modifier clicks follow WoW conventions: Shift links, Ctrl opens the dressing room.
 
@@ -193,3 +194,5 @@ GitHub Actions runs the checks, packages the addon and creates the GitHub releas
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+The fonts in `Media/Fonts` are Outfit and Nunito, under the SIL Open Font License 1.1 (`Outfit-OFL.txt`, `Nunito-OFL.txt` next to them).

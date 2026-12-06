@@ -1,40 +1,39 @@
 --[[
-  Mogtrail - main window: assembles the header, the sidebar and the three
-  panes, and wires messages.
+  Mogtrail - main window: assembles the header, the three panes and the
+  footer, and wires messages.
 
-    +---------------------------------------------------------------+
-    | [logo] Mogtrail                     Collection [=====    ] [x] |
-    +---------+-------------+------------------+--------------------+
-    | Sets    |  Outfits    |  3D preview      |  Pieces + sources  |
-    | Themes  |  search     |                  |                    |
-    | Places  |  filters    |                  |                    |
-    | Pieces  |  list       |                  |                    |
-    | Mine    |             |  view toolbar    |  actions           |
-    | Options |             |                  |                    |
-    +---------+-------------+------------------+--------------------+
-    |                                                         tips  |
+    +---------------------------------------------------------------------+
+    | [logo] Mogtrail  (Sets)(Themes)(Events)...   (o) Collection  [Opt][x] |
+    |~~~~~~~~~~~~~~~~~~~~~~~~~~~ woven band ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+    |  +-------------+  +------------------+  +--------------------+       |
+    |  |  search     |  |  3D preview      |  |  Pieces + sources  |       |
+    |  |  filters    |  |                  |  |                    |       |
+    |  |  list       |  |  view toolbar    |  |  actions           |       |
+    |  +-------------+  +------------------+  +--------------------+       |
+    |                                                               tips    |
 
-  The window is created lazily on first open, so the addon costs almost
-  nothing until it is used. It remembers where it was dragged, how big it
-  was resized (grip in the bottom-right corner) and its scale (Options),
-  in db.ui.window.
+  Browse modes are pill tabs in the header (no sidebar), so the lists get
+  the width. The window is created lazily on first open, so the addon costs
+  almost nothing until it is used. It remembers where it was dragged, how
+  big it was resized (grip in the bottom-right corner) and its scale
+  (Options), in db.ui.window.
 ]]
 local _, ns = ...
 
 local L, UI = ns.L, ns.UI
+local C = UI.COLORS
 
 local MainFrame = {}
 UI.MainFrame = MainFrame
 
 local WIDTH, HEIGHT = 1110, 640
--- Narrower than this squeezes the preview toolbar; the side panes keep
--- their width and the preview takes whatever is left.
+-- Narrower than this crowds the header tabs and the preview toolbar; the
+-- side panes keep their width and the preview takes whatever is left.
 local MIN_WIDTH, MIN_HEIGHT = 1090, 550
 local MIN_SCALE, MAX_SCALE, SCALE_STEP = 0.7, 1.3, 0.05
-local LIST_WIDTH, PIECES_WIDTH, SIDEBAR_WIDTH = 290, 360, 122
-local HEADER_HEIGHT, FOOTER_HEIGHT = 58, 30
-local GAP = UI.SPACING
-local ICON_OPTIONS = "Interface\\Icons\\INV_Misc_Gear_01"
+local LIST_WIDTH, PIECES_WIDTH = 330, 350
+local HEADER_HEIGHT, WEAVE_HEIGHT, FOOTER_HEIGHT = 58, 4, 28
+local PAD = 12 -- around and between the panes
 
 local GRIP_TEXTURE = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-"
 
@@ -68,7 +67,7 @@ local function createResizeGrip(frame)
   frame:SetResizable(true)
   local grip = CreateFrame("Button", nil, frame)
   grip:SetSize(16, 16)
-  grip:SetPoint("BOTTOMRIGHT", -4, 4)
+  grip:SetPoint("BOTTOMRIGHT", -6, 6)
   grip:SetNormalTexture(GRIP_TEXTURE .. "Up")
   grip:SetPushedTexture(GRIP_TEXTURE .. "Down")
   grip:SetHighlightTexture(GRIP_TEXTURE .. "Highlight")
@@ -87,8 +86,8 @@ local function createResizeGrip(frame)
 end
 
 local function createWindow()
-  local frame = CreateFrame("Frame", "MogtrailMainFrame", UIParent, UI.BACKDROP_TEMPLATE)
-  UI.ApplyBackdrop(frame, UI.COLORS.window, UI.COLORS.windowEdge, 16)
+  local frame = CreateFrame("Frame", "MogtrailMainFrame", UIParent)
+  frame.shape = UI.CreateShape(frame, { radius = 16, color = C.window, edge = C.border, sublevel = -8 })
   frame:SetFrameStrata("HIGH")
   frame:SetToplevel(true)
   frame:SetClampedToScreen(true)
@@ -104,11 +103,6 @@ local function createWindow()
   frame.resizeGrip = createResizeGrip(frame)
   frame:Hide()
 
-  local close = UI.CreateCloseButton(frame, 24, function() frame:Hide() end)
-  close:SetPoint("TOPRIGHT", -12, -12)
-  UI.SetTooltip(close, CLOSE)
-  frame.closeButton = close
-
   -- Esc closes the window, like every Blizzard panel.
   tinsert(UISpecialFrames, frame:GetName())
 
@@ -123,7 +117,7 @@ local function createWindow()
 end
 
 ---------------------------------------------------------------------------
--- Header: logo, title and collection progress
+-- Header: logo, title, mode tabs, collection ring, Options and close
 ---------------------------------------------------------------------------
 
 --- collected, total over every piece that can be had today, of every built-in
@@ -146,60 +140,110 @@ local function collectionProgress()
   return collected, total
 end
 
+--- The mark: a saffron square with threads, woven across in teal.
+local function createLogo(parent)
+  local logo = CreateFrame("Frame", nil, parent)
+  logo:SetSize(28, 28)
+  UI.CreateShape(logo, { radius = 8, color = C.accent })
+  for index = 0, 2 do
+    local weft = logo:CreateTexture(nil, "ARTWORK")
+    weft:SetColorTexture(unpack(C.window))
+    weft:SetSize(16, 2)
+    weft:SetPoint("CENTER", 0, 5 - index * 5)
+  end
+  for index = 0, 1 do
+    local warp = logo:CreateTexture(nil, "OVERLAY")
+    warp:SetColorTexture(unpack(C.success))
+    warp:SetSize(2, 18)
+    warp:SetPoint("CENTER", index == 0 and -3 or 3, 0)
+  end
+  return logo
+end
+
+--- The browse modes as pill tabs on a recessed track.
+local function createTabs(header)
+  local track = CreateFrame("Frame", nil, header)
+  track:SetHeight(36)
+  UI.CreateShape(track, { radius = 18, color = C.window })
+  local width, previous = 4, nil
+  for _, tab in ipairs(UI.OutfitList:CreateNav(track)) do
+    if previous then
+      tab:SetPoint("LEFT", previous, "RIGHT", 4, 0)
+      width = width + 4
+    else
+      tab:SetPoint("LEFT", 4, 0)
+    end
+    width = width + tab:GetWidth()
+    previous = tab
+  end
+  track:SetWidth(width + 4)
+  return track
+end
+
 local function createHeader(frame)
   local header = CreateFrame("Frame", nil, frame)
-  header:SetPoint("TOPLEFT", 8, -6)
-  header:SetPoint("TOPRIGHT", -42, -6) -- clear of the close button
-  header:SetHeight(HEADER_HEIGHT - 8)
+  header:SetPoint("TOPLEFT", 1, -1)
+  header:SetPoint("TOPRIGHT", -1, -1)
+  header:SetHeight(HEADER_HEIGHT)
+  -- Rounded at the top with the window, square where the weave starts.
+  UI.CreateShape(header, { radius = 15, color = C.panel })
+  local lower = header:CreateTexture(nil, "BACKGROUND", nil, 1)
+  lower:SetColorTexture(unpack(C.panel))
+  lower:SetPoint("BOTTOMLEFT")
+  lower:SetPoint("BOTTOMRIGHT")
+  lower:SetHeight(HEADER_HEIGHT / 2)
 
-  local logoFrame = CreateFrame("Frame", nil, header, UI.BACKDROP_TEMPLATE)
-  logoFrame:SetSize(42, 42)
-  logoFrame:SetPoint("LEFT", 6, 0)
-  UI.ApplyBackdrop(logoFrame, UI.COLORS.sidebar, UI.COLORS.windowEdge, 10)
-  local logo = UI.CreateIcon(logoFrame, 34)
-  logo:SetPoint("CENTER")
-  logo:SetTexture(UI.ICONS.logo)
+  local weave = frame:CreateTexture(nil, "ARTWORK")
+  weave:SetTexture(UI.ICONS.weave, "REPEAT", "CLAMP")
+  weave:SetHorizTile(true)
+  weave:SetPoint("TOPLEFT", header, "BOTTOMLEFT")
+  weave:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT")
+  weave:SetHeight(WEAVE_HEIGHT)
+
+  local logo = createLogo(header)
+  logo:SetPoint("LEFT", 16, 0)
 
   local title = UI.CreateText(header, "GameFontNormalLarge")
-  UI.SetHeadingFont(title, 24)
-  title:SetPoint("TOPLEFT", logoFrame, "TOPRIGHT", 10, -2)
+  UI.SetHeadingFont(title, 21)
+  title:SetPoint("LEFT", logo, "RIGHT", 10, 0)
   title:SetText(L.TITLE)
-  local subtitle = UI.CreateText(header, "GameFontNormalSmall")
-  subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 1, -2)
-  subtitle:SetText(L.SUBTITLE)
-  subtitle:SetTextColor(unpack(UI.COLORS.muted))
   header.title = title
 
-  -- Collection progress, right-aligned: label, bar, "312 / 1243 pieces".
-  -- A gold-edged trough so the bar reads even when nearly empty.
-  local trough = CreateFrame("Frame", nil, header, UI.BACKDROP_TEMPLATE)
-  trough:SetSize(228, 18)
-  trough:SetPoint("RIGHT", -6, -6)
-  UI.ApplyBackdrop(trough, UI.COLORS.button, UI.COLORS.buttonEdge, 8)
-  local bar = CreateFrame("StatusBar", nil, trough)
-  bar:SetPoint("TOPLEFT", 3, -3)
-  bar:SetPoint("BOTTOMRIGHT", -3, 3)
-  bar:SetStatusBarTexture(UI.ICONS.white)
-  bar:SetStatusBarColor(unpack(UI.COLORS.selectedEdge))
-  bar:SetMinMaxValues(0, 1)
-  local label = UI.CreateText(header, "GameFontNormalSmall")
-  label:SetPoint("BOTTOMLEFT", trough, "TOPLEFT", 1, 3)
-  label:SetText(L.HEADER_COLLECTION)
-  label:SetTextColor(unpack(UI.COLORS.gold))
-  local value = UI.CreateText(header, "GameFontHighlightSmall", "RIGHT")
-  value:SetPoint("BOTTOMRIGHT", trough, "TOPRIGHT", -1, 3)
-  header.bar, header.progress, header.label = bar, value, label
-  UI.SetTooltip(bar, L.HEADER_COLLECTION, L.HEADER_PROGRESS_HINT)
+  local tabs = createTabs(header)
+  tabs:SetPoint("LEFT", title, "RIGHT", 16, 0)
+  header.tabs = tabs
 
-  local line = frame:CreateTexture(nil, "ARTWORK")
-  line:SetPoint("TOPLEFT", 12, -HEADER_HEIGHT)
-  line:SetPoint("TOPRIGHT", -12, -HEADER_HEIGHT)
-  line:SetHeight(1)
-  line:SetColorTexture(unpack(UI.COLORS.border))
+  local close = UI.CreateCloseButton(header, 32, function() frame:Hide() end)
+  close:SetPoint("RIGHT", -14, 0)
+  UI.SetTooltip(close, CLOSE)
+  frame.closeButton = close
+
+  local options = UI.CreateButton(header, L.OPTIONS, "auto", function()
+    UI.Options:Toggle()
+  end)
+  options:SetHeight(32)
+  options:SetPoint("RIGHT", close, "LEFT", -8, 0)
+  UI.Options:Create(frame, options)
+  header.options = options
+
+  -- Collection: a ring of dots, "Collection" and "312 / 1243 pieces (25%)".
+  local progress = UI.CreateText(header, "GameFontDisableSmall")
+  progress:SetWidth(176)
+  progress:SetWordWrap(true)
+  progress:SetPoint("BOTTOMRIGHT", options, "BOTTOMLEFT", -14, 1)
+  local label = UI.CreateText(header, "GameFontNormalLarge")
+  UI.SetFont(label, "headingSemi", 14)
+  label:SetPoint("BOTTOMLEFT", progress, "TOPLEFT", 0, 2)
+  label:SetText(L.HEADER_COLLECTION)
+  local ring = UI.CreateRing(header, 34)
+  ring:SetPoint("RIGHT", progress, "LEFT", -8, 6)
+  ring:EnableMouse(true)
+  header.bar, header.progress, header.label = ring, progress, label
+  UI.SetTooltip(ring, L.HEADER_COLLECTION, L.HEADER_PROGRESS_HINT)
   return header
 end
 
---- Refreshes the header's collection bar.
+--- Refreshes the header's collection ring.
 function MainFrame:UpdateProgress()
   local header = self.header
   if not header then return end
@@ -208,7 +252,7 @@ function MainFrame:UpdateProgress()
   if not collected then
     header.bar:SetValue(0)
     header.progress:SetText(L.HEADER_NO_TRACKING)
-    header.progress:SetTextColor(unpack(UI.COLORS.muted))
+    header.progress:SetTextColor(unpack(C.muted))
     return
   end
   local share = total > 0 and collected / total or 0
@@ -217,71 +261,36 @@ function MainFrame:UpdateProgress()
   local percent = math.floor(share * 100)
   local percentText = (percent == 0 and collected > 0) and L.PERCENT_UNDER_ONE or L.PERCENT:format(percent)
   header.progress:SetText(L.HEADER_PROGRESS:format(collected, total, percentText))
-  header.progress:SetTextColor(unpack(UI.COLORS.text))
+  header.progress:SetTextColor(unpack(C.muted))
 end
 
 ---------------------------------------------------------------------------
--- Sidebar: browse modes, then Options at the bottom
+-- Panes and footer
 ---------------------------------------------------------------------------
 
-local function createSidebar(frame)
-  local sidebar = CreateFrame("Frame", nil, frame, UI.BACKDROP_TEMPLATE)
-  UI.ApplyBackdrop(sidebar, UI.COLORS.sidebar, UI.COLORS.border)
-  sidebar:SetPoint("TOPLEFT", 10, -(HEADER_HEIGHT + GAP))
-  sidebar:SetPoint("BOTTOMLEFT", 10, FOOTER_HEIGHT + 6)
-  sidebar:SetWidth(SIDEBAR_WIDTH)
-
-  local heading = UI.CreateText(sidebar, "GameFontNormalSmall")
-  heading:SetPoint("TOPLEFT", 12, -10)
-  heading:SetText(L.SIDEBAR_BROWSE)
-  heading:SetTextColor(unpack(UI.COLORS.muted))
-
-  local previous
-  for _, button in ipairs(UI.OutfitList:CreateNav(sidebar)) do
-    if previous then
-      button:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -2)
-      button:SetPoint("TOPRIGHT", previous, "BOTTOMRIGHT", 0, -2)
-    else
-      button:SetPoint("TOPLEFT", 4, -28)
-      button:SetPoint("TOPRIGHT", -4, -28)
-    end
-    previous = button
-  end
-
-  local options = UI.CreateNavButton(sidebar, L.OPTIONS, ICON_OPTIONS, function()
-    UI.Options:Toggle()
-  end)
-  options:SetPoint("BOTTOMLEFT", 4, 6)
-  options:SetPoint("BOTTOMRIGHT", -4, 6)
-  UI.Options:Create(frame, options)
-  sidebar.options = options
-  return sidebar
-end
-
-local function layoutPanes(frame, sidebar)
-  local top, bottom = -(HEADER_HEIGHT + GAP), FOOTER_HEIGHT + 6
+local function layoutPanes(frame)
+  local top, bottom = -(HEADER_HEIGHT + WEAVE_HEIGHT + PAD), FOOTER_HEIGHT
 
   local list = UI.OutfitList:Create(frame)
-  list:SetPoint("TOPLEFT", sidebar, "TOPRIGHT", GAP, 0)
-  list:SetPoint("BOTTOMLEFT", sidebar, "BOTTOMRIGHT", GAP, 0)
+  list:SetPoint("TOPLEFT", PAD, top)
+  list:SetPoint("BOTTOMLEFT", PAD, bottom)
   list:SetWidth(LIST_WIDTH)
 
   local pieces = UI.ItemList:Create(frame)
-  pieces:SetPoint("TOPRIGHT", -10, top)
-  pieces:SetPoint("BOTTOMRIGHT", -10, bottom)
+  pieces:SetPoint("TOPRIGHT", -PAD, top)
+  pieces:SetPoint("BOTTOMRIGHT", -PAD, bottom)
   pieces:SetWidth(PIECES_WIDTH)
 
   local preview = UI.Preview:Create(frame)
-  preview:SetPoint("TOPLEFT", list, "TOPRIGHT", GAP, 0)
-  preview:SetPoint("BOTTOMRIGHT", pieces, "BOTTOMLEFT", -GAP, 0)
+  preview:SetPoint("TOPLEFT", list, "TOPRIGHT", PAD, 0)
+  preview:SetPoint("BOTTOMRIGHT", pieces, "BOTTOMLEFT", -PAD, 0)
 end
 
 local function layoutFooter(frame)
-  local tip = UI.CreateText(frame, "GameFontDisableSmall", "RIGHT")
-  tip:SetPoint("BOTTOMRIGHT", -26, 12) -- clear of the resize grip
-  tip:SetPoint("BOTTOMLEFT", 16, 12)
+  local tip = UI.CreateText(frame, "GameFontDisableSmall")
+  tip:SetPoint("BOTTOMLEFT", 18, 9)
+  tip:SetPoint("BOTTOMRIGHT", -28, 9) -- clear of the resize grip
   tip:SetText(L.HINT_SHIFT .. "   ·   " .. L.HINT_CTRL)
-  tip:SetTextColor(unpack(UI.COLORS.muted))
 end
 
 local function wireMessages()
@@ -309,7 +318,7 @@ local function wireMessages()
     UI.OutfitList:Refresh(true)
     UI.ItemList:Refresh(true)
   end
-  -- The bar asks about every piece in the game, so only when it can change.
+  -- The ring asks about every piece in the game, so only when it can change.
   local function refreshAll()
     refreshPanes()
     if MainFrame.frame:IsShown() then MainFrame:UpdateProgress() end
@@ -324,8 +333,7 @@ function MainFrame:Create()
   local frame = createWindow()
   self.frame = frame
   self.header = createHeader(frame)
-  self.sidebar = createSidebar(frame)
-  layoutPanes(frame, self.sidebar)
+  layoutPanes(frame)
   layoutFooter(frame)
   wireMessages()
 

@@ -35,7 +35,7 @@ local function catalogueOutfit(setID)
     catalogueSets = {}
     for _, outfit in ipairs(ns.Data.Outfits) do
       if outfit.itemSet then catalogueSets[outfit.itemSet] = outfit.id end
-      for _, setID in ipairs(outfit.copies or {}) do catalogueSets[setID] = outfit.id end
+      for _, copyID in ipairs(outfit.copies or {}) do catalogueSets[copyID] = outfit.id end
     end
   end
   return catalogueSets[setID]

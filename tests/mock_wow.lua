@@ -190,7 +190,6 @@ function GameTooltip_Hide() GameTooltip:Hide() end
 UISpecialFrames = {}
 StaticPopupDialogs = {}
 SlashCmdList = {}
-BackdropTemplateMixin = {}
 function Mixin(target, ...)
   for i = 1, select("#", ...) do
     for k, v in pairs((select(i, ...))) do target[k] = v end

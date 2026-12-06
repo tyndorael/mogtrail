@@ -3,20 +3,20 @@
 A **World of Warcraft: Forever** addon for transmog hunters. Browse outfits, try them on your own character piece by piece, and see **which boss, vendor or quest gives each piece and where**.
 
 ```
-┌──────────────────────────┬──────────────────────────┬────────────────────────────────┐
-│ Outfits         9 outfits│   Battlegear of Valor    │ Pieces            6 of 8 collected
-│ [Search outfits, bosses] │                          │ ██████████████░░░░             │
-│ ☑ My class  ☐ Favorites  │        (3D model of      │ ☑ [ico] Helm of Valor  ✔ Collected
-│ ☐ Missing   ☐ My outfits │         your character   │   Head  Drops from Darkmaster  │
-│──────────────────────────│         wearing the      │   Gandling · Scholomance (seen)│
-│▌[ico] Battlegear of Valor│         outfit)          │ ☑ [ico] Spaulders of Valor ✖   │
-│  Warrior · Dungeon Set 1 │                          │   Shoulder  Drops from Warchief│
-│                  6/8  ★  │ Drag to rotate, scroll…  │   Rend Blackhand · UBRS  [Map] │
-│ ...                      │ [Reset view] [Undress]   │ ...                            │
-│                          │ ☐ Mix & match            │ [Try on all] [Save look] [Delete]
-├──────────────────────────┴──────────────────────────┴────────────────────────────────┤
-│ [Options]                       Shift-click: link in chat · Ctrl-click: dressing room│
-└───────────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────────────┐
+│ Mogtrail (Sets)(Themes)(Events)(Places)(Pieces)(Enchants)(Mine)  ◔ collected  [⚙]  ✕ │
+├───────────────────────────┬──────────────────────────────┬───────────────────────────┤
+│ [Search outfits, bosses]  │ Battlegear of Valor          │                           │
+│ (My class) (Missing)      │ 6 of 8 collected             │   (3D model of your       │
+│ (Available now) (Armor)   │ ☑ Helm of Valor   ✔ Collected│    character wearing      │
+│       9 outfits · 3 hidden│ ☑ Spaulders of Valor ✖       │    the outfit)            │
+│ ▾ Dungeon Set 1           │   Drops from Warchief Rend   │                           │
+│ ▌Battlegear of Valor  6/8 │   Blackhand · UBRS           │ Drag to rotate, scroll    │
+│  Warrior · Plate        ★ │ ...                          │ to zoom                   │
+│ ...                       │ ┌──────────────────────────┐ │ ⟲ [Reset view] [Undress] ⟳│
+│                           │ │ map: where it comes from │ │ ☐ Mix & match             │
+│                           │ └──────────────────────────┘ │ [Try on all] [Save look]  │
+└───────────────────────────┴──────────────────────────────┴───────────────────────────┘
 ```
 
 ## Features
@@ -154,7 +154,7 @@ Services/            game logic, no UI: Items, Collection, ItemSets, Weapons, Ou
                      Waypoints, Diagnostics (/mogtrail probe and validate)
 UI/                  Widgets (design tokens), ScrollList, Preview, OutfitRows, BrowseModes, OutfitList,
                      ItemList, SourceMap, Options, MainFrame, MinimapButton, Tooltip
-Media/               Fonts/ (Outfit, Nunito; SIL Open Font License), Textures/ (Circle, Weave)
+Media/               Fonts/ (Outfit, Nunito; SIL Open Font License), Textures/ (shapes, status icons, arrows)
 tests/               fake WoW API, smoke tests, Lua 5.1 build script
 docs/TESTING.md      in-game test checklist, Windows setup
 CLAUDE.md            project notes for Claude (architecture, rules, status)
@@ -190,6 +190,8 @@ UX decisions:
 2. Push a tag with that version: `git tag -a v0.1.0 -m v0.1.0`, then `git push origin v0.1.0`.
 
 GitHub Actions runs the checks, packages the addon and creates the GitHub release. To publish on CurseForge and Wago too, add `## X-Curse-Project-ID` and `## X-Wago-ID` to `Mogtrail.toc`, and the secrets `CF_API_TOKEN` and `WAGO_API_TOKEN` to the repository.
+
+The packager reads interface `16001` as WoW Forever and uploads the zip (`Mogtrail-v<version>-forever.zip`) for game version 1.60.1 on CurseForge and Wago. WoWInterface has no WoW Forever category, so the packager skips it. [docs/STORE.md](docs/STORE.md) has the text for the project pages and the steps to create them.
 
 ## License
 

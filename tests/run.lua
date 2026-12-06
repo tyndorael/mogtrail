@@ -2219,7 +2219,10 @@ test("Telar widgets: filter chips, rounded shapes and shipped media", function()
     if handle then handle:close() end
     return handle ~= nil
   end
-  for _, key in ipairs({ "circle", "weave", "collected", "owned", "missing", "upcoming", "unannounced", "rotate", "back" }) do
+  local textures = {
+    "circle", "weave", "collected", "owned", "missing", "upcoming", "unannounced", "rotate", "back",
+  }
+  for _, key in ipairs(textures) do
     eq(shipped(UI.ICONS[key]), true, "texture " .. key)
   end
   for role, path in pairs(UI.FONTS) do

@@ -232,8 +232,12 @@ Resize bounds go through `Compat.SetResizeBounds`. Layout: a header
 `self.tabs[mode]`), a ring of dots for collection over every available
 built-in and discovered piece (`MainFrame:UpdateProgress`; `header.bar`
 answers SetValue/GetValue), Options and close), a woven band, then the
-three panes (list 330, pieces 350, preview the rest, 12 px apart). No
-sidebar since 2026-12-05.
+three panes (list 330 on the left, preview in the middle, pieces 350 on the
+right, 12 px apart). No sidebar since 2026-12-05. The README shows the window
+as `docs/images/window.svg` (2026-12-09), a hand-made SVG in the Telar
+colours with numbered callouts the README lists: keep it in step with the
+layout until real screenshots replace it. An ASCII drawing did not work, as
+GitHub draws symbols such as ✓ ★ ◔ at other widths and the lines break.
 
 **Look "Telar"** (`UI/Widgets.lua`, 2026-12-05). Chosen by the user from
 four mockups (canvas "Mogtrail: nuevas direcciones de UI") so the addon no

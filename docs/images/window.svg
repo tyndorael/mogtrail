@@ -1,0 +1,276 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 640" width="1110" height="640" role="img" aria-labelledby="title desc">
+  <title id="title">The Mogtrail window</title>
+  <desc id="desc">Illustration of the Mogtrail window: browse tabs and collection ring in the header, the outfit list on the left, the preview on your character in the middle, and the outfit's pieces with their sources and a map on the right. Numbers mark the parts explained in the README.</desc>
+  <defs>
+    <style>
+      text { font-family: "Nunito", "Segoe UI", "Helvetica Neue", Arial, sans-serif; fill: #F4EAF2; }
+      .h { font-family: "Outfit", "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-weight: 700; }
+      .soft { fill: #D9CADC; }
+      .muted { fill: #B7A6BC; }
+      .teal { fill: #4CC9B0; }
+      .rose { fill: #F09CC3; }
+      .saffron { fill: #F5B53F; }
+      .dark { fill: #1D1424; }
+      .rare { fill: #4F9BEF; }
+      .s11 { font-size: 11px; } .s12 { font-size: 12px; } .s13 { font-size: 13px; }
+      .mid { text-anchor: middle; } .end { text-anchor: end; }
+      .pane { fill: #261B2F; stroke: #4A3A57; stroke-width: 1; }
+      .pill { fill: #33253F; }
+      .callout circle { fill: #F5B53F; stroke: #1D1424; stroke-width: 3; }
+      .callout text { fill: #1D1424; font-size: 13px; font-weight: 800; text-anchor: middle; }
+    </style>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A9AEBE"/>
+      <stop offset="1" stop-color="#5D6274"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E9C46A"/>
+      <stop offset="1" stop-color="#A9802F"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.45" r="0.5">
+      <stop offset="0" stop-color="#F5B53F" stop-opacity="0.13"/>
+      <stop offset="1" stop-color="#F5B53F" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#261B2F" stop-opacity="0"/>
+      <stop offset="1" stop-color="#261B2F" stop-opacity="1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Window -->
+  <rect x="0.5" y="0.5" width="1109" height="639" rx="14" fill="#1D1424" stroke="#4A3A57"/>
+
+  <!-- Header -->
+  <path d="M14 0.5 H1096 A13.5 13.5 0 0 1 1109.5 14 V58 H0.5 V14 A13.5 13.5 0 0 1 14 0.5 Z" fill="#261B2F"/>
+  <circle cx="32" cy="29" r="14" fill="#33253F" stroke="#F5B53F" stroke-width="2"/>
+  <path d="M32 20 L40 29 L32 38 L24 29 Z" fill="#F5B53F"/>
+  <text x="54" y="36" class="h" font-size="21">Mogtrail</text>
+
+  <rect x="150" y="13" width="480" height="32" rx="16" fill="#1D1424"/>
+  <rect x="154" y="16" width="52" height="26" rx="13" fill="#F5B53F"/>
+  <text x="180" y="33.5" class="s13 mid dark" font-weight="700">Sets</text>
+  <text x="245" y="33.5" class="s13 mid soft">Themes</text>
+  <text x="317" y="33.5" class="s13 mid soft">Events</text>
+  <text x="386" y="33.5" class="s13 mid soft">Places</text>
+  <text x="453" y="33.5" class="s13 mid soft">Pieces</text>
+  <text x="528" y="33.5" class="s13 mid soft">Enchants</text>
+  <text x="599" y="33.5" class="s13 mid soft">Mine</text>
+
+  <g transform="rotate(-90 760 29)">
+    <circle cx="760" cy="29" r="14" fill="none" stroke="#4A3A57" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 7.33"/>
+    <circle cx="760" cy="29" r="14" fill="none" stroke="#4CC9B0" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 7.33 0 7.33 0 7.33 0 80"/>
+  </g>
+  <text x="784" y="26" class="h" font-size="14" font-weight="600">Collection</text>
+  <text x="784" y="43" class="s11 muted">312 / 1243 pieces  (25%)</text>
+
+  <rect x="960" y="13" width="76" height="32" rx="16" class="pill"/>
+  <text x="998" y="33.5" class="s13 mid">Options</text>
+  <circle cx="1074" cy="29" r="16" class="pill"/>
+  <path d="M1068 23 L1080 35 M1080 23 L1068 35" stroke="#D9CADC" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Woven band -->
+  <rect x="0.5" y="58" width="1109" height="4" fill="#4A3A57"/>
+  <line x1="0" y1="60" x2="1110" y2="60" stroke="#F5B53F" stroke-width="4" stroke-dasharray="6 5" opacity="0.7"/>
+
+  <!-- Left pane: outfit list -->
+  <rect x="12.5" y="74.5" width="329" height="537" rx="10" class="pane"/>
+  <text x="26" y="99" class="h" font-size="16">Sets</text>
+  <text x="330" y="98" class="s12 end"><tspan class="muted">9 outfits · </tspan><tspan fill="#FFCC40">3 hidden</tspan></text>
+
+  <rect x="24.5" y="110.5" width="305" height="28" rx="14" fill="#1D1424" stroke="#4A3A57"/>
+  <circle cx="41" cy="123" r="5" fill="none" stroke="#B7A6BC" stroke-width="1.6"/>
+  <line x1="44.5" y1="126.5" x2="48" y2="130" stroke="#B7A6BC" stroke-width="1.6" stroke-linecap="round"/>
+  <text x="56" y="128.5" class="s12 muted">Search outfits, bosses, zones</text>
+
+  <rect x="24.5" y="148.5" width="91" height="22" rx="11" fill="#473432" stroke="#F5B53F"/>
+  <path d="M34 159.5 L38 163.5 L45 155.5" fill="none" stroke="#F5B53F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="51" y="163.5" class="s12">My class</text>
+  <rect x="122" y="148" width="108" height="23" rx="11.5" class="pill"/>
+  <text x="176" y="163.5" class="s12 mid soft">Missing pieces</text>
+  <rect x="24" y="174" width="104" height="23" rx="11.5" class="pill"/>
+  <text x="76" y="189.5" class="s12 mid soft">Available now</text>
+  <rect x="134" y="174" width="92" height="23" rx="11.5" class="pill"/>
+  <text x="180" y="189.5" class="s12 mid soft">Armor: Any</text>
+
+  <path d="M24 216 L32 216 L28 221 Z" fill="#B7A6BC"/>
+  <text x="38" y="222" class="h s13" font-weight="600">Dungeon</text>
+  <text x="330" y="222" class="s12 end muted">2</text>
+  <line x1="24" y1="234.5" x2="330" y2="234.5" stroke="#4A3A57"/>
+
+  <rect x="18" y="240" width="318" height="44" rx="8" fill="#3A2A47"/>
+  <rect x="18" y="246" width="3" height="32" rx="1.5" fill="#F5B53F"/>
+  <rect x="28" y="246" width="32" height="32" rx="7" fill="url(#steel)"/>
+  <path d="M36 268 Q44 252 52 268 Z" fill="#3B3F4D"/>
+  <text x="70" y="259" class="s13">Battlegear of Valor</text>
+  <text x="70" y="276" class="s11 muted">Warrior · Dungeon Set 1</text>
+  <text x="300" y="266" class="s12 end muted">6/8</text>
+  <path d="M320 254 L323 261 L330.5 261.5 L324.8 266.3 L326.7 273.6 L320 269.5 L313.3 273.6 L315.2 266.3 L309.5 261.5 L317 261 Z" fill="#F5B53F"/>
+
+  <rect x="28" y="290" width="32" height="32" rx="7" fill="url(#steel)" opacity="0.85"/>
+  <path d="M36 312 Q44 296 52 312 Z" fill="#3B3F4D"/>
+  <text x="70" y="303" class="s13">Battlegear of Heroism</text>
+  <text x="70" y="320" class="s11 muted">Warrior · Dungeon Set 2</text>
+  <text x="300" y="310" class="s12 end muted">2/8</text>
+  <path d="M320 298 L323 305 L330.5 305.5 L324.8 310.3 L326.7 317.6 L320 313.5 L313.3 317.6 L315.2 310.3 L309.5 305.5 L317 305 Z" fill="#B7A6BC" opacity="0.3"/>
+
+  <path d="M24 348 L32 348 L28 353 Z" fill="#B7A6BC"/>
+  <text x="38" y="354" class="h s13" font-weight="600">Crafted · Plate</text>
+  <text x="330" y="354" class="s12 end muted">7</text>
+  <line x1="24" y1="366.5" x2="330" y2="366.5" stroke="#4A3A57"/>
+
+  <rect x="28" y="378" width="32" height="32" rx="7" fill="#6B5B7B"/>
+  <text x="70" y="391" class="s13">Imperial Plate</text>
+  <text x="70" y="408" class="s11 muted">Plate · Crafted</text>
+  <text x="300" y="398" class="s12 end muted">0/7</text>
+  <path d="M320 386 L323 393 L330.5 393.5 L324.8 398.3 L326.7 405.6 L320 401.5 L313.3 405.6 L315.2 398.3 L309.5 393.5 L317 393 Z" fill="#B7A6BC" opacity="0.3"/>
+
+  <rect x="28" y="422" width="32" height="32" rx="7" fill="#7E7A8E"/>
+  <text x="70" y="435" class="s13">Ornate Mithril Plate</text>
+  <text x="70" y="452" class="s11 muted">Plate · Crafted</text>
+  <text x="300" y="442" class="s12 end muted">1/6</text>
+  <path d="M320 430 L323 437 L330.5 437.5 L324.8 442.3 L326.7 449.6 L320 445.5 L313.3 449.6 L315.2 442.3 L309.5 437.5 L317 437 Z" fill="#B7A6BC" opacity="0.3"/>
+
+  <rect x="28" y="466" width="32" height="32" rx="7" fill="#5E6A72"/>
+  <text x="70" y="479" class="s13">Thorium Plate</text>
+  <text x="70" y="496" class="s11 muted">Plate · Crafted</text>
+  <text x="300" y="486" class="s12 end teal">7/7</text>
+  <path d="M320 474 L323 481 L330.5 481.5 L324.8 486.3 L326.7 493.6 L320 489.5 L313.3 493.6 L315.2 486.3 L309.5 481.5 L317 481 Z" fill="#B7A6BC" opacity="0.3"/>
+
+  <rect x="28" y="510" width="32" height="32" rx="7" fill="#6B5B7B"/>
+  <text x="70" y="523" class="s13">Heavy Mithril Plate</text>
+  <text x="70" y="540" class="s11 muted">Plate · Crafted</text>
+  <text x="300" y="530" class="s12 end muted">3/6</text>
+  <rect x="14" y="520" width="326" height="90" fill="url(#fade)"/>
+
+  <!-- Middle pane: preview -->
+  <rect x="354.5" y="74.5" width="381" height="537" rx="10" class="pane"/>
+  <text x="545" y="101" class="h mid" font-size="18">Battlegear of Valor</text>
+  <ellipse cx="545" cy="320" rx="170" ry="220" fill="url(#glow)"/>
+  <ellipse cx="545" cy="500" rx="88" ry="11" fill="#000" opacity="0.3"/>
+  <rect x="520" y="380" width="22" height="112" rx="7" fill="url(#steel)"/>
+  <rect x="548" y="380" width="22" height="112" rx="7" fill="url(#steel)"/>
+  <rect x="517" y="468" width="27" height="28" rx="6" fill="#4A4E5C"/>
+  <rect x="546" y="468" width="27" height="28" rx="6" fill="#4A4E5C"/>
+  <rect x="474" y="258" width="22" height="112" rx="10" fill="url(#steel)" transform="rotate(8 485 258)"/>
+  <rect x="594" y="258" width="22" height="112" rx="10" fill="url(#steel)" transform="rotate(-8 605 258)"/>
+  <circle cx="470" cy="372" r="11" fill="#4A4E5C"/>
+  <circle cx="620" cy="372" r="11" fill="#4A4E5C"/>
+  <path d="M502 250 Q545 236 588 250 L580 382 Q545 394 510 382 Z" fill="url(#steel)"/>
+  <path d="M531 268 L559 268 L556 386 L534 386 Z" fill="#7A2E3A"/>
+  <path d="M545 296 L551 306 L545 316 L539 306 Z" fill="url(#gold)"/>
+  <rect x="510" y="356" width="70" height="11" rx="3" fill="url(#gold)"/>
+  <ellipse cx="494" cy="252" rx="28" ry="18" fill="url(#steel)" stroke="#E9C46A" stroke-width="2"/>
+  <ellipse cx="596" cy="252" rx="28" ry="18" fill="url(#steel)" stroke="#E9C46A" stroke-width="2"/>
+  <path d="M519 218 Q519 178 545 176 Q571 178 571 218 L566 236 Q545 244 524 236 Z" fill="url(#steel)"/>
+  <rect x="528" y="206" width="34" height="5" rx="2.5" fill="#22232B"/>
+  <path d="M545 162 L550 178 L540 178 Z" fill="url(#gold)"/>
+  <text x="545" y="530" class="s11 mid muted">Drag or use the arrows to rotate, scroll to zoom</text>
+
+  <rect x="366" y="544" width="96" height="28" rx="14" class="pill"/>
+  <text x="414" y="562.5" class="s12 mid">Reset view</text>
+  <rect x="468" y="544" width="96" height="28" rx="14" class="pill"/>
+  <text x="516" y="562.5" class="s12 mid">Undress</text>
+  <circle cx="673" cy="558" r="15" class="pill"/>
+  <path d="M679 553 A7.5 7.5 0 1 0 680 561" fill="none" stroke="#D9CADC" stroke-width="2" stroke-linecap="round"/>
+  <path d="M676 549 L681 553 L675 556 Z" fill="#D9CADC"/>
+  <circle cx="709" cy="558" r="15" class="pill"/>
+  <path d="M703 553 A7.5 7.5 0 1 1 702 561" fill="none" stroke="#D9CADC" stroke-width="2" stroke-linecap="round"/>
+  <path d="M706 549 L701 553 L707 556 Z" fill="#D9CADC"/>
+  <rect x="368.5" y="584.5" width="15" height="15" rx="4" fill="#1D1424" stroke="#4A3A57"/>
+  <text x="392" y="596.5" class="s12 soft">Mix &amp; match</text>
+
+  <!-- Right pane: pieces -->
+  <rect x="748.5" y="74.5" width="349" height="537" rx="10" class="pane"/>
+  <text x="762" y="99" class="h" font-size="16">Pieces</text>
+  <text x="1084" y="98" class="s12 end muted">6 of 8 collected</text>
+  <rect x="762" y="112" width="322" height="4" rx="2" fill="#33253F"/>
+  <rect x="762" y="112" width="241" height="4" rx="2" fill="#4CC9B0"/>
+
+  <g id="piece-rows">
+    <!-- 1 -->
+    <rect x="760" y="140" width="18" height="18" rx="5" fill="#F5B53F"/>
+    <path d="M764 149 L768 153 L774 145" fill="none" stroke="#1D1424" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="802" cy="149" r="16" fill="url(#steel)"/>
+    <text x="826" y="144" class="s13 rare">Helm of Valor</text>
+    <circle cx="1007" cy="140" r="5.5" fill="#4CC9B0"/>
+    <path d="M1004.5 140 L1006.5 142 L1009.8 138" fill="none" stroke="#1D1424" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="1084" y="144" class="s12 end teal">Collected</text>
+    <text x="826" y="163" class="s11"><tspan class="muted">Head  </tspan><tspan class="soft">Darkmaster Gandling · Scholo…</tspan></text>
+    <rect x="1036" y="152" width="48" height="20" rx="10" class="pill"/>
+    <text x="1060" y="166" class="s11 mid">Map</text>
+    <!-- 2 -->
+    <rect x="760" y="190" width="18" height="18" rx="5" fill="#F5B53F"/>
+    <path d="M764 199 L768 203 L774 195" fill="none" stroke="#1D1424" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="802" cy="199" r="16" fill="url(#steel)"/>
+    <text x="826" y="194" class="s13 rare">Spaulders of Valor</text>
+    <circle cx="981" cy="190" r="5" fill="none" stroke="#B7A6BC" stroke-width="1.5"/>
+    <text x="1084" y="194" class="s12 end muted">Not collected</text>
+    <text x="826" y="213" class="s11"><tspan class="muted">Shoulder  </tspan><tspan class="soft">Warchief Rend Blackhand…</tspan></text>
+    <!-- 3 -->
+    <rect x="760.5" y="240.5" width="17" height="17" rx="5" fill="#1D1424" stroke="#4A3A57"/>
+    <circle cx="802" cy="249" r="16" fill="url(#steel)"/>
+    <text x="826" y="244" class="s13 rare">Breastplate of Valor</text>
+    <circle cx="1007" cy="240" r="5.5" fill="#4CC9B0"/>
+    <path d="M1004.5 240 L1006.5 242 L1009.8 238" fill="none" stroke="#1D1424" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="1084" y="244" class="s12 end teal">Collected</text>
+    <text x="826" y="263" class="s11"><tspan class="muted">Chest  </tspan><tspan class="soft">General Drakkisath · Upper…</tspan></text>
+    <!-- 4 -->
+    <rect x="760" y="290" width="18" height="18" rx="5" fill="#F5B53F"/>
+    <path d="M764 299 L768 303 L774 295" fill="none" stroke="#1D1424" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="802" cy="299" r="16" fill="url(#steel)"/>
+    <text x="826" y="294" class="s13 rare">Bracers of Valor</text>
+    <circle cx="988" cy="290" r="5" fill="none" stroke="#F09CC3" stroke-width="1.5"/>
+    <circle cx="988" cy="290" r="1.8" fill="#F09CC3"/>
+    <text x="1084" y="294" class="s12 end rose">In your bags</text>
+    <text x="826" y="313" class="s11"><tspan class="muted">Wrist  </tspan><tspan class="soft">Trash drop · Lower Blackrock…</tspan></text>
+    <!-- 5 -->
+    <rect x="760" y="340" width="18" height="18" rx="5" fill="#F5B53F"/>
+    <path d="M764 349 L768 353 L774 345" fill="none" stroke="#1D1424" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="802" cy="349" r="16" fill="url(#steel)"/>
+    <text x="826" y="344" class="s13 rare">Gauntlets of Valor</text>
+    <circle cx="1007" cy="340" r="5.5" fill="#4CC9B0"/>
+    <path d="M1004.5 340 L1006.5 342 L1009.8 338" fill="none" stroke="#1D1424" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="1084" y="344" class="s12 end teal">Collected</text>
+    <text x="826" y="363" class="s11"><tspan class="muted">Hands  </tspan><tspan class="soft">Ramstein the Gorger · Strath…</tspan></text>
+    <!-- 6 -->
+    <rect x="760" y="390" width="18" height="18" rx="5" fill="#F5B53F"/>
+    <path d="M764 399 L768 403 L774 395" fill="none" stroke="#1D1424" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="802" cy="399" r="16" fill="url(#steel)"/>
+    <text x="826" y="394" class="s13 rare">Belt of Valor</text>
+    <circle cx="1007" cy="390" r="5.5" fill="#4CC9B0"/>
+    <path d="M1004.5 390 L1006.5 392 L1009.8 388" fill="none" stroke="#1D1424" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="1084" y="394" class="s12 end teal">Collected</text>
+    <text x="826" y="413" class="s11"><tspan class="muted">Waist  </tspan><tspan class="soft">Trash drop · Stratholme</tspan></text>
+  </g>
+
+  <!-- Source map -->
+  <rect x="760.5" y="434.5" width="325" height="122" rx="8" fill="#1A2420" stroke="#4A3A57"/>
+  <path d="M761 470 Q800 452 842 468 T930 462 T1010 474 T1085 466 V556 H761 Z" fill="#2B3A2E"/>
+  <path d="M761 520 Q820 500 880 516 T990 508 T1085 520 V556 H761 Z" fill="#33463A"/>
+  <path d="M790 435 Q812 480 860 492 T940 530 T1000 556" fill="none" stroke="#2E5266" stroke-width="5" stroke-linecap="round"/>
+  <path d="M952 470 C952 458 968 458 968 470 C968 478 960 486 960 490 C960 486 952 478 952 470 Z" fill="#F5B53F" stroke="#1D1424" stroke-width="1.5"/>
+  <circle cx="960" cy="469" r="3" fill="#1D1424"/>
+  <rect x="768" y="530" width="230" height="20" rx="10" fill="#1D1424" opacity="0.85"/>
+  <text x="778" y="544" class="s11 soft">Helm of Valor · Scholomance entrance</text>
+
+  <rect x="760" y="572" width="96" height="28" rx="14" class="pill"/>
+  <text x="808" y="590.5" class="s12 mid">Try on all</text>
+  <rect x="862" y="572" width="96" height="28" rx="14" fill="#F5B53F"/>
+  <text x="910" y="590.5" class="s12 mid dark" font-weight="700">Save look</text>
+
+  <!-- Footer -->
+  <text x="18" y="631" class="s11 muted">Shift-click: link in chat   ·   Ctrl-click: dressing room</text>
+  <path d="M1096 624 L1102 618 M1091 630 L1102 619 M1086 635 L1102 620" stroke="#4A3A57" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- Callouts (explained in the README) -->
+  <g class="callout"><circle cx="150" cy="13" r="11"/><text x="150" y="17.5">1</text></g>
+  <g class="callout"><circle cx="741" cy="13" r="11"/><text x="741" y="17.5">2</text></g>
+  <g class="callout"><circle cx="20" cy="111" r="11"/><text x="20" y="115.5">3</text></g>
+  <g class="callout"><circle cx="216" cy="99" r="11"/><text x="216" y="103.5">4</text></g>
+  <g class="callout"><circle cx="14" cy="244" r="11"/><text x="14" y="248.5">5</text></g>
+  <g class="callout"><circle cx="390" cy="150" r="11"/><text x="390" y="154.5">6</text></g>
+  <g class="callout"><circle cx="360" cy="546" r="11"/><text x="360" y="550.5">7</text></g>
+  <g class="callout"><circle cx="752" cy="140" r="11"/><text x="752" y="144.5">8</text></g>
+  <g class="callout"><circle cx="752" cy="436" r="11"/><text x="752" y="440.5">9</text></g>
+  <g class="callout"><circle cx="964" cy="574" r="11"/><text x="964" y="578.5">10</text></g>
+</svg>

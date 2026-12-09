@@ -5,7 +5,7 @@ for transmog hunters. It browses outfits, previews them on the player's own
 character, tracks collection, and shows where each piece comes from (boss,
 trash, vendor, quest), learning sources in game as the player loots.
 
-The project was called **Outfity** until the rename commit (`69ad61d`). No
+The project was called **Outfity** until the rename commit (`ba86dd3`). No
 `Outfity`/`OutfityDB` names remain, and nothing migrates old saved data
 because the addon had never run in a live client.
 
@@ -291,7 +291,7 @@ errors on an `Interface...` path without them.
   (with price), `QUEST_DETAIL` / `QUEST_COMPLETE` (for a quest shared by a
   player, `npc` is that player: no name or position is stored). Only items with a
   transmog slot are recorded. No coordinates are stored inside instances.
-- *Boss vs trash* for creature loot (commit `bc957ea`): a corpse counts as
+- *Boss vs trash* for creature loot (commit `8890da7`): a corpse counts as
   a boss when its GUID was a `boss1`-`boss5` unit (captured on
   `INSTANCE_ENCOUNTER_ENGAGE_UNIT` / `ENCOUNTER_START`), its visible name
   matches a killed encounter (`ENCOUNTER_END`) or a declared boss for that
@@ -311,7 +311,7 @@ errors on an `Interface...` path without them.
   makes them with `Mock.Secret()`. Lua errors are kept in
   `_forever_\WTF\SavedVariables\Blizzard_Console.lua`, not in `Logs\`.
 
-**Preview** (`UI/Preview.lua`, commit `d8c31aa`). State is `Preview.slots`
+**Preview** (`UI/Preview.lua`, commit `8677fad`). State is `Preview.slots`
 (`{ [slot] = itemID }`). `SetUnit("player")` loads asynchronously and
 `TryOn` before it finishes is dropped, so:
 the model loads once per show (`OnShow` → `LoadModel`), the outfit is

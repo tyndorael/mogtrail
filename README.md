@@ -184,6 +184,10 @@ UX decisions:
 - Raids Forever has not announced (Zul'Gurub, Ahn'Qiraj, Naxxramas) are in the catalogue and marked **Not announced**; turn on **Available now** to hide them.
 - Data for Forever's new zones and dungeons is incomplete. Mogtrail fills it in as you loot, vendor and quest.
 
+## Bug reports
+
+Open an issue on [GitHub](https://github.com/tyndorael/mogtrail/issues) with what you did, what happened and your client language. If you can, run `/mogtrail probe`, then `/reload`, and attach `_forever_\WTF\Account\<your account>\SavedVariables\Mogtrail.lua`: it holds what your client supports and what Mogtrail learned, and no other player's data. Sources, prices and entrances you have learned help fill in the catalogue for everyone.
+
 ## Releasing
 
 1. Set `## Version` in `Mogtrail.toc` and describe the changes in `CHANGELOG.md`.

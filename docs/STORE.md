@@ -6,6 +6,8 @@
    - Name `Mogtrail`, author `Tyndorael`, licence MIT, category *Transmogrification*
      (also *Map & Minimap* if a second one is wanted).
    - Game version: **WoW Forever**. Paste the summary and the description below.
+   - Links: Source `https://github.com/tyndorael/mogtrail`, Issues
+     `https://github.com/tyndorael/mogtrail/issues` (the repository must be public).
    - Copy the **Project ID** (right column of the project page) into `Mogtrail.toc`
      as `## X-Curse-Project-ID: <id>`.
    - Account › API tokens: create one, save it in GitHub as the secret `CF_API_TOKEN`
@@ -56,5 +58,9 @@ Browse transmog outfits, try them on your own character, and see which boss, ven
 - Inside dungeons Forever hides who a creature is, so boss loot is named only when Mogtrail already knows that boss drops it.
 - Raids Forever has not announced (Zul'Gurub, Ahn'Qiraj, Naxxramas) are listed as *Not announced*; turn on **Available now** to hide them.
 - English only for now.
+
+### Bug reports and ideas
+
+Open an issue on [GitHub](https://github.com/tyndorael/mogtrail/issues). For a bug, say what you did and what happened, and attach your `Mogtrail.lua` from `WTF\Account\<your account>\SavedVariables` after running `/mogtrail probe` and `/reload`: it has no other player's data.
 
 Fonts: Outfit and Nunito, SIL Open Font License 1.1.

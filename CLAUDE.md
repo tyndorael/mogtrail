@@ -398,7 +398,7 @@ results feed (catalogue, themes, browse modes, source map).
 
 ## Status (2026-12-04)
 
-Version `0.1.0`, all work on `main`, pushed to the private GitHub repo
+Version `0.1.0`, all work on `main`, pushed to the GitHub repo
 `tyndorael/mogtrail` (`origin`). No tags yet. GitHub Actions
 (`.github/workflows/ci.yml`, Ubuntu 24.04) runs luacheck (apt `lua-check`
 1.1.2; local brew has 1.2.0) and the smoke tests on Lua 5.1 built by
@@ -452,9 +452,13 @@ Seen working in game 2026-12-04: vendor prices, the clean-up of saved data
 
 The author is published as **Tyndorael** (`.toc`, `LICENSE`, store pages):
 the user's real name and email must not appear in any shipped or public file
-(decided 2026-12-06). The commits still carry them: rewriting the history was
-offered and declined for now (2026-12-06); bring it up again only if the GitHub
-repo is about to go public.
+(decided 2026-12-06). Before making the repo public (2026-12-09) the whole
+history was rewritten, as in the user's Pantomime repo: every commit's author
+and committer is `Tyndorael <3949003+tyndorael@users.noreply.github.com>`,
+also set in this clone's local git config. Commit with that identity only;
+on a new clone, set it again before the first commit. The `.toc` has
+`## X-Website` and the README a Bug reports section (GitHub issues, attach
+`Mogtrail.lua` after `/mogtrail probe`).
 
 Release prep (2026-12-06): BigWigs packager v2.7.0 maps interface `16xxx` to
 WoW Forever and uploads to CurseForge (game type 88568) and Wago (patch

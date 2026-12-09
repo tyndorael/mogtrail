@@ -8,6 +8,7 @@
 ## AddonCompartmentFunc: Mogtrail_OnAddonCompartmentClick
 ## X-Category: Transmogrification
 ## X-License: MIT
+## X-Website: https://github.com/tyndorael/mogtrail
 
 # Core (load first: namespace, events, saved variables)
 Core\Init.lua
